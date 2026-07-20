@@ -66,7 +66,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   ElevatedButton(
                     onPressed: () => context.push('/signup'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.kCoral, // Brand Accent Coral
+                      backgroundColor: AppTheme.kTeal, // Brand Primary Teal
                       foregroundColor: Colors.white,
                       elevation: 0,
                       minimumSize: const Size.fromHeight(54),
@@ -219,8 +219,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           width: isActive ? 28 : 6,
           decoration: BoxDecoration(
             color: isActive
-                ? AppTheme.kCoral
-                : AppTheme.kCoral.withValues(alpha: 0.25),
+                ? AppTheme.kTeal
+                : AppTheme.kTeal.withValues(alpha: 0.25),
             borderRadius: BorderRadius.circular(3),
           ),
         );

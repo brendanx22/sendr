@@ -10,6 +10,7 @@ import '../features/auth/kyc_flow_screen.dart';
 import '../features/home/home_dashboard_screen.dart';
 import '../features/transfer/amount_entry_screen.dart';
 import '../features/transfer/confirmation_screen.dart';
+import '../features/transfer/transfer_success_screen.dart';
 import '../features/recipients/recipient_select_screen.dart';
 import '../features/recipients/add_recipient_screen.dart';
 import '../features/recipients/recipient.dart';
@@ -20,6 +21,15 @@ import '../features/funding/funding_screen.dart';
 import '../features/funding/add_bank_screen.dart';
 import '../features/funding/add_card_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/profile/two_factor_auth_screen.dart';
+import '../features/profile/notifications_screen.dart';
+import '../features/profile/limits_screen.dart';
+import '../features/profile/billing_screen.dart';
+import '../features/profile/audit_log_screen.dart';
+import '../features/profile/referral_screen.dart';
+import '../features/history/transfer_detail_screen.dart';
+import '../features/history/transaction.dart';
+import '../shared/theme/app_theme.dart';
 
 part 'routing.g.dart';
 
@@ -36,37 +46,11 @@ GoRouter router(RouterRef ref) {
       ShellRoute(
         builder: (context, state, child) {
           return Scaffold(
+            extendBody: true,
             body: child,
-            bottomNavigationBar: DecoratedBox(
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: Color(0xFFE7EDF5))),
-              ),
-              child: NavigationBar(
-                selectedIndex: _calculateSelectedIndex(state.uri.path),
-                onDestinationSelected: (index) => _onItemTapped(index, context),
-                destinations: const [
-                  NavigationDestination(
-                    icon: Icon(Icons.home_outlined),
-                    selectedIcon: Icon(Icons.home_rounded),
-                    label: 'Home',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.receipt_long_outlined),
-                    selectedIcon: Icon(Icons.receipt_long_rounded),
-                    label: 'Activity',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.people_outline_rounded),
-                    selectedIcon: Icon(Icons.people_rounded),
-                    label: 'Recipients',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.person_outline_rounded),
-                    selectedIcon: Icon(Icons.person_rounded),
-                    label: 'Profile',
-                  ),
-                ],
-              ),
+            bottomNavigationBar: _SendrShellNav(
+              selectedIndex: _calculateSelectedIndex(state.uri.path),
+              onDestinationSelected: (index) => _onItemTapped(index, context),
             ),
           );
         },
@@ -134,6 +118,23 @@ GoRouter router(RouterRef ref) {
         builder: (context, state) => const SetupRecurringScreen(),
       ),
       GoRoute(
+        path: '/transfer-success',
+        builder: (context, state) {
+          final payload = state.extra as Map<String, dynamic>?;
+          final recipient = payload?['recipient'] as Recipient?;
+          final transaction = payload?['transaction'] as Transaction?;
+          if (recipient == null || transaction == null) {
+            return const Scaffold(
+              body: Center(child: Text('Error: Missing transfer data')),
+            );
+          }
+          return TransferSuccessScreen(
+            recipient: recipient,
+            transaction: transaction,
+          );
+        },
+      ),
+      GoRoute(
         path: '/recurring',
         builder: (context, state) => const RecurringListScreen(),
       ),
@@ -148,6 +149,42 @@ GoRouter router(RouterRef ref) {
       GoRoute(
         path: '/add-card',
         builder: (context, state) => const AddCardScreen(),
+      ),
+      GoRoute(
+        path: '/two-factor',
+        builder: (context, state) => const TwoFactorAuthScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/limits',
+        builder: (context, state) => const LimitsScreen(),
+      ),
+      GoRoute(
+        path: '/billing',
+        builder: (context, state) => const BillingScreen(),
+      ),
+      GoRoute(
+        path: '/audit-log',
+        builder: (context, state) => const AuditLogScreen(),
+      ),
+      GoRoute(
+        path: '/referral',
+        builder: (context, state) => const ReferralScreen(),
+      ),
+      GoRoute(
+        path: '/transfer-detail',
+        builder: (context, state) {
+          final transaction = state.extra as Transaction?;
+          if (transaction == null) {
+            return const Scaffold(
+              body: Center(child: Text('Error: No transaction data')),
+            );
+          }
+          return TransferDetailScreen(transaction: transaction);
+        },
       ),
     ],
   );
@@ -166,15 +203,14 @@ String? redirectForAuthState(AuthState authState, String path) {
   }
 
   if (path == '/otp') {
-    return authState.kycStatus == KycStatus.approved ? '/' : '/kyc';
+    return '/kyc';
   }
 
-  final inKyc = path == '/kyc';
   if (authState.kycStatus != KycStatus.approved) {
-    return inKyc ? null : '/kyc';
+    return path == '/kyc' ? null : '/kyc';
   }
 
-  if (isPublicAuthRoute || inKyc) {
+  if (isPublicAuthRoute || path == '/kyc') {
     return '/';
   }
 
@@ -202,5 +238,118 @@ void _onItemTapped(int index, BuildContext context) {
     case 3:
       context.go('/profile');
       break;
+  }
+}
+
+class _SendrShellNav extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+
+  const _SendrShellNav({
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+  });
+
+  static const _items = [
+    Icons.home_rounded,
+    Icons.receipt_long_rounded,
+    Icons.people_outline_rounded,
+    Icons.person_outline_rounded,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Center(
+        heightFactor: 1,
+        child: Container(
+          width: 300,
+          height: 66,
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: AppTheme.dividerColor),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primaryColor.withValues(alpha: 0.10),
+                blurRadius: 28,
+                offset: const Offset(0, 14),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var index = 0; index < _items.length; index++)
+                _SendrShellNavButton(
+                  icon: _items[index],
+                  isSelected: index == selectedIndex,
+                  onTap: () => onDestinationSelected(index),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SendrShellNavButton extends StatelessWidget {
+  final IconData icon;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _SendrShellNavButton({
+    required this.icon,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 48,
+      height: 48,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+        decoration: BoxDecoration(
+          color: isSelected ? AppTheme.primaryColor : Colors.transparent,
+          shape: BoxShape.circle,
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: AppTheme.primaryColor.withValues(alpha: 0.30),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            splashColor: AppTheme.primaryColor.withValues(alpha: 0.20),
+            highlightColor: AppTheme.primaryColor.withValues(alpha: 0.10),
+            child: AnimatedScale(
+              scale: isSelected ? 1.15 : 1.0,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutBack,
+              child: Icon(
+                icon,
+                color: isSelected ? Colors.white : AppTheme.textSecondary,
+                size: 23,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

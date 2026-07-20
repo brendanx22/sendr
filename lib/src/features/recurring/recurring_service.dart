@@ -15,7 +15,9 @@ class RecurringService extends _$RecurringService {
   void toggleStatus(String id) {
     state = [
       for (final t in state)
-        if (t.id == id) t.copyWith(isActive: !t.isActive) else t
+        if (t.id == id) t.copyWith(isActive: !t.isActive) else t,
     ];
   }
+
+  void deleteTransfer(String id) {}
 }

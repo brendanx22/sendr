@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../shared/theme/app_theme.dart';
-import '../../shared/ui/sendr_ui.dart';
 
 class HomeDashboardScreen extends StatelessWidget {
   const HomeDashboardScreen({super.key});
@@ -9,63 +9,47 @@ class HomeDashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.backgroundColor,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const _TopBar(),
-              const SizedBox(height: 24),
-              const _HeroTransferCard(),
-              const SizedBox(height: 20),
-              _ActionButtons(context),
-              const SizedBox(height: 24),
-              const _StatsRow(),
-              const SizedBox(height: 28),
-              SendrSectionTitle(
-                title: 'Quick actions',
-                actionLabel: 'Recurring',
-                onActionTap: () => context.push('/recurring'),
-              ),
-              const SizedBox(height: 14),
-              const _QuickActionsGrid(),
-              const SizedBox(height: 28),
-              SendrSectionTitle(
-                title: 'Recent activity',
-                actionLabel: 'See all',
-                onActionTap: () => context.go('/history'),
-              ),
-              const SizedBox(height: 14),
-              const _TransferRow(
-                initials: 'AA',
-                name: 'Adaeze A.',
-                date: 'Today, 10:42',
-                amount: '\$250',
-                status: 'Delivered',
-                statusColor: AppTheme.successColor,
-              ),
-              const SizedBox(height: 10),
-              const _TransferRow(
-                initials: 'TO',
-                name: 'Tunde O.',
-                date: 'Yesterday, 18:11',
-                amount: '\$120',
-                status: 'Pending',
-                statusColor: AppTheme.warningColor,
-              ),
-              const SizedBox(height: 10),
-              const _TransferRow(
-                initials: 'CN',
-                name: 'Chinwe N.',
-                date: 'Jul 7, 09:30',
-                amount: '\$400',
-                status: 'Delivered',
-                statusColor: AppTheme.successColor,
-              ),
-            ],
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: const _HomeContent(),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _HomeContent extends StatelessWidget {
+  const _HomeContent();
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 132),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _TopBar(),
+          const SizedBox(height: 38),
+          const Text(
+            'My Wallet',
+            style: TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 24),
+          const _WalletCard(),
+          const SizedBox(height: 28),
+          const _ActionTiles(),
+          const SizedBox(height: 38),
+          const _TransactionSection(),
+        ],
       ),
     );
   }
@@ -78,210 +62,247 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const SendrLogoBadge(size: 48),
+        const _ProfileAvatar(),
         const SizedBox(width: 14),
-        Expanded(
+        const Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Good afternoon',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                'Good Morning',
+                style: TextStyle(
                   color: AppTheme.textSecondary,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  height: 1.1,
                 ),
               ),
-              const SizedBox(height: 2),
+              SizedBox(height: 4),
               Text(
-                'Nwanne',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                'Jane Cooper',
+                style: TextStyle(
+                  color: AppTheme.textPrimary,
+                  fontSize: 18,
                   fontWeight: FontWeight.w800,
+                  height: 1.1,
                 ),
               ),
             ],
           ),
         ),
-        _NotificationButton(),
+        _NotificationButton(
+          onTap: () => context.push('/notifications'),
+        ),
       ],
     );
   }
 }
 
-class _NotificationButton extends StatelessWidget {
+class _ProfileAvatar extends StatelessWidget {
+  const _ProfileAvatar();
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 48,
-      height: 48,
+      width: 50,
+      height: 50,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.borderColor),
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+          colors: [AppTheme.primaryDark, AppTheme.secondaryColor],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        border: Border.all(color: Colors.white, width: 2),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.08),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: AppTheme.primaryColor.withValues(alpha: 0.12),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
-      child: Stack(
-        children: [
-          const Center(
-            child: Icon(
-              Icons.notifications_none_rounded,
-              color: AppTheme.primaryColor,
-              size: 24,
-            ),
+      child: const Center(
+        child: Text(
+          'JC',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
           ),
-          Positioned(
-            top: 10,
-            right: 10,
-            child: Container(
-              width: 8,
-              height: 8,
-              decoration: const BoxDecoration(
-                color: AppTheme.secondaryColor,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _HeroTransferCard extends StatelessWidget {
-  const _HeroTransferCard();
+class _NotificationButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _NotificationButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: AppTheme.dividerColor),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primaryColor.withValues(alpha: 0.06),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              const Center(
+                child: Icon(
+                  Icons.notifications_none_rounded,
+                  color: AppTheme.primaryColor,
+                  size: 24,
+                ),
+              ),
+              Positioned(
+                top: 12,
+                right: 12,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: AppTheme.secondaryColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.4),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WalletCard extends StatelessWidget {
+  const _WalletCard();
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      height: 194,
       decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
         gradient: const LinearGradient(
-          colors: [AppTheme.primaryColor, AppTheme.primaryLight],
-          begin: Alignment(-0.8, -0.5),
-          end: Alignment(0.8, 0.5),
+          colors: [
+            AppTheme.primaryColor,
+            AppTheme.primaryDark,
+            Color(0xFF123E3C),
+          ],
+          stops: [0, 0.58, 1],
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
         ),
-        borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.3),
-            blurRadius: 32,
-            offset: const Offset(0, 16),
+            color: AppTheme.primaryColor.withValues(alpha: 0.22),
+            blurRadius: 30,
+            offset: const Offset(0, 18),
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: Stack(
           children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.3),
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: Colors.white10),
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 24, 24, 23),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Icon(
-                        Icons.flash_on_rounded,
-                        color: Colors.white,
-                        size: 14,
-                      ),
-                      const SizedBox(width: 6),
                       Text(
-                        'Fast payout',
+                        'Sendr',
+                        style: TextStyle(
+                          color: Color(0xD9FFFFFF),
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          height: 1,
+                        ),
+                      ),
+                      Text(
+                        'USD',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                          height: 1,
                         ),
                       ),
                     ],
                   ),
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '7 transfers',
+                  SizedBox(height: 34),
+                  Text(
+                    'Current Balance',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      color: Color(0xA8FFFFFF),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Available balance',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.85),
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.3,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              '\$8,460.00',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 42,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -1,
-                height: 1.1,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 10,
-              ),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.trending_up_rounded,
-                    color: AppTheme.kGold,
-                    size: 18,
+                  SizedBox(height: 9),
+                  Text(
+                    '\$12,505.58',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w900,
+                      height: 1,
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Best rate: USD → NGN @ 1,530.20',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.95),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                  Spacer(),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '**** **** **** 6925',
+                        style: TextStyle(
+                          color: Color(0xC7FFFFFF),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                        ),
                       ),
-                    ),
+                      Text(
+                        'USD Wallet',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                          color: Color(0xC7FFFFFF),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          height: 1.15,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -293,28 +314,34 @@ class _HeroTransferCard extends StatelessWidget {
   }
 }
 
-class _ActionButtons extends StatelessWidget {
-  final BuildContext context;
-
-  const _ActionButtons(this.context);
+class _ActionTiles extends StatelessWidget {
+  const _ActionTiles();
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
         Expanded(
-          child: _PrimaryActionButton(
-            onPressed: () => context.go('/send'),
+          child: _ActionTile(
             icon: Icons.send_rounded,
-            label: 'Send money',
+            label: 'Send',
+            onTap: () => context.go('/send'),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 16),
         Expanded(
-          child: _SecondaryActionButton(
-            onPressed: () => context.push('/funding'),
-            icon: Icons.account_balance_wallet_outlined,
-            label: 'Fund account',
+          child: _ActionTile(
+            icon: Icons.request_page_rounded,
+            label: 'Request',
+            onTap: () {},
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _ActionTile(
+            icon: Icons.account_balance_wallet_rounded,
+            label: 'Add Fund',
+            onTap: () => context.push('/funding'),
           ),
         ),
       ],
@@ -322,52 +349,60 @@ class _ActionButtons extends StatelessWidget {
   }
 }
 
-class _PrimaryActionButton extends StatelessWidget {
-  final VoidCallback onPressed;
+class _ActionTile extends StatelessWidget {
   final IconData icon;
   final String label;
+  final VoidCallback onTap;
 
-  const _PrimaryActionButton({
-    required this.onPressed,
+  const _ActionTile({
     required this.icon,
     required this.label,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 56,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppTheme.secondaryColor, AppTheme.secondaryLight],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.secondaryColor.withValues(alpha: 0.3),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          height: 92,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppTheme.dividerColor),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primaryColor.withValues(alpha: 0.05),
+                blurRadius: 22,
+                offset: const Offset(0, 10),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(16),
-          child: const Row(
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.send_rounded, color: Colors.white, size: 20),
-              SizedBox(width: 8),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppTheme.kTeal.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: AppTheme.kTeal, size: 18),
+              ),
+              const SizedBox(height: 12),
               Text(
-                'Send money',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppTheme.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  height: 1,
                 ),
               ),
             ],
@@ -378,397 +413,136 @@ class _PrimaryActionButton extends StatelessWidget {
   }
 }
 
-class _SecondaryActionButton extends StatelessWidget {
-  final VoidCallback onPressed;
-  final IconData icon;
-  final String label;
-
-  const _SecondaryActionButton({
-    required this.onPressed,
-    required this.icon,
-    required this.label,
-  });
+class _TransactionSection extends StatelessWidget {
+  const _TransactionSection();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 56,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.borderColor, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.account_balance_wallet_outlined,
-                color: AppTheme.primaryColor,
-                size: 20,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Transaction',
+                style: TextStyle(
+                  color: AppTheme.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                'Fund account',
+            ),
+            GestureDetector(
+              onTap: () => context.go('/history'),
+              child: const Text(
+                'View All',
                 style: TextStyle(
                   color: AppTheme.primaryColor,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ),
-    );
-  }
-}
-
-class _StatsRow extends StatelessWidget {
-  const _StatsRow();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Row(
-      children: [
-        Expanded(
-          child: _StatCard(
-            value: '\$12.4k',
-            label: 'Sent this month',
-            icon: Icons.arrow_upward_rounded,
-            color: AppTheme.primaryColor,
-          ),
+        const SizedBox(height: 22),
+        const _TransactionItem(
+          icon: Icons.account_balance_rounded,
+          title: 'Aisha Bello',
+          subtitle: 'Bank transfer - May 29',
+          amount: '\$240.00',
         ),
-        SizedBox(width: 12),
-        Expanded(
-          child: _StatCard(
-            value: '07',
-            label: 'Active recipients',
-            icon: Icons.people_rounded,
-            color: AppTheme.secondaryColor,
-          ),
+        const _TransactionItem(
+          icon: Icons.phone_android_rounded,
+          title: 'Mobile top-up',
+          subtitle: 'Airtime - May 15',
+          amount: '\$19.99',
         ),
-        SizedBox(width: 12),
-        Expanded(
-          child: _StatCard(
-            value: '5m',
-            label: 'Avg. delivery',
-            icon: Icons.speed_rounded,
-            color: AppTheme.kGold,
-          ),
+        const _TransactionItem(
+          icon: Icons.credit_card_rounded,
+          title: 'Card funding',
+          subtitle: 'Wallet - May 3',
+          amount: '\$120.00',
+        ),
+        const _TransactionItem(
+          icon: Icons.schedule_rounded,
+          title: 'Recurring send',
+          subtitle: 'Scheduled - May 1',
+          amount: '\$85.50',
         ),
       ],
     );
   }
 }
 
-class _StatCard extends StatelessWidget {
-  final String value;
-  final String label;
+class _TransactionItem extends StatelessWidget {
   final IconData icon;
-  final Color color;
-
-  const _StatCard({
-    required this.value,
-    required this.label,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            value,
-            style: TextStyle(
-              color: color,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              height: 1,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 11,
-              height: 1.3,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TransferRow extends StatelessWidget {
-  final String initials;
-  final String name;
-  final String date;
+  final String title;
+  final String subtitle;
   final String amount;
-  final String status;
-  final Color statusColor;
 
-  const _TransferRow({
-    required this.initials,
-    required this.name,
-    required this.date,
+  const _TransactionItem({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
     required this.amount,
-    required this.status,
-    required this.statusColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 22),
       child: Row(
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 46,
+            height: 46,
             decoration: BoxDecoration(
-              color: AppTheme.primarySoft,
-              borderRadius: BorderRadius.circular(16),
+              color: AppTheme.kTeal.withValues(alpha: 0.08),
+              shape: BoxShape.circle,
             ),
-            child: Center(
-              child: Text(
-                initials,
-                style: const TextStyle(
-                  color: AppTheme.primaryColor,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
+            child: Icon(icon, color: AppTheme.kTeal, size: 20),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  name,
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppTheme.textPrimary,
-                    fontSize: 16,
+                    fontSize: 15,
                     fontWeight: FontWeight.w800,
+                    height: 1.1,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 5),
                 Text(
-                  date,
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppTheme.textSecondary,
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w500,
+                    height: 1.1,
                   ),
                 ),
               ],
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                amount,
-                style: const TextStyle(
-                  color: AppTheme.primaryColor,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  status,
-                  style: TextStyle(
-                    color: statusColor,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuickActionsGrid extends StatelessWidget {
-  const _QuickActionsGrid();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const Row(
-          children: [
-            Expanded(
-              child: _QuickActionCard(
-                icon: Icons.bolt_rounded,
-                title: 'Repeat transfer',
-                subtitle: 'Reuse last payout',
-                color: AppTheme.primaryColor,
-              ),
-            ),
-            SizedBox(width: 12),
-            Expanded(
-              child: _QuickActionCard(
-                icon: Icons.person_add_rounded,
-                title: 'New recipient',
-                subtitle: 'Add destination',
-                color: AppTheme.secondaryColor,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        const Row(
-          children: [
-            Expanded(
-              child: _QuickActionCard(
-                icon: Icons.local_offer_rounded,
-                title: 'Offers',
-                subtitle: 'Fee-free route',
-                color: AppTheme.kGold,
-              ),
-            ),
-            SizedBox(width: 12),
-            Expanded(
-              child: _QuickActionCard(
-                icon: Icons.security_rounded,
-                title: 'Security',
-                subtitle: 'Biometric lock',
-                color: AppTheme.successColor,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _QuickActionCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-
-  const _QuickActionCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.06),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(icon, color: color, size: 24),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(width: 12),
           Text(
-            title,
+            amount,
             style: const TextStyle(
               color: AppTheme.textPrimary,
-              fontSize: 15,
+              fontSize: 17,
               fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
+              height: 1,
             ),
           ),
         ],

@@ -1,5 +1,7 @@
 enum TransactionStatus { processing, delivered, failed }
 
+enum TransactionDirection { deposit, withdrawal }
+
 class Transaction {
   final String id;
   final String recipientName;
@@ -8,6 +10,7 @@ class Transaction {
   final double rate;
   final DateTime timestamp;
   final TransactionStatus status;
+  final TransactionDirection direction;
 
   Transaction({
     required this.id,
@@ -17,5 +20,6 @@ class Transaction {
     required this.rate,
     required this.timestamp,
     required this.status,
+    required this.direction,
   });
 }

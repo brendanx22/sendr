@@ -20,26 +20,24 @@ class _SendRAppState extends ConsumerState<SendRApp> {
 
   @override
   Widget build(BuildContext context) {
-    if (_showSplash) {
-      return MaterialApp(
-        title: 'SendR',
-        theme: AppTheme.lightTheme,
-        home: SendrSplashScreen(
-          onFinish: () {
-            setState(() {
-              _showSplash = false;
-            });
-          },
-        ),
-      );
-    }
-
     final router = ref.watch(routerProvider);
 
     return MaterialApp.router(
       title: 'SendR',
       theme: AppTheme.lightTheme,
       routerConfig: router,
+      builder: (context, child) {
+        if (_showSplash) {
+          return SendrSplashScreen(
+            onFinish: () {
+              setState(() {
+                _showSplash = false;
+              });
+            },
+          );
+        }
+        return child!;
+      },
     );
   }
 }

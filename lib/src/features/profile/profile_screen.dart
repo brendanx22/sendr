@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../shared/theme/app_theme.dart';
-import '../../shared/ui/sendr_ui.dart';
 import '../auth/auth_service.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -11,27 +10,228 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
+      backgroundColor: AppTheme.backgroundColor,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Column(
+              children: [
+                const SizedBox(height: 16),
+                const _ProfileHeader(),
+                const SizedBox(height: 26),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 132),
+                    children: [
+                      const _ProfileCard(),
+                      const SizedBox(height: 24),
+                      const Text(
+                        'Tools',
+                        style: TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _ProfileActionTile(
+                        icon: Icons.account_balance_wallet_outlined,
+                        title: 'Funding sources',
+                        subtitle: 'Manage bank accounts and cards',
+                        onTap: () => context.push('/funding'),
+                      ),
+                      const SizedBox(height: 14),
+                      _ProfileActionTile(
+                        icon: Icons.autorenew_rounded,
+                        title: 'Recurring transfers',
+                        subtitle: 'Schedule repeat payments home',
+                        onTap: () => context.push('/recurring'),
+                      ),
+                      const SizedBox(height: 14),
+                      _ProfileActionTile(
+                        icon: Icons.shield_outlined,
+                        title: 'Security',
+                        subtitle: 'Biometrics, OTP, and device approvals',
+                        onTap: () => context.push('/two-factor'),
+                      ),
+                      const SizedBox(height: 14),
+                      _ProfileActionTile(
+                        icon: Icons.notifications_outlined,
+                        title: 'Notifications',
+                        subtitle: 'Manage your notification preferences',
+                        onTap: () => context.push('/notifications'),
+                      ),
+                      const SizedBox(height: 14),
+                      _ProfileActionTile(
+                        icon: Icons.bar_chart_outlined,
+                        title: 'Limits & Verification',
+                        subtitle: 'View your sending limits and verification tier',
+                        onTap: () => context.push('/limits'),
+                      ),
+                      const SizedBox(height: 14),
+                      _ProfileActionTile(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'Billing & Fees',
+                        subtitle: 'View your fee history and billing information',
+                        onTap: () => context.push('/billing'),
+                      ),
+                      const SizedBox(height: 14),
+                      _ProfileActionTile(
+                        icon: Icons.history_outlined,
+                        title: 'Activity Log',
+                        subtitle: 'View your account activity history',
+                        onTap: () => context.push('/audit-log'),
+                      ),
+                      const SizedBox(height: 14),
+                      _ProfileActionTile(
+                        icon: Icons.card_giftcard_outlined,
+                        title: 'Referral Program',
+                        subtitle: 'Earn rewards by referring friends',
+                        onTap: () => context.push('/referral'),
+                      ),
+                      const SizedBox(height: 14),
+                      const _ProfileActionTile(
+                        icon: Icons.support_agent_outlined,
+                        title: 'Support',
+                        subtitle: 'Chat, help center, and transfer protection',
+                      ),
+                      const SizedBox(height: 32),
+                      _LogoutButton(
+                        onPressed: () {
+                          ref.read(authServiceProvider.notifier).logout();
+                          context.go('/welcome');
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          const Text(
+            'Your Profile',
+            style: TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              height: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(28),
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: Colors.white),
+        ),
+        child: Column(
           children: [
             Row(
               children: [
-                const SendrLogoBadge(size: 52),
-                const SizedBox(width: 14),
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [AppTheme.primaryDark, AppTheme.secondaryColor],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Center(
+                    child: Text(
+                      'N',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 22,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Your profile',
-                        style: Theme.of(context).textTheme.headlineMedium,
+                      const Text(
+                        'Nwanne Okafor',
+                        style: TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          height: 1.1,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Manage payout methods, automations, and security.',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        'Premium transfer account',
+                        style: TextStyle(
                           color: AppTheme.textSecondary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          height: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.successColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.verified_rounded,
+                        color: AppTheme.successColor,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 6),
+                      const Text(
+                        'Verified',
+                        style: TextStyle(
+                          color: AppTheme.successColor,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ],
@@ -39,105 +239,55 @@ class ProfileScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
-            SendrSurfaceCard(
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 28,
-                        backgroundColor: AppTheme.primarySoft,
-                        child: Text(
-                          'N',
-                          style: TextStyle(
-                            color: AppTheme.primaryColor,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 24,
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Nwanne Okafor',
-                              style: TextStyle(
-                                color: AppTheme.textPrimary,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Premium transfer account',
-                              style: TextStyle(
-                                color: AppTheme.textSecondary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SendrPill(
-                        label: 'Verified',
-                        backgroundColor: Color(0xFFE6F8F1),
-                        textColor: AppTheme.successColor,
-                        icon: Icons.verified_rounded,
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 20),
-                  SendrInfoRow(label: 'Email', value: 'nwanne@sendr.app'),
-                  SizedBox(height: 14),
-                  SendrInfoRow(label: 'Phone', value: '+1 302 555 0199'),
-                  SizedBox(height: 14),
-                  SendrInfoRow(label: 'Home corridor', value: 'USD to NGN'),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            SendrSectionTitle(title: 'Tools'),
-            const SizedBox(height: 12),
-            _ProfileActionTile(
-              icon: Icons.account_balance_wallet_outlined,
-              title: 'Funding sources',
-              subtitle: 'Manage bank accounts and cards',
-              onTap: () => context.push('/funding'),
-            ),
-            const SizedBox(height: 12),
-            _ProfileActionTile(
-              icon: Icons.autorenew_rounded,
-              title: 'Recurring transfers',
-              subtitle: 'Schedule repeat payments home',
-              onTap: () => context.push('/recurring'),
-            ),
-            const SizedBox(height: 12),
-            const _ProfileActionTile(
-              icon: Icons.shield_outlined,
-              title: 'Security',
-              subtitle: 'Biometrics, OTP, and device approvals',
-            ),
-            const SizedBox(height: 12),
-            const _ProfileActionTile(
-              icon: Icons.support_agent_outlined,
-              title: 'Support',
-              subtitle: 'Chat, help center, and transfer protection',
-            ),
             const SizedBox(height: 24),
-            OutlinedButton.icon(
-              onPressed: () {
-                ref.read(authServiceProvider.notifier).logout();
-                context.go('/welcome');
-              },
-              icon: const Icon(Icons.logout_rounded),
-              label: const Text('Log out'),
-            ),
+            _InfoRow(label: 'Email', value: 'nwanne@sendr.app'),
+            const SizedBox(height: 16),
+            _InfoRow(label: 'Phone', value: '+1 302 555 0199'),
+            const SizedBox(height: 16),
+            _InfoRow(label: 'Home corridor', value: 'USD to NGN'),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _InfoRow({
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppTheme.textSecondary,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(width: 18),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -157,44 +307,112 @@ class _ProfileActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SendrSurfaceCard(
-      padding: const EdgeInsets.all(18),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(28),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppTheme.primarySoft,
-                borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(28),
+        child: Container(
+          height: 94,
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: Colors.white),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryColor.withValues(alpha: 0.10),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: AppTheme.primaryColor, size: 24),
               ),
-              child: Icon(icon, color: AppTheme.primaryColor),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        height: 1.1,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        height: 1,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: AppTheme.textSecondary,
-            ),
-          ],
+              const SizedBox(width: 12),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppTheme.textSecondary,
+                size: 24,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LogoutButton extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _LogoutButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          height: 56,
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.logout_rounded,
+                color: AppTheme.errorColor,
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              const Text(
+                'Log out',
+                style: TextStyle(
+                  color: AppTheme.errorColor,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  height: 1,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

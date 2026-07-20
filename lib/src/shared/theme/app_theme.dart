@@ -32,7 +32,7 @@ class AppTheme {
   static const Color dividerColor = Color(0xFFE6DDD2);
   static const Color borderColor = Color(0xFFD7CDC1);
 
-  static Color? primarySoft;
+  static const Color primarySoft = Color(0xFFF1ECE4);
 
   static ThemeData get lightTheme {
     const buttonTextStyle = TextStyle(

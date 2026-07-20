@@ -1,131 +1,297 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+
+import '../../shared/theme/app_theme.dart';
 import 'history_service.dart';
 import 'transaction.dart';
 
-class HistoryScreen extends ConsumerWidget {
+enum _HistoryFilter { all, deposit, withdrawal }
+
+class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final transactions = ref.watch(historyServiceProvider);
-    final currencyFormat = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
-    final usdFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
+  ConsumerState<HistoryScreen> createState() => _HistoryScreenState();
+}
 
-    if (transactions.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Transaction History')),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.receipt_long_outlined,
-                size: 64,
-                color: Colors.grey.shade400,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'No transactions yet',
-                style: TextStyle(
-                  fontSize: 18,
-                  color: Colors.grey.shade600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Start sending money to see your history here',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey.shade500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+class _HistoryScreenState extends ConsumerState<HistoryScreen> {
+  _HistoryFilter _selectedFilter = _HistoryFilter.all;
+
+  @override
+  Widget build(BuildContext context) {
+    final transactions = ref.watch(historyServiceProvider);
+    final visibleTransactions = transactions.where(_matchesFilter).toList();
+    final dateFormat = DateFormat('dd.MM.yyyy');
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Transaction History'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.filter_list),
-            onPressed: () {
-              // Show filter options
-            },
+      backgroundColor: AppTheme.backgroundColor,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Column(
+              children: [
+                const SizedBox(height: 16),
+                const _HistoryHeader(),
+                const SizedBox(height: 26),
+                _FilterPills(
+                  selected: _selectedFilter,
+                  onSelected: (filter) {
+                    setState(() {
+                      _selectedFilter = filter;
+                    });
+                  },
+                ),
+                const SizedBox(height: 24),
+                Expanded(
+                  child: visibleTransactions.isEmpty
+                      ? const _EmptyHistory()
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 132),
+                          itemCount: visibleTransactions.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 14),
+                          itemBuilder: (context, index) {
+                            final tx = visibleTransactions[index];
+                            return _TransactionTile(
+                              transaction: tx,
+                              dateFormat: dateFormat,
+                              onTap: () => _showTransactionDetails(tx),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: transactions.length,
-        itemBuilder: (context, index) {
-          final tx = transactions[index];
-          return _buildTransactionCard(tx, currencyFormat, usdFormat, context);
-        },
+        ),
       ),
     );
   }
 
-  Widget _buildTransactionCard(
-    Transaction tx,
-    NumberFormat currencyFormat,
-    NumberFormat usdFormat,
-    BuildContext context,
-  ) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+  bool _matchesFilter(Transaction transaction) {
+    switch (_selectedFilter) {
+      case _HistoryFilter.all:
+        return true;
+      case _HistoryFilter.deposit:
+        return transaction.direction == TransactionDirection.deposit;
+      case _HistoryFilter.withdrawal:
+        return transaction.direction == TransactionDirection.withdrawal;
+    }
+  }
+
+  void _showTransactionDetails(Transaction transaction) {
+    context.push('/transfer-detail', extra: transaction);
+  }
+}
+
+class _HistoryHeader extends StatelessWidget {
+  const _HistoryHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Material(
+              color: Colors.white,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/');
+                  }
+                },
+                child: const SizedBox(
+                  width: 58,
+                  height: 58,
+                  child: Icon(
+                    Icons.chevron_left_rounded,
+                    color: AppTheme.primaryColor,
+                    size: 32,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const Text(
+            'My Transactions',
+            style: TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              height: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterPills extends StatelessWidget {
+  final _HistoryFilter selected;
+  final ValueChanged<_HistoryFilter> onSelected;
+
+  const _FilterPills({required this.selected, required this.onSelected});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Row(
+        children: [
+          _FilterPill(
+            label: 'All',
+            selected: selected == _HistoryFilter.all,
+            onTap: () => onSelected(_HistoryFilter.all),
+          ),
+          const SizedBox(width: 12),
+          _FilterPill(
+            label: 'Deposit of funds',
+            selected: selected == _HistoryFilter.deposit,
+            onTap: () => onSelected(_HistoryFilter.deposit),
+          ),
+          const SizedBox(width: 12),
+          _FilterPill(
+            label: 'Withdrawal of funds',
+            selected: selected == _HistoryFilter.withdrawal,
+            onTap: () => onSelected(_HistoryFilter.withdrawal),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppTheme.primaryColor : Colors.white,
+      borderRadius: BorderRadius.circular(999),
       child: InkWell(
-        onTap: () {
-          _showTransactionDetails(tx, currencyFormat, usdFormat, context);
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? Colors.white : AppTheme.textPrimary,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              height: 1,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TransactionTile extends StatelessWidget {
+  final Transaction transaction;
+  final DateFormat dateFormat;
+  final VoidCallback onTap;
+
+  const _TransactionTile({
+    required this.transaction,
+    required this.dateFormat,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDeposit = transaction.direction == TransactionDirection.deposit;
+    final amountColor =
+        isDeposit && transaction.status != TransactionStatus.failed
+        ? AppTheme.successColor
+        : AppTheme.textPrimary;
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(28),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(28),
+        child: Container(
+          height: 94,
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: Colors.white),
+          ),
           child: Row(
             children: [
-              _buildStatusIcon(tx.status),
-              const SizedBox(width: 16),
+              _StatusIcon(transaction: transaction),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      tx.recipientName,
+                      transaction.recipientName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 16,
+                        color: AppTheme.textPrimary,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        height: 1.1,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      DateFormat.yMMMd().format(tx.timestamp),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
+                    const SizedBox(height: 8),
+                    const _FundingSourceLine(),
                   ],
                 ),
               ),
+              const SizedBox(width: 12),
               Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    usdFormat.format(tx.amountUsd),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                    '${_amountSign(transaction)} ${transaction.amountUsd.toStringAsFixed(2)} \$',
+                    style: TextStyle(
+                      color: amountColor,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      height: 1,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 9),
                   Text(
-                    currencyFormat.format(tx.amountNgn),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey.shade600,
+                    dateFormat.format(transaction.timestamp),
+                    style: const TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      height: 1,
                     ),
                   ),
                 ],
@@ -136,199 +302,180 @@ class HistoryScreen extends ConsumerWidget {
       ),
     );
   }
+}
 
-  Widget _buildStatusIcon(TransactionStatus status) {
-    switch (status) {
-      case TransactionStatus.delivered:
-        return Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: Colors.green.shade100,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.check_circle,
-            color: Colors.green,
-            size: 24,
-          ),
-        );
-      case TransactionStatus.processing:
-        return Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: Colors.orange.shade100,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.access_time,
-            color: Colors.orange,
-            size: 24,
-          ),
-        );
-      case TransactionStatus.failed:
-        return Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: Colors.red.shade100,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.error,
-            color: Colors.red,
-            size: 24,
-          ),
-        );
-    }
-  }
+class _FundingSourceLine extends StatelessWidget {
+  const _FundingSourceLine();
 
-  void _showTransactionDetails(
-    Transaction tx,
-    NumberFormat currencyFormat,
-    NumberFormat usdFormat,
-    BuildContext context,
-  ) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.6,
-        minChildSize: 0.5,
-        maxChildSize: 0.9,
-        builder: (context, scrollController) => Container(
-          decoration: const BoxDecoration(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: Column(
-            children: [
-              Container(
-                margin: const EdgeInsets.symmetric(vertical: 12),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Expanded(
-                child: ListView(
-                  controller: scrollController,
-                  padding: const EdgeInsets.all(24),
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _buildStatusIcon(tx.status),
-                        Text(
-                          _getStatusText(tx.status),
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: _getStatusColor(tx.status),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    const Divider(),
-                    const SizedBox(height: 24),
-                    _buildDetailRow('Recipient', tx.recipientName),
-                    const SizedBox(height: 16),
-                    _buildDetailRow('Amount Sent', usdFormat.format(tx.amountUsd)),
-                    const SizedBox(height: 16),
-                    _buildDetailRow('Amount Received', currencyFormat.format(tx.amountNgn)),
-                    const SizedBox(height: 16),
-                    _buildDetailRow('Exchange Rate', '1 USD = ${tx.rate.toStringAsFixed(2)} NGN'),
-                    const SizedBox(height: 16),
-                    _buildDetailRow('Date & Time', DateFormat.yMMMd().add_jm().format(tx.timestamp)),
-                    const SizedBox(height: 16),
-                    _buildDetailRow('Transaction ID', tx.id),
-                    const SizedBox(height: 32),
-                    if (tx.status == TransactionStatus.failed) ...[
-                      Card(
-                        color: Colors.red.shade50,
-                        child: const Padding(
-                          padding: EdgeInsets.all(16.0),
-                          child: Row(
-                            children: [
-                              Icon(Icons.error_outline, color: Colors.red),
-                              SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  'This transfer failed. Please contact support for assistance.',
-                                  style: TextStyle(color: Colors.red),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          // Share receipt
-                        },
-                        icon: const Icon(Icons.share),
-                        label: const Text('Share Receipt'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.grey.shade600,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: const [
+        _MastercardMark(),
+        SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            'MasterCard **** 9918',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: AppTheme.textSecondary,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              height: 1,
+            ),
           ),
         ),
       ],
     );
   }
+}
 
-  String _getStatusText(TransactionStatus status) {
-    switch (status) {
-      case TransactionStatus.delivered:
-        return 'Delivered';
-      case TransactionStatus.processing:
-        return 'Processing';
-      case TransactionStatus.failed:
-        return 'Failed';
-    }
+class _MastercardMark extends StatelessWidget {
+  const _MastercardMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 25,
+      height: 16,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 1,
+            top: 3,
+            child: Container(
+              width: 13,
+              height: 13,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFF3B30),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Positioned(
+            right: 1,
+            top: 3,
+            child: Container(
+              width: 13,
+              height: 13,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFFB000),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusIcon extends StatelessWidget {
+  final Transaction transaction;
+
+  const _StatusIcon({required this.transaction});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _transactionAccentColor(transaction);
+
+    return Container(
+      width: 50,
+      height: 50,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(
+        _transactionIcon(transaction),
+        color: color,
+        size: 22,
+      ),
+    );
+  }
+}
+
+class _EmptyHistory extends StatelessWidget {
+  const _EmptyHistory();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: AppTheme.primaryColor.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.receipt_long_rounded,
+                color: AppTheme.primaryColor,
+                size: 34,
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'No transactions yet',
+              style: TextStyle(
+                color: AppTheme.textPrimary,
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Your deposits and withdrawals will show up here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+IconData _transactionIcon(Transaction transaction) {
+  if (transaction.status == TransactionStatus.failed) {
+    return Icons.close_rounded;
   }
 
-  Color _getStatusColor(TransactionStatus status) {
-    switch (status) {
-      case TransactionStatus.delivered:
-        return Colors.green;
-      case TransactionStatus.processing:
-        return Colors.orange;
-      case TransactionStatus.failed:
-        return Colors.red;
-    }
+  switch (transaction.direction) {
+    case TransactionDirection.deposit:
+      return Icons.arrow_downward_rounded;
+    case TransactionDirection.withdrawal:
+      return Icons.arrow_upward_rounded;
   }
+}
+
+Color _transactionAccentColor(Transaction transaction) {
+  if (transaction.status == TransactionStatus.failed) {
+    return AppTheme.errorColor;
+  }
+
+  switch (transaction.direction) {
+    case TransactionDirection.deposit:
+      return AppTheme.successColor;
+    case TransactionDirection.withdrawal:
+      return AppTheme.textSecondary;
+  }
+}
+
+String _amountSign(Transaction transaction) {
+  if (transaction.direction == TransactionDirection.deposit) {
+    return '+';
+  }
+  return '-';
 }

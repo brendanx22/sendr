@@ -1,0 +1,366 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../shared/theme/app_theme.dart';
+
+enum TwoFactorMethod { sms, authenticator }
+
+class TwoFactorAuthScreen extends ConsumerStatefulWidget {
+  const TwoFactorAuthScreen({super.key});
+
+  @override
+  ConsumerState<TwoFactorAuthScreen> createState() => _TwoFactorAuthScreenState();
+}
+
+class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
+  bool _isEnabled = false;
+  TwoFactorMethod? _selectedMethod;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.backgroundColor,
+      appBar: AppBar(
+        backgroundColor: AppTheme.backgroundColor,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppTheme.textPrimary,
+            size: 28,
+          ),
+          onPressed: () => context.pop(),
+        ),
+        title: const Text(
+          'Two-Factor Authentication',
+          style: TextStyle(
+            color: AppTheme.textPrimary,
+            fontSize: 20,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Status Card
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: AppTheme.dividerColor),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.primaryColor.withValues(alpha: 0.04),
+                      blurRadius: 16,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: _isEnabled
+                            ? AppTheme.successColor.withValues(alpha: 0.15)
+                            : AppTheme.textSecondary.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        _isEnabled ? Icons.verified_rounded : Icons.shield_outlined,
+                        color: _isEnabled ? AppTheme.successColor : AppTheme.textSecondary,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _isEnabled ? '2FA Enabled' : '2FA Disabled',
+                            style: const TextStyle(
+                              color: AppTheme.textPrimary,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _isEnabled
+                                ? 'Your account is protected with two-factor authentication'
+                                : 'Add an extra layer of security to your account',
+                            style: const TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(
+                      value: _isEnabled,
+                      onChanged: (value) {
+                        setState(() {
+                          _isEnabled = value;
+                        });
+                        if (value && _selectedMethod == null) {
+                          _showMethodSelectionDialog();
+                        }
+                      },
+                      activeColor: AppTheme.primaryColor,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 32),
+
+              // Method Selection
+              if (_isEnabled) ...[
+                const Text(
+                  'Authentication Method',
+                  style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _MethodTile(
+                  icon: Icons.sms_rounded,
+                  title: 'SMS Verification',
+                  subtitle: 'Receive a code via text message',
+                  method: TwoFactorMethod.sms,
+                  selectedMethod: _selectedMethod,
+                  onTap: () => _selectMethod(TwoFactorMethod.sms),
+                ),
+                const SizedBox(height: 14),
+                _MethodTile(
+                  icon: Icons.phonelink_lock_rounded,
+                  title: 'Authenticator App',
+                  subtitle: 'Use Google Authenticator or similar app',
+                  method: TwoFactorMethod.authenticator,
+                  selectedMethod: _selectedMethod,
+                  onTap: () => _selectMethod(TwoFactorMethod.authenticator),
+                ),
+                const SizedBox(height: 32),
+              ],
+
+              const Text(
+                'Two-factor authentication adds a second verification step when you log in or change sensitive settings.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppTheme.textSecondary,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'SMS is quickest to set up, while an authenticator app offers stronger protection.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppTheme.textSecondary,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showMethodSelectionDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Choose Authentication Method',
+          style: TextStyle(
+            color: AppTheme.textPrimary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _DialogMethodTile(
+              icon: Icons.sms_rounded,
+              title: 'SMS',
+              onTap: () {
+                setState(() {
+                  _selectedMethod = TwoFactorMethod.sms;
+                });
+                Navigator.pop(context);
+              },
+            ),
+            const SizedBox(height: 12),
+            _DialogMethodTile(
+              icon: Icons.phonelink_lock_rounded,
+              title: 'Authenticator App',
+              onTap: () {
+                setState(() {
+                  _selectedMethod = TwoFactorMethod.authenticator;
+                });
+                Navigator.pop(context);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _selectMethod(TwoFactorMethod method) {
+    setState(() {
+      _selectedMethod = method;
+    });
+  }
+
+}
+
+class _MethodTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final TwoFactorMethod method;
+  final TwoFactorMethod? selectedMethod;
+  final VoidCallback onTap;
+
+  const _MethodTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.method,
+    required this.selectedMethod,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isSelected = selectedMethod == method;
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isSelected ? AppTheme.primaryColor : Colors.white,
+              width: isSelected ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryColor.withValues(alpha: 0.10),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: AppTheme.primaryColor, size: 24),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (isSelected)
+                Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DialogMethodTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  const _DialogMethodTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppTheme.backgroundColor,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(icon, color: AppTheme.primaryColor, size: 24),
+              const SizedBox(width: 16),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: AppTheme.textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

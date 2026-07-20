@@ -117,7 +117,7 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
                           _showMethodSelectionDialog();
                         }
                       },
-                      activeColor: AppTheme.primaryColor,
+                      activeThumbColor: AppTheme.primaryColor,
                     ),
                   ],
                 ),
@@ -155,24 +155,17 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
                 const SizedBox(height: 32),
               ],
 
-              const Text(
-                'Two-factor authentication adds a second verification step when you log in or change sensitive settings.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppTheme.textSecondary,
-                  fontWeight: FontWeight.w600,
-                  height: 1.4,
-                ),
+              // Info Section
+              _buildInfoCard(
+                Icons.info_outline_rounded,
+                'About Two-Factor Authentication',
+                '2FA adds an extra layer of security by requiring a second form of verification when you log in or make sensitive changes.',
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'SMS is quickest to set up, while an authenticator app offers stronger protection.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppTheme.textSecondary,
-                  fontWeight: FontWeight.w600,
-                  height: 1.4,
-                ),
+              const SizedBox(height: 16),
+              _buildInfoCard(
+                Icons.security_rounded,
+                'Recommended',
+                'We strongly recommend enabling 2FA to protect your account and funds from unauthorized access.',
               ),
             ],
           ),
@@ -229,6 +222,50 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
     });
   }
 
+  Widget _buildInfoCard(IconData icon, String title, String description) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.kMint.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: AppTheme.kTeal.withValues(alpha: 0.15),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: AppTheme.kTeal, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.kTeal,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  description,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.textSecondary,
+                    fontWeight: FontWeight.w500,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _MethodTile extends StatelessWidget {

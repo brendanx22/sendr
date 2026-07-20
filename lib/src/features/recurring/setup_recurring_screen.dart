@@ -147,7 +147,7 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                     child: DropdownButtonFormField<Recipient>(
                       dropdownColor: Colors.white,
                       borderRadius: BorderRadius.circular(20),
-                      value: _selectedRecipient,
+                      initialValue: _selectedRecipient,
                       decoration: InputDecoration(
                         hintText: 'Select recipient',
                         prefixIcon: const Icon(
@@ -371,23 +371,66 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                 ),
                 const SizedBox(height: 32),
 
-                const Text(
-                  'Rates lock at processing time, and you can pause or cancel anytime.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppTheme.textSecondary,
-                    fontWeight: FontWeight.w600,
-                    height: 1.4,
+                // Info Card
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppTheme.kMint.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AppTheme.kTeal.withValues(alpha: 0.15),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'You’ll get a reminder before each scheduled transfer.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppTheme.textSecondary,
-                    fontWeight: FontWeight.w600,
-                    height: 1.4,
+                  child: const Padding(
+                    padding: EdgeInsets.all(20.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline_rounded,
+                              color: AppTheme.kTeal,
+                            ),
+                            SizedBox(width: 10),
+                            Text(
+                              'Important Information',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.kTeal,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 14),
+                        Text(
+                          '• Exchange rates are locked at the time of each transfer',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppTheme.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          '• You will be notified before each transfer is processed',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppTheme.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          '• You can pause or cancel recurring transfers at any time',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppTheme.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 32),

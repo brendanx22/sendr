@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../shared/theme/app_theme.dart';
+import '../transfer/corridor_config.dart';
 import 'recipient_service.dart';
 import 'recipient.dart';
 
@@ -18,6 +19,10 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
   final _accountNumberController = TextEditingController();
   String? _selectedBank;
   final _confirmAccountNumberController = TextEditingController();
+  final _bvnController = TextEditingController();
+
+  // Use corridor config for Nigeria
+  final _corridorConfig = CorridorConfig.nigeria;
 
   final List<String> _nigerianBanks = [
     'Access Bank',
@@ -45,6 +50,7 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
     _nameController.dispose();
     _accountNumberController.dispose();
     _confirmAccountNumberController.dispose();
+    _bvnController.dispose();
     super.dispose();
   }
 
@@ -55,6 +61,8 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
         name: _nameController.text,
         bankName: _selectedBank!,
         accountNumber: _accountNumberController.text,
+        bvn: _bvnController.text.isNotEmpty ? _bvnController.text : null,
+        country: _corridorConfig.recipientCountry,
       );
       ref.read(recipientServiceProvider.notifier).addRecipient(recipient);
       context.pop();
@@ -163,6 +171,21 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
                               }
                               if (value != _accountNumberController.text) {
                                 return 'Account numbers do not match';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 18),
+                          _FormField(
+                            controller: _bvnController,
+                            labelText: 'BVN (Optional)',
+                            hintText: '11-digit BVN',
+                            icon: Icons.fingerprint_rounded,
+                            keyboardType: TextInputType.number,
+                            maxLength: 11,
+                            validator: (value) {
+                              if (value != null && value.isNotEmpty && value.length != 11) {
+                                return 'BVN must be 11 digits';
                               }
                               return null;
                             },

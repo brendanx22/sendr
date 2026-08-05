@@ -73,8 +73,6 @@ class _AmountEntryScreenState extends ConsumerState<AmountEntryScreen> {
                 onChanged: () => setState(() {}),
               ),
               const SizedBox(height: 24),
-              const _FeatureHighlights(),
-              const SizedBox(height: 24),
               fxRateAsync.when(
                 data: (fx) {
                   final amountNgn = amountUsd * fx.rate;
@@ -107,113 +105,6 @@ class _AmountEntryScreenState extends ConsumerState<AmountEntryScreen> {
   }
 }
 
-class _FeatureHighlights extends StatelessWidget {
-  const _FeatureHighlights();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.dividerColor),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          _FeatureItem(
-            icon: Icons.flash_on_rounded,
-            title: 'Instant delivery',
-            description: 'Money arrives in 2-5 minutes',
-            color: AppTheme.primaryColor,
-          ),
-          const SizedBox(height: 16),
-          _FeatureItem(
-            icon: Icons.security_rounded,
-            title: 'Bank-level security',
-            description: 'Your money is always protected',
-            color: AppTheme.kTeal,
-          ),
-          const SizedBox(height: 16),
-          _FeatureItem(
-            icon: Icons.percent_rounded,
-            title: 'No hidden fees',
-            description: 'Transparent pricing always',
-            color: AppTheme.successColor,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FeatureItem extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String description;
-  final Color color;
-
-  const _FeatureItem({
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Icon(
-            icon,
-            color: color,
-            size: 24,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                description,
-                style: const TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _HeaderSection extends StatelessWidget {
   const _HeaderSection();
 
@@ -222,13 +113,43 @@ class _HeaderSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Send money instantly',
-          style: TextStyle(
-            color: AppTheme.textPrimary,
-            fontSize: 28,
-            fontWeight: FontWeight.w800,
-          ),
+        Row(
+          children: [
+            const Text(
+              'Send money instantly',
+              style: TextStyle(
+                color: AppTheme.textPrimary,
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppTheme.kTeal.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    '🇳🇬',
+                    style: TextStyle(fontSize: 14),
+                  ),
+                  const SizedBox(width: 4),
+                  const Text(
+                    'NGN',
+                    style: TextStyle(
+                      color: AppTheme.kTeal,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         const Text(
@@ -494,13 +415,22 @@ class _RecipientAmountCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Recipient receives',
-            style: TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
+          Row(
+            children: [
+              const Text(
+                'Recipient receives',
+                style: TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                '🇳🇬',
+                style: TextStyle(fontSize: 14),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           Text(

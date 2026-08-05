@@ -15,101 +15,96 @@ class RecipientSelectScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Column(
-              children: [
-                const SizedBox(height: 16),
-                const _RecipientHeader(),
-                const SizedBox(height: 26),
-                Expanded(
-                  child: recipients.isEmpty
-                      ? const _EmptyRecipients()
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 132),
-                          itemCount: recipients.length + 1,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 14),
-                          itemBuilder: (context, index) {
-                            if (index == recipients.length) {
-                              return _AddRecipientTile(
-                                onTap: () => context.push('/add-recipient'),
-                              );
-                            }
-                            final recipient = recipients[index];
-                            return _RecipientTile(
-                              recipient: recipient,
-                              onTap: () {
-                                if (amount != null) {
-                                  context.push(
-                                    '/confirm?amount=$amount',
-                                    extra: recipient,
-                                  );
-                                }
-                              },
-                            );
-                          },
-                        ),
-                ),
-              ],
-            ),
+      appBar: AppBar(
+        backgroundColor: AppTheme.backgroundColor,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppTheme.textPrimary,
+            size: 24,
+          ),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/');
+            }
+          },
+        ),
+        title: const Text(
+          'Select Recipient',
+          style: TextStyle(
+            color: AppTheme.textPrimary,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
           ),
         ),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: recipients.isEmpty
+            ? const _EmptyRecipients()
+            : SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _HeaderSection(),
+                    const SizedBox(height: 24),
+                    ...recipients.map((recipient) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: _RecipientTile(
+                          recipient: recipient,
+                          onTap: () {
+                            if (amount != null) {
+                              context.push(
+                                '/confirm?amount=$amount',
+                                extra: recipient,
+                              );
+                            }
+                          },
+                        ),
+                      );
+                    }),
+                    _AddRecipientTile(
+                      onTap: () => context.push('/add-recipient'),
+                    ),
+                  ],
+                ),
+              ),
       ),
     );
   }
 }
 
-class _RecipientHeader extends StatelessWidget {
-  const _RecipientHeader();
+class _HeaderSection extends StatelessWidget {
+  const _HeaderSection();
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Material(
-              color: Colors.white,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () {
-                  if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.go('/');
-                  }
-                },
-                child: const SizedBox(
-                  width: 58,
-                  height: 58,
-                  child: Icon(
-                    Icons.chevron_left_rounded,
-                    color: AppTheme.primaryColor,
-                    size: 32,
-                  ),
-                ),
-              ),
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Choose recipient',
+          style: TextStyle(
+            color: AppTheme.textPrimary,
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
           ),
-          const Text(
-            'Select Recipient',
-            style: TextStyle(
-              color: AppTheme.textPrimary,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              height: 1,
-            ),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Select who you want to send money to',
+          style: TextStyle(
+            color: AppTheme.textSecondary,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -124,41 +119,50 @@ class _RecipientTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(28),
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(20),
         child: Container(
-          height: 94,
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: Colors.white),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppTheme.dividerColor),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primaryColor.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Row(
             children: [
               Container(
-                width: 50,
-                height: 50,
+                width: 52,
+                height: 52,
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.10),
+                  gradient: const LinearGradient(
+                    colors: [AppTheme.primaryColor, AppTheme.primaryDark],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
                   shape: BoxShape.circle,
                 ),
                 child: Center(
                   child: Text(
                     recipient.name[0].toUpperCase(),
                     style: const TextStyle(
-                      color: AppTheme.primaryColor,
-                      fontSize: 20,
+                      color: Colors.white,
+                      fontSize: 22,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -167,22 +171,31 @@ class _RecipientTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppTheme.textPrimary,
-                        fontSize: 17,
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        height: 1.1,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${recipient.bankName} • ${recipient.accountNumber}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppTheme.textSecondary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        height: 1,
-                      ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Text(
+                          '🇳🇬',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            '${recipient.bankName} • ${recipient.accountNumber}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -191,7 +204,7 @@ class _RecipientTile extends StatelessWidget {
               const Icon(
                 Icons.chevron_right_rounded,
                 color: AppTheme.textSecondary,
-                size: 24,
+                size: 22,
               ),
             ],
           ),
@@ -210,36 +223,44 @@ class _AddRecipientTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(28),
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(20),
         child: Container(
-          height: 94,
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: Colors.white),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: AppTheme.primaryColor.withValues(alpha: 0.3),
+              width: 2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primaryColor.withValues(alpha: 0.08),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Row(
             children: [
               Container(
-                width: 50,
-                height: 50,
+                width: 52,
+                height: 52,
                 decoration: BoxDecoration(
-                  color: AppTheme.secondaryColor.withValues(alpha: 0.10),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.add_rounded,
-                  color: AppTheme.secondaryColor,
+                  color: AppTheme.primaryColor,
                   size: 28,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               const Expanded(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -248,21 +269,19 @@ class _AddRecipientTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: AppTheme.textPrimary,
-                        fontSize: 17,
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        height: 1.1,
                       ),
                     ),
-                    SizedBox(height: 8),
+                    SizedBox(height: 6),
                     Text(
                       'Create a new recipient',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: AppTheme.textSecondary,
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        height: 1,
                       ),
                     ),
                   ],
@@ -272,7 +291,7 @@ class _AddRecipientTile extends StatelessWidget {
               const Icon(
                 Icons.chevron_right_rounded,
                 color: AppTheme.textSecondary,
-                size: 24,
+                size: 22,
               ),
             ],
           ),
@@ -289,42 +308,50 @@ class _EmptyRecipients extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 72,
-              height: 72,
+              width: 80,
+              height: 80,
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withValues(alpha: 0.10),
+                gradient: const LinearGradient(
+                  colors: [AppTheme.primaryColor, AppTheme.primaryDark],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.person_add_rounded,
-                color: AppTheme.primaryColor,
-                size: 34,
+                color: Colors.white,
+                size: 40,
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 24),
             const Text(
               'No recipients yet',
               style: TextStyle(
                 color: AppTheme.textPrimary,
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             const Text(
-              'Add your first recipient to start sending money.',
+              'Add your first recipient to start sending money to Nigeria.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: AppTheme.textSecondary,
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: FontWeight.w500,
                 height: 1.4,
               ),
+            ),
+            const SizedBox(height: 32),
+            _AddRecipientTile(
+              onTap: () => context.push('/add-recipient'),
             ),
           ],
         ),

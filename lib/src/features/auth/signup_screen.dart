@@ -22,6 +22,44 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   bool _agreeToTerms = false;
   Country _selectedCountry = Country.parse('US');
 
+  // Only allow diaspora countries as sender countries (not Nigeria)
+  final _allowedSenderCountries = const [
+    'US', // United States
+    'GB', // United Kingdom
+    'CA', // Canada
+    'AU', // Australia
+    'DE', // Germany
+    'FR', // France
+    'IT', // Italy
+    'ES', // Spain
+    'NL', // Netherlands
+    'BE', // Belgium
+    'IE', // Ireland
+    'AT', // Austria
+    'CH', // Switzerland
+    'SE', // Sweden
+    'NO', // Norway
+    'DK', // Denmark
+    'FI', // Finland
+    'PT', // Portugal
+    'GR', // Greece
+    'CZ', // Czech Republic
+    'PL', // Poland
+    'HU', // Hungary
+    'RO', // Romania
+    'BG', // Bulgaria
+    'HR', // Croatia
+    'SI', // Slovenia
+    'SK', // Slovakia
+    'LT', // Lithuania
+    'LV', // Latvia
+    'EE', // Estonia
+    'IS', // Iceland
+    'LU', // Luxembourg
+    'MT', // Malta
+    'CY', // Cyprus
+  ];
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -133,9 +171,18 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                                     context: context,
                                     showPhoneCode: true,
                                     onSelect: (Country country) {
-                                      setState(() {
-                                        _selectedCountry = country;
-                                      });
+                                      if (_allowedSenderCountries.contains(country.countryCode)) {
+                                        setState(() {
+                                          _selectedCountry = country;
+                                        });
+                                      } else {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Sendr is currently available for diaspora sending to Nigeria only. Sender must be outside Nigeria.'),
+                                            duration: Duration(seconds: 3),
+                                          ),
+                                        );
+                                      }
                                     },
                                   );
                                 },

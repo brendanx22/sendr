@@ -1,38 +1,46 @@
 import 'package:flutter/material.dart';
 
-// SendR brand colors
+// SendR brand colors - Black and White theme
 class AppTheme {
-  static const Color kTeal = Color(0xFF0B3D3A);
-  static const Color kCoral = Color(0xFFFF7A59);
-  static const Color kCream = Color(0xFFF7F3ED);
-  static const Color kInk = Color(0xFF102523);
-  static const Color kMint = Color(0xFFE5F2EE);
-  static const Color kGold = Color(0xFFFFC857);
+  static const Color kBlack = Color(0xFF000000);
+  static const Color kWhite = Color(0xFFFFFFFF);
+  static const Color kDarkGray = Color(0xFF1A1A1A);
+  static const Color kGray = Color(0xFF666666);
+  static const Color kLightGray = Color(0xFFCCCCCC);
+  static const Color kVeryLightGray = Color(0xFFF5F5F5);
 
-  static const Color primaryColor = kTeal;
-  static const Color primaryDark = Color(0xFF072A28);
-  static const Color primaryLight = Color(0xFF0E5250);
+  // Legacy color aliases for backward compatibility
+  static const Color kTeal = kBlack;
+  static const Color kCoral = kDarkGray;
+  static const Color kCream = kWhite;
+  static const Color kInk = kBlack;
+  static const Color kMint = kVeryLightGray;
+  static const Color kGold = kGray;
 
-  static const Color secondaryColor = kCoral;
-  static const Color secondaryDark = Color(0xFFE06345);
-  static const Color secondaryLight = Color(0xFFFF8A6E);
+  static const Color primaryColor = kBlack;
+  static const Color primaryDark = Color(0xFF000000);
+  static const Color primaryLight = Color(0xFF1A1A1A);
 
-  static const Color successColor = Color(0xFF2D9C6F);
-  static const Color warningColor = Color(0xFFD99A28);
-  static const Color errorColor = Color(0xFFD9534F);
+  static const Color secondaryColor = kDarkGray;
+  static const Color secondaryDark = Color(0xFF0D0D0D);
+  static const Color secondaryLight = Color(0xFF333333);
 
-  static const Color backgroundColor = kCream;
+  static const Color successColor = Color(0xFF2D2D2D);
+  static const Color warningColor = Color(0xFF4A4A4A);
+  static const Color errorColor = Color(0xFF333333);
+
+  static const Color backgroundColor = kWhite;
   static const Color surfaceColor = Color(0xFFFFFFFF);
   static const Color cardColor = Color(0xFFFFFFFF);
 
-  static const Color textPrimary = kInk;
-  static const Color textSecondary = Color(0xFF60716E);
-  static const Color textHint = Color(0xFF8A9996);
+  static const Color textPrimary = kBlack;
+  static const Color textSecondary = kGray;
+  static const Color textHint = kLightGray;
 
-  static const Color dividerColor = Color(0xFFE6DDD2);
-  static const Color borderColor = Color(0xFFD7CDC1);
+  static const Color dividerColor = Color(0xFFE0E0E0);
+  static const Color borderColor = Color(0xFFD0D0D0);
 
-  static const Color primarySoft = Color(0xFFF1ECE4);
+  static const Color primarySoft = Color(0xFFF5F5F5);
 
   static ThemeData get lightTheme {
     const buttonTextStyle = TextStyle(
@@ -50,7 +58,7 @@ class AppTheme {
         primary: primaryColor,
         onPrimary: Colors.white,
         secondary: secondaryColor,
-        tertiary: kGold,
+        tertiary: kDarkGray,
         surface: surfaceColor,
         error: errorColor,
         brightness: Brightness.light,
@@ -140,7 +148,7 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surfaceColor,
-        indicatorColor: kMint,
+        indicatorColor: kVeryLightGray,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             inherit: false,

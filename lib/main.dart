@@ -29,7 +29,7 @@ class _SendRAppState extends ConsumerState<SendRApp> {
       builder: (context, child) {
         if (_showSplash) {
           return SendrSplashScreen(
-            onFinish: () {
+            onComplete: () {
               setState(() {
                 _showSplash = false;
               });

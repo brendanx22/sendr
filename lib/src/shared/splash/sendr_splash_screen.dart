@@ -1,32 +1,35 @@
 // sendr_splash_screen.dart
 //
-// Flutter port of the Sendr splash animation.
-// No extra packages needed, pure Flutter (AnimationController + CustomPainter).
+// Animated splash screen for SendR.
+// Draws the brand mark progressively — origin dot, direct connecting line,
+// destination dot, then the recurring orbit ring — before revealing the
+// wordmark, tagline, and a loading indicator.
 //
-// Usage:
-//   Show this as your first screen on app launch. Call onFinish (or just
-//   navigate after a fixed delay) once the animation completes, then push
-//   your main app screen.
+// Drop this file into lib/screens/ (or wherever your screens live) and
+// navigate to `SendrSplashScreen()` as your app's initial route.
 //
-//   MaterialApp(
-//     home: SendrSplashScreen(
-//       onFinish: () => Navigator.pushReplacement(...),
-//     ),
-//   );
+// No external packages required — pure Flutter SDK.
 
-import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-// Sendr palette
-const Color kTeal = Color(0xFF0B3D3A);
-const Color kCoral = Color(0xFFFF7A59);
-const Color kCream = Color(0xFFF7F3ED);
-
 class SendrSplashScreen extends StatefulWidget {
-  final VoidCallback? onFinish;
+  /// Called once the full intro animation has finished playing.
+  /// Use this to navigate to your onboarding/home screen.
+  final VoidCallback? onComplete;
 
-  const SendrSplashScreen({super.key, this.onFinish});
+  /// Total duration of the mark + text reveal animation.
+  final Duration duration;
+
+  /// How long to hold on the fully-revealed screen before calling
+  /// [onComplete].
+  final Duration holdDuration;
+
+  const SendrSplashScreen({
+    super.key,
+    this.onComplete,
+    this.duration = const Duration(milliseconds: 1800),
+    this.holdDuration = const Duration(milliseconds: 700),
+  });
 
   @override
   State<SendrSplashScreen> createState() => _SendrSplashScreenState();
@@ -35,345 +38,241 @@ class SendrSplashScreen extends StatefulWidget {
 class _SendrSplashScreenState extends State<SendrSplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  Timer? _launchHandoffTimer;
 
-  // total runtime ~3.1s, matches the web version's timeline
-  static const Duration _totalDuration = Duration(milliseconds: 3100);
-  static const Duration _androidLaunchHandoffDelay = Duration(
-    milliseconds: 1700,
-  );
+  // Individual animation phases, each mapped to a slice of the
+  // controller's 0.0 -> 1.0 timeline.
+  late final Animation<double> _originDot;
+  late final Animation<double> _line;
+  late final Animation<double> _destDot;
+  late final Animation<double> _orbit;
+  late final Animation<double> _wordmark;
+  late final Animation<double> _tagline;
+  late final Animation<double> _spinner;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: _totalDuration);
-    _launchHandoffTimer = Timer(_androidLaunchHandoffDelay, () async {
-      if (!mounted) return;
-      await _controller.forward();
-      if (!mounted) return;
-      widget.onFinish?.call();
+
+    _controller = AnimationController(vsync: this, duration: widget.duration);
+
+    _originDot = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.00, 0.15, curve: Curves.easeOut),
+    );
+    _line = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.12, 0.45, curve: Curves.easeInOut),
+    );
+    _destDot = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.40, 0.55, curve: Curves.easeOut),
+    );
+    _orbit = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.50, 0.85, curve: Curves.easeInOut),
+    );
+    _wordmark = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.65, 0.90, curve: Curves.easeOut),
+    );
+    _tagline = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.78, 1.00, curve: Curves.easeOut),
+    );
+    _spinner = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.90, 1.00, curve: Curves.easeOut),
+    );
+
+    _controller.forward();
+
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        Future.delayed(widget.holdDuration, () {
+          if (mounted) widget.onComplete?.call();
+        });
+      }
     });
   }
 
   @override
   void dispose() {
-    _launchHandoffTimer?.cancel();
-    _launchHandoffTimer = null;
     _controller.dispose();
     super.dispose();
-  }
-
-  // helper: maps the overall 0-1 controller value into a 0-1 progress
-  // for a sub-animation that runs between startMs and endMs.
-  double _seg(double t, int startMs, int endMs) {
-    final totalMs = _totalDuration.inMilliseconds;
-    final start = startMs / totalMs;
-    final end = endMs / totalMs;
-    if (t <= start) return 0;
-    if (t >= end) return 1;
-    return (t - start) / (end - start);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kTeal,
-      body: Center(
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, _) {
-            final t = _controller.value;
-
-            // --- globe stage timings (ms) ---
-            final globeOpacity = _seg(t, 0, 400);
-            final globeRotate = Curves.linear.transform(_seg(t, 0, 1900));
-            final routeDraw = Curves.easeInOut.transform(_seg(t, 350, 1200));
-            final senderDotOpacity = _seg(t, 350, 600);
-            final landPulseT = _seg(t, 1100, 1800);
-            final coinLandT = Curves.elasticOut.transform(_seg(t, 1100, 1600));
-            final coinLandOpacity = _seg(t, 1100, 1300);
-            final globeFadeOut = _seg(t, 1500, 2000);
-
-            // --- final logo stage timings (ms) ---
-            final finalStageOpacity = _seg(t, 1700, 1750);
-            final finalPathDraw = Curves.easeInOut.transform(
-              _seg(t, 1750, 2450),
-            );
-            final finalDotOpacity = _seg(t, 1750, 2000);
-            final finalCoinT = Curves.elasticOut.transform(_seg(t, 2350, 2850));
-            final finalCoinOpacity = _seg(t, 2350, 2550);
-            final finalPulseT = _seg(t, 2350, 3050);
-
-            final wordmarkOpacity = _seg(t, 2600, 3100);
-            final wordmarkOffset = (1 - wordmarkOpacity) * 8;
-
-            return SizedBox(
-              width: 300,
-              height: 320,
-              child: Stack(
-                alignment: Alignment.topCenter,
-                children: [
-                  // globe stage
-                  Opacity(
-                    opacity: (1 - globeFadeOut).clamp(0.0, 1.0),
-                    child: Transform.scale(
-                      scale: 1 - (globeFadeOut * 0.15),
-                      child: SizedBox(
-                        width: 300,
-                        height: 180,
-                        child: CustomPaint(
-                          painter: _GlobePainter(
-                            globeOpacity: globeOpacity,
-                            rotateDeg: globeRotate * 18,
-                            routeDraw: routeDraw,
-                            senderDotOpacity: senderDotOpacity,
-                            landPulseT: landPulseT,
-                            coinScale: coinLandT.clamp(0.0, 1.4),
-                            coinOpacity: coinLandOpacity,
-                          ),
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          // Center content
+          Center(
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (context, _) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 200,
+                      height: 130,
+                      child: CustomPaint(
+                        painter: _SendrMarkPainter(
+                          originProgress: _originDot.value,
+                          lineProgress: _line.value,
+                          destProgress: _destDot.value,
+                          orbitProgress: _orbit.value,
+                          color: Colors.white,
                         ),
                       ),
                     ),
-                  ),
-
-                  // resolved logo stage
-                  Positioned(
-                    top: 40,
-                    child: Opacity(
-                      opacity: finalStageOpacity,
-                      child: SizedBox(
-                        width: 120,
-                        height: 80,
-                        child: CustomPaint(
-                          painter: _FinalMarkPainter(
-                            pathDraw: finalPathDraw,
-                            dotOpacity: finalDotOpacity,
-                            coinScale: finalCoinT.clamp(0.0, 1.4),
-                            coinOpacity: finalCoinOpacity,
-                            pulseT: finalPulseT,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // wordmark + tagline
-                  Positioned(
-                    top: 170,
-                    child: Opacity(
-                      opacity: wordmarkOpacity,
+                    const SizedBox(height: 8),
+                    Opacity(
+                      opacity: _wordmark.value,
                       child: Transform.translate(
-                        offset: Offset(0, wordmarkOffset),
-                        child: Column(
-                          children: const [
-                            Text(
-                              'sendr',
-                              style: TextStyle(
-                                fontSize: 30,
-                                fontWeight: FontWeight.w700,
-                                color: kCream,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                            SizedBox(height: 8),
-                            Text(
-                              'SEND HOME. INSTANTLY.',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: kCoral,
-                                letterSpacing: 2,
-                              ),
-                            ),
-                          ],
+                        offset: Offset(0, 8 * (1 - _wordmark.value)),
+                        child: const Text(
+                          'sendr',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 32,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -1,
+                          ),
                         ),
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    Opacity(
+                      opacity: _tagline.value,
+                      child: const Text(
+                        'SEND MONEY, NOT TIME',
+                        style: TextStyle(
+                          color: Color(0xFF9CA3AF),
+                          fontSize: 12,
+                          letterSpacing: 2.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          // Bottom spinner
+          Positioned(
+            bottom: 48,
+            left: 0,
+            right: 0,
+            child: Opacity(
+              opacity: _spinner.value,
+              child: const Center(
+                child: SizedBox(
+                  width: 26,
+                  height: 26,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    backgroundColor: Color(0xFF262626),
                   ),
-                ],
+                ),
               ),
-            );
-          },
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Draws the globe, its grid, the route arcing across it, the sender dot,
-/// and the coin landing at the destination.
-class _GlobePainter extends CustomPainter {
-  final double globeOpacity;
-  final double rotateDeg;
-  final double routeDraw; // 0-1
-  final double senderDotOpacity;
-  final double landPulseT; // 0-1
-  final double coinScale;
-  final double coinOpacity;
+/// Draws the SendR mark: a solid origin dot, a straight direct line,
+/// a solid destination dot, and an open orbit ring — each revealed in
+/// sequence rather than all at once.
+class _SendrMarkPainter extends CustomPainter {
+  final double originProgress;
+  final double lineProgress;
+  final double destProgress;
+  final double orbitProgress;
+  final Color color;
 
-  _GlobePainter({
-    required this.globeOpacity,
-    required this.rotateDeg,
-    required this.routeDraw,
-    required this.senderDotOpacity,
-    required this.landPulseT,
-    required this.coinScale,
-    required this.coinOpacity,
+  _SendrMarkPainter({
+    required this.originProgress,
+    required this.lineProgress,
+    required this.destProgress,
+    required this.orbitProgress,
+    required this.color,
   });
-
-  static const Offset center = Offset(150, 90);
-  static const double radius = 70;
-  static const Offset senderPoint = Offset(100, 55);
-  static const Offset landPoint = Offset(195, 115);
 
   @override
   void paint(Canvas canvas, Size size) {
-    // globe outline + grid, rotated slightly
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.rotate(rotateDeg * math.pi / 180);
-    canvas.translate(-center.dx, -center.dy);
+    // Layout constants, scaled to the widget's size (base design: 260x160).
+    const baseW = 260.0;
+    const baseH = 160.0;
+    final sx = size.width / baseW;
+    final sy = size.height / baseH;
 
-    final outlinePaint = Paint()
-      ..color = kCream.withValues(alpha: 0.35 * globeOpacity)
+    final originCenter = Offset(40 * sx, 80 * sy);
+    final destCenter = Offset(205 * sx, 80 * sy);
+    final originRadius = 13.0 * ((sx + sy) / 2);
+    final destRadius = 18.0 * ((sx + sy) / 2);
+    final orbitRadius = 40.0 * ((sx + sy) / 2);
+
+    final dotPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    final linePaint = Paint()
+      ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    canvas.drawCircle(center, radius, outlinePaint);
+      ..strokeWidth = 4 * ((sx + sy) / 2)
+      ..strokeCap = StrokeCap.round;
 
-    final gridPaint = Paint()
-      ..color = kCream.withValues(alpha: 0.18 * globeOpacity)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
+    // 1. Origin dot — scales in.
+    if (originProgress > 0) {
+      canvas.drawCircle(originCenter, originRadius * originProgress, dotPaint);
+    }
 
-    // vertical meridian ellipses
-    canvas.drawOval(
-      Rect.fromCenter(center: center, width: 48, height: 140),
-      gridPaint,
-    );
-    canvas.drawOval(
-      Rect.fromCenter(center: center, width: 94, height: 140),
-      gridPaint,
-    );
-    // horizontal latitude band
-    canvas.drawOval(
-      Rect.fromCenter(center: center, width: 140, height: 70),
-      gridPaint,
-    );
-    // equator line
-    canvas.drawLine(
-      Offset(center.dx - 70, center.dy),
-      Offset(center.dx + 70, center.dy),
-      gridPaint,
-    );
+    // 2. Direct connecting line — draws left to right.
+    if (lineProgress > 0) {
+      final start = Offset(originCenter.dx + originRadius, originCenter.dy);
+      final end = Offset(destCenter.dx - destRadius, destCenter.dy);
+      final current = Offset.lerp(start, end, lineProgress)!;
+      canvas.drawLine(start, current, linePaint);
+    }
 
-    canvas.restore();
+    // 3. Destination dot — scales in once the line has mostly landed.
+    if (destProgress > 0) {
+      canvas.drawCircle(destCenter, destRadius * destProgress, dotPaint);
+    }
 
-    // route path (not rotated with the globe, sits above it)
-    final routePath = Path()
-      ..moveTo(senderPoint.dx, senderPoint.dy)
-      ..quadraticBezierTo(150, 10, landPoint.dx, landPoint.dy);
-
-    final metrics = routePath.computeMetrics().toList();
-    if (metrics.isNotEmpty) {
-      final metric = metrics.first;
-      final drawLength = metric.length * routeDraw;
-      final partial = metric.extractPath(0, drawLength);
-
-      final routePaint = Paint()
-        ..color = kCoral
+    // 4. Orbit ring — draws clockwise from the top, ~300 degrees of a
+    //    full circle, leaving a deliberate gap (the "recurring" motif).
+    if (orbitProgress > 0) {
+      final orbitPaint = Paint()
+        ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
+        ..strokeWidth = 3.2 * ((sx + sy) / 2)
         ..strokeCap = StrokeCap.round;
 
-      canvas.drawPath(partial, routePaint);
-    }
+      const totalSweep = 300 * 3.14159265 / 180; // ~300 degrees, in radians
+      final sweep = totalSweep * orbitProgress;
+      final rect = Rect.fromCircle(center: destCenter, radius: orbitRadius);
 
-    // sender dot
-    final senderPaint = Paint()
-      ..color = kCream.withValues(alpha: senderDotOpacity);
-    canvas.drawCircle(senderPoint, 5, senderPaint);
+      final path = Path()
+        ..addArc(rect, -3.14159265 / 2, sweep); // start at top, sweep clockwise
 
-    // landing pulse ring
-    if (landPulseT > 0) {
-      final pulseScale = 0.3 + (landPulseT * 2.1);
-      final pulseOpacity = (0.8 * (1 - landPulseT)).clamp(0.0, 0.8);
-      final pulsePaint = Paint()
-        ..color = kCoral.withValues(alpha: pulseOpacity)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2;
-      canvas.drawCircle(landPoint, 10 * pulseScale, pulsePaint);
-    }
-
-    // landing coin
-    if (coinOpacity > 0) {
-      final coinPaint = Paint()..color = kCoral.withValues(alpha: coinOpacity);
-      canvas.drawCircle(landPoint, 8 * coinScale.clamp(0.0, 1.35), coinPaint);
+      canvas.drawPath(path, orbitPaint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _GlobePainter oldDelegate) => true;
-}
-
-/// Draws the final resolved Sendr logo mark: the swoosh drawing itself
-/// from the sender dot to the coin, same motion language as the globe route.
-class _FinalMarkPainter extends CustomPainter {
-  final double pathDraw; // 0-1
-  final double dotOpacity;
-  final double coinScale;
-  final double coinOpacity;
-  final double pulseT;
-
-  _FinalMarkPainter({
-    required this.pathDraw,
-    required this.dotOpacity,
-    required this.coinScale,
-    required this.coinOpacity,
-    required this.pulseT,
-  });
-
-  static const Offset start = Offset(14, 58);
-  static const Offset end = Offset(58, 28);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(start.dx, start.dy)
-      ..cubicTo(26, 28, 48, 18, end.dx, end.dy);
-
-    final metrics = path.computeMetrics().toList();
-    if (metrics.isNotEmpty) {
-      final metric = metrics.first;
-      final partial = metric.extractPath(0, metric.length * pathDraw);
-
-      final strokePaint = Paint()
-        ..color = kCoral
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 6
-        ..strokeCap = StrokeCap.round;
-
-      canvas.drawPath(partial, strokePaint);
-    }
-
-    final dotPaint = Paint()..color = kCream.withValues(alpha: dotOpacity);
-    canvas.drawCircle(start, 4, dotPaint);
-
-    if (pulseT > 0) {
-      final pulseScale = 0.3 + (pulseT * 2.1);
-      final pulseOpacity = (0.8 * (1 - pulseT)).clamp(0.0, 0.8);
-      final pulsePaint = Paint()
-        ..color = kCoral.withValues(alpha: pulseOpacity)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2;
-      canvas.drawCircle(end, 10 * pulseScale, pulsePaint);
-    }
-
-    if (coinOpacity > 0) {
-      final coinPaint = Paint()..color = kCoral.withValues(alpha: coinOpacity);
-      canvas.drawCircle(end, 7.5 * coinScale.clamp(0.0, 1.35), coinPaint);
-    }
+  bool shouldRepaint(covariant _SendrMarkPainter oldDelegate) {
+    return originProgress != oldDelegate.originProgress ||
+        lineProgress != oldDelegate.lineProgress ||
+        destProgress != oldDelegate.destProgress ||
+        orbitProgress != oldDelegate.orbitProgress;
   }
-
-  @override
-  bool shouldRepaint(covariant _FinalMarkPainter oldDelegate) => true;
 }

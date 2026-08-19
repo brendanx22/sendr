@@ -8,22 +8,26 @@ class AuthState {
   final bool isAuthenticated;
   final KycStatus kycStatus;
   final bool isOtpVerified;
+  final String? email;
 
   AuthState({
     this.isAuthenticated = false,
     this.kycStatus = KycStatus.none,
     this.isOtpVerified = false,
+    this.email,
   });
 
   AuthState copyWith({
     bool? isAuthenticated,
     KycStatus? kycStatus,
     bool? isOtpVerified,
+    String? email,
   }) {
     return AuthState(
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
       kycStatus: kycStatus ?? this.kycStatus,
       isOtpVerified: isOtpVerified ?? this.isOtpVerified,
+      email: email ?? this.email,
     );
   }
 }
@@ -34,21 +38,38 @@ class AuthService extends _$AuthService {
   AuthState build() => AuthState();
 
   Future<void> login(String email, String password) async {
-    // Mock login
-    state = state.copyWith(isAuthenticated: true);
+    // Mock login — returning users need to verify OTP for security,
+    // but they have already completed KYC. In a real app, KYC status
+    // would come from the server response.
+    await Future.delayed(const Duration(milliseconds: 500));
+    state = state.copyWith(
+      isAuthenticated: true,
+      isOtpVerified: false, // Require OTP verification for security
+      kycStatus: KycStatus.approved, // Returning user already completed KYC
+      email: email, // Store email for OTP verification display
+    );
   }
 
   Future<void> signup(String name, String email, String phone, String password) async {
     // Mock signup - set authenticated but OTP not verified yet
-    state = state.copyWith(isAuthenticated: true, kycStatus: KycStatus.none, isOtpVerified: false);
+    // Simulate network delay
+    await Future.delayed(const Duration(milliseconds: 500));
+    state = state.copyWith(
+      isAuthenticated: true,
+      kycStatus: KycStatus.none,
+      isOtpVerified: false,
+      email: email, // Store email for OTP verification display
+    );
   }
 
   Future<void> verifyOtp(String otp) async {
     // Mock OTP verification
+    await Future.delayed(const Duration(milliseconds: 500));
     state = state.copyWith(isOtpVerified: true);
   }
 
   Future<void> startKyc() async {
+    await Future.delayed(const Duration(milliseconds: 300));
     state = state.copyWith(kycStatus: KycStatus.pending);
     // Simulate KYC process
     await Future.delayed(const Duration(seconds: 2));

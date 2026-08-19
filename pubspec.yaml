@@ -70,9 +70,8 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/welcome_surf.png
-    - assets/images/welcome_rates.png
-    - assets/images/welcome_secure.png
+    - assets/images/
+    - assets/icons/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

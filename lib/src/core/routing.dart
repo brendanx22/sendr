@@ -202,8 +202,11 @@ String? redirectForAuthState(AuthState authState, String path) {
     return path == '/otp' ? null : '/otp';
   }
 
+  // After OTP verification, check KYC status
   if (path == '/otp') {
-    return '/kyc';
+    // If KYC already approved (returning user), go to dashboard
+    // Otherwise go to KYC flow (new user)
+    return authState.kycStatus == KycStatus.approved ? '/' : '/kyc';
   }
 
   if (authState.kycStatus != KycStatus.approved) {

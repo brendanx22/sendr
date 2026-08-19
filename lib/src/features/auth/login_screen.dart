@@ -25,11 +25,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
     if (_formKey.currentState!.validate()) {
-      ref
-          .read(authServiceProvider.notifier)
-          .login(_emailController.text, _passwordController.text);
+      try {
+        await ref.read(authServiceProvider.notifier).login(_emailController.text, _passwordController.text);
+        // Navigate to OTP verification for security
+        if (context.mounted) {
+          context.push('/otp');
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Login failed: ${e.toString()}'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
     }
   }
 
@@ -371,8 +384,8 @@ class _PasswordField extends StatelessWidget {
   }
 }
 
-class _SubmitButton extends StatelessWidget {
-  final VoidCallback onPressed;
+class _SubmitButton extends StatefulWidget {
+  final Future<void> Function() onPressed;
   final String label;
 
   const _SubmitButton({
@@ -381,25 +394,57 @@ class _SubmitButton extends StatelessWidget {
   });
 
   @override
+  State<_SubmitButton> createState() => _SubmitButtonState();
+}
+
+class _SubmitButtonState extends State<_SubmitButton> {
+  bool _isLoading = false;
+
+  Future<void> _handlePress() async {
+    if (_isLoading) return;
+    setState(() {
+      _isLoading = true;
+    });
+    try {
+      await widget.onPressed();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Material(
       color: AppTheme.primaryColor,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
-        onTap: onPressed,
+        onTap: _isLoading ? null : _handlePress,
         borderRadius: BorderRadius.circular(20),
         child: Container(
           height: 56,
           alignment: Alignment.center,
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              height: 1,
-            ),
-          ),
+          child: _isLoading
+              ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                )
+              : Text(
+                  widget.label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
+                ),
         ),
       ),
     );

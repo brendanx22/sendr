@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../shared/theme/app_theme.dart';
 import 'auth_service.dart';
 
@@ -15,7 +16,6 @@ class OtpVerificationScreen extends ConsumerStatefulWidget {
 class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   final TextEditingController _otpController = TextEditingController();
   final FocusNode _otpFocusNode = FocusNode();
-  bool _isLoading = false;
   bool _isResending = false;
   int _resendCountdown = 30;
 
@@ -49,40 +49,41 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
     });
   }
 
-  void _handleVerify() {
+  Future<void> _handleVerify() async {
     final otp = _otpController.text;
     if (otp.length == 6) {
-      setState(() {
-        _isLoading = true;
-      });
-      // Mock OTP verification
-      Future.delayed(const Duration(seconds: 1), () {
-        if (!mounted) return;
-        ref.read(authServiceProvider.notifier).verifyOtp(otp);
-        setState(() {
-          _isLoading = false;
-        });
-      });
+      try {
+        await ref.read(authServiceProvider.notifier).verifyOtp(otp);
+        // Router will automatically redirect to /kyc after OTP verification
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('OTP verification failed: ${e.toString()}'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
     }
   }
 
-  void _handleResend() {
+  Future<void> _handleResend() async {
     if (_resendCountdown == 0) {
       setState(() {
         _isResending = true;
       });
       // Mock resend OTP
-      Future.delayed(const Duration(seconds: 1), () {
-        if (!mounted) return;
-        setState(() {
-          _isResending = false;
-          _resendCountdown = 30;
-          _startResendCountdown();
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('OTP resent successfully')),
-        );
+      await Future.delayed(const Duration(seconds: 1));
+      if (!context.mounted) return;
+      setState(() {
+        _isResending = false;
+        _resendCountdown = 30;
+        _startResendCountdown();
       });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('OTP resent successfully')),
+      );
     }
   }
 
@@ -102,13 +103,29 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                   padding: const EdgeInsets.only(left: 16, top: 16),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: IconButton(
-                      icon: const Icon(
-                        Icons.arrow_back_rounded,
-                        color: AppTheme.textPrimary,
-                        size: 28,
+                    child: Material(
+                      color: Colors.white,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () {
+                          // Try to pop first, if that fails go to welcome
+                          if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go('/welcome');
+                          }
+                        },
+                        child: const SizedBox(
+                          width: 58,
+                          height: 58,
+                          child: Icon(
+                            Icons.arrow_back_rounded,
+                            color: AppTheme.primaryColor,
+                            size: 28,
+                          ),
+                        ),
                       ),
-                      onPressed: () => context.pop(),
                     ),
                   ),
                 ),
@@ -130,10 +147,14 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                             color: AppTheme.kTeal.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Icon(
-                            Icons.sms_outlined,
-                            color: AppTheme.kTeal,
-                            size: 28,
+                          child: SvgPicture.asset(
+                            'assets/icons/mail.svg',
+                            width: 28,
+                            height: 28,
+                            colorFilter: const ColorFilter.mode(
+                              AppTheme.kTeal,
+                              BlendMode.srcIn,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 32),
@@ -149,14 +170,20 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                         ),
                         const SizedBox(height: 12),
                         // Subtitle
-                        const Text(
-                          'We sent a verification code to your phone number +1 415-209-6798.',
-                          style: TextStyle(
-                            color: AppTheme.textSecondary,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                            height: 1.4,
-                          ),
+                        Consumer(
+                          builder: (context, ref, child) {
+                            final authState = ref.watch(authServiceProvider);
+                            final email = authState.email ?? 'your email';
+                            return Text(
+                              'We sent a verification code to $email.',
+                              style: const TextStyle(
+                                color: AppTheme.textSecondary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                                height: 1.4,
+                              ),
+                            );
+                          },
                         ),
                         const SizedBox(height: 32),
                         // Custom OTP Field Container
@@ -168,8 +195,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                         const SizedBox(height: 40),
                         // Next Button
                         _SubmitButton(
-                          onPressed: _isLoading ? null : _handleVerify,
-                          isLoading: _isLoading,
+                          onPressed: _handleVerify,
                         ),
                         const SizedBox(height: 32),
                         // Resend Countdown
@@ -186,7 +212,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                             ),
                             TextButton(
                               onPressed: _resendCountdown == 0
-                                  ? _handleResend
+                                  ? () => _handleResend()
                                   : null,
                               style: TextButton.styleFrom(
                                 foregroundColor: AppTheme.primaryColor,
@@ -360,26 +386,48 @@ class _OtpInputContainerState extends State<_OtpInputContainer> {
   }
 }
 
-class _SubmitButton extends StatelessWidget {
-  final VoidCallback? onPressed;
-  final bool isLoading;
+class _SubmitButton extends StatefulWidget {
+  final Future<void> Function()? onPressed;
 
-  const _SubmitButton({required this.onPressed, required this.isLoading});
+  const _SubmitButton({required this.onPressed});
+
+  @override
+  State<_SubmitButton> createState() => _SubmitButtonState();
+}
+
+class _SubmitButtonState extends State<_SubmitButton> {
+  bool _isLoading = false;
+
+  Future<void> _handlePress() async {
+    if (_isLoading) return;
+    setState(() {
+      _isLoading = true;
+    });
+    try {
+      await widget.onPressed?.call();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: onPressed == null
+      color: widget.onPressed == null || _isLoading
           ? AppTheme.primaryColor.withValues(alpha: 0.6)
           : AppTheme.primaryColor,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
-        onTap: onPressed,
+        onTap: _isLoading ? null : _handlePress,
         borderRadius: BorderRadius.circular(20),
         child: Container(
           height: 56,
           alignment: Alignment.center,
-          child: isLoading
+          child: _isLoading
               ? const SizedBox(
                   width: 24,
                   height: 24,

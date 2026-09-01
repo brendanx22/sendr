@@ -98,10 +98,17 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
         ),
         leading: IconButton(
           icon: const Icon(
-            Icons.close_rounded,
+            Icons.arrow_back_rounded,
             color: AppTheme.textPrimary,
           ),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            ref.read(authServiceProvider.notifier).stepBackToOtp();
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/otp');
+            }
+          },
         ),
       ),
       body: SafeArea(

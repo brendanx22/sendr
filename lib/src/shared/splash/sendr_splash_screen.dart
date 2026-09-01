@@ -134,7 +134,7 @@ class _SendrSplashScreenState extends State<SendrSplashScreen>
                       child: Transform.translate(
                         offset: Offset(0, 8 * (1 - _wordmark.value)),
                         child: const Text(
-                          'sendr',
+                          'SendR',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 32,

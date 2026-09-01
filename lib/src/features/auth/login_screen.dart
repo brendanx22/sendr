@@ -28,10 +28,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _handleLogin() async {
     if (_formKey.currentState!.validate()) {
       try {
-        await ref.read(authServiceProvider.notifier).login(_emailController.text, _passwordController.text);
+        await ref
+            .read(authServiceProvider.notifier)
+            .login(_emailController.text, _passwordController.text);
         // Navigate to OTP verification for security
         if (context.mounted) {
-          context.push('/otp');
+          context.go('/otp');
         }
       } catch (e) {
         if (context.mounted) {
@@ -68,9 +70,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Center(
-                            child: _MoneyTransferIllustration(),
-                          ),
+                          const Center(child: _MoneyTransferIllustration()),
                           const SizedBox(height: 24),
                           const Text(
                             'Welcome back',
@@ -181,7 +181,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   foregroundColor: AppTheme.primaryColor,
                                   padding: EdgeInsets.zero,
                                   minimumSize: Size.zero,
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
                                 ),
                                 child: const Text(
                                   'Sign up',
@@ -291,10 +292,7 @@ class _FormField extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(20),
-            borderSide: BorderSide(
-              color: AppTheme.primaryColor,
-              width: 2,
-            ),
+            borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
           ),
           filled: true,
           fillColor: Colors.white,
@@ -361,10 +359,7 @@ class _PasswordField extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(20),
-            borderSide: BorderSide(
-              color: AppTheme.primaryColor,
-              width: 2,
-            ),
+            borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
           ),
           filled: true,
           fillColor: Colors.white,
@@ -388,10 +383,7 @@ class _SubmitButton extends StatefulWidget {
   final Future<void> Function() onPressed;
   final String label;
 
-  const _SubmitButton({
-    required this.onPressed,
-    required this.label,
-  });
+  const _SubmitButton({required this.onPressed, required this.label});
 
   @override
   State<_SubmitButton> createState() => _SubmitButtonState();
@@ -458,12 +450,7 @@ class _DividerLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(
-          child: Divider(
-            color: AppTheme.dividerColor,
-            thickness: 1,
-          ),
-        ),
+        Expanded(child: Divider(color: AppTheme.dividerColor, thickness: 1)),
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 12),
           child: Text(
@@ -475,12 +462,7 @@ class _DividerLabel extends StatelessWidget {
             ),
           ),
         ),
-        Expanded(
-          child: Divider(
-            color: AppTheme.dividerColor,
-            thickness: 1,
-          ),
-        ),
+        Expanded(child: Divider(color: AppTheme.dividerColor, thickness: 1)),
       ],
     );
   }
@@ -505,9 +487,7 @@ class _SocialButton extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: AppTheme.dividerColor,
-            ),
+            border: Border.all(color: AppTheme.dividerColor),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -640,8 +620,10 @@ class _TransferIllustrationPainter extends CustomPainter {
 
     // Calculate current position of the flowing money
     final t = animationValue;
-    final x = (1 - t) * (1 - t) * p0.dx + 2 * (1 - t) * t * p1.dx + t * t * p2.dx;
-    final y = (1 - t) * (1 - t) * p0.dy + 2 * (1 - t) * t * p1.dy + t * t * p2.dy;
+    final x =
+        (1 - t) * (1 - t) * p0.dx + 2 * (1 - t) * t * p1.dx + t * t * p2.dx;
+    final y =
+        (1 - t) * (1 - t) * p0.dy + 2 * (1 - t) * t * p1.dy + t * t * p2.dy;
     final currentPos = Offset(x, y);
 
     // Draw glowing shadow for flowing coin
@@ -652,11 +634,10 @@ class _TransferIllustrationPainter extends CustomPainter {
 
     // Draw coin
     final coinPaint = Paint()
-      ..shader = ui.Gradient.radial(
-        currentPos,
-        12,
-        [AppTheme.kGold, const Color(0xFFF0AF18)],
-      )
+      ..shader = ui.Gradient.radial(currentPos, 12, [
+        AppTheme.kGold,
+        const Color(0xFFF0AF18),
+      ])
       ..style = PaintingStyle.fill;
     canvas.drawCircle(currentPos, 10, coinPaint);
 

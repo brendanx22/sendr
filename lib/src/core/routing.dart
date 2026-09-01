@@ -192,28 +192,27 @@ GoRouter router(RouterRef ref) {
 
 String? redirectForAuthState(AuthState authState, String path) {
   const publicAuthRoutes = ['/welcome', '/signup', '/login'];
+  const onboardingRoutes = ['/otp', '/kyc'];
   final isPublicAuthRoute = publicAuthRoutes.contains(path);
 
+  // 1. Unauthenticated users can only access public auth routes (/welcome, /signup, /login)
   if (!authState.isAuthenticated) {
     return isPublicAuthRoute ? null : '/welcome';
   }
 
+  // 2. Authenticated users MUST complete OTP verification
   if (!authState.isOtpVerified) {
     return path == '/otp' ? null : '/otp';
   }
 
-  // After OTP verification, check KYC status
-  if (path == '/otp') {
-    // If KYC already approved (returning user), go to dashboard
-    // Otherwise go to KYC flow (new user)
-    return authState.kycStatus == KycStatus.approved ? '/' : '/kyc';
-  }
-
+  // 3. Authenticated users with verified OTP MUST complete KYC if not yet approved
   if (authState.kycStatus != KycStatus.approved) {
     return path == '/kyc' ? null : '/kyc';
   }
 
-  if (isPublicAuthRoute || path == '/kyc') {
+  // 4. Fully onboarded users (authenticated, OTP verified, KYC approved)
+  // should not visit public auth or onboarding screens — redirect to home '/'
+  if (isPublicAuthRoute || onboardingRoutes.contains(path)) {
     return '/';
   }
 

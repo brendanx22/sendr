@@ -63,31 +63,31 @@ CustomTransitionPage<T> buildSendrTransitionPage<T>({
   return CustomTransitionPage<T>(
     key: state.pageKey,
     child: child,
-    transitionDuration: const Duration(milliseconds: 300),
-    reverseTransitionDuration: const Duration(milliseconds: 250),
+    transitionDuration: const Duration(milliseconds: 600),
+    reverseTransitionDuration: const Duration(milliseconds: 500),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       switch (transitionType) {
         case SendrTransitionType.slideUp:
-          // Smooth vertical bottom sheet entrance: slides up from bottom (100%)
+          // Silky smooth vertical bottom sheet entrance: slides up from bottom (100%)
           final primaryAnimation = CurvedAnimation(
             parent: animation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
+            curve: Curves.easeInOutCubic,
+            reverseCurve: Curves.easeInOutCubic,
           );
           final secondaryAnim = CurvedAnimation(
             parent: secondaryAnimation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
+            curve: Curves.easeInOutCubic,
+            reverseCurve: Curves.easeInOutCubic,
           );
 
           return SlideTransition(
-            // Outgoing screen moves up slightly with parallax (-12%)
+            // Outgoing screen moves up slightly with parallax (-8%)
             position: Tween<Offset>(
               begin: Offset.zero,
-              end: const Offset(0.0, -0.12),
+              end: const Offset(0.0, -0.08),
             ).animate(secondaryAnim),
             child: SlideTransition(
-              // Incoming screen enters from bottom (100% of height)
+              // Incoming screen enters smoothly from bottom (100% of height)
               position: Tween<Offset>(
                 begin: const Offset(0.0, 1.0),
                 end: Offset.zero,
@@ -97,23 +97,23 @@ CustomTransitionPage<T> buildSendrTransitionPage<T>({
           );
 
         case SendrTransitionType.slideRight:
-          // Smooth horizontal entrance with parallax (iOS / Material style)
+          // Silky smooth horizontal entrance with parallax (iOS / Material style)
           final primaryAnimation = CurvedAnimation(
             parent: animation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
+            curve: Curves.easeInOutCubic,
+            reverseCurve: Curves.easeInOutCubic,
           );
           final secondaryAnim = CurvedAnimation(
             parent: secondaryAnimation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
+            curve: Curves.easeInOutCubic,
+            reverseCurve: Curves.easeInOutCubic,
           );
 
           return SlideTransition(
-            // Outgoing screen moves left (-25%) with parallax
+            // Outgoing screen moves left (-20%) with parallax
             position: Tween<Offset>(
               begin: Offset.zero,
-              end: const Offset(-0.25, 0.0),
+              end: const Offset(-0.20, 0.0),
             ).animate(secondaryAnim),
             child: SlideTransition(
               // Incoming screen enters from right
@@ -126,13 +126,26 @@ CustomTransitionPage<T> buildSendrTransitionPage<T>({
           );
 
         case SendrTransitionType.fadeScale:
-          // Clean, instant-rendering fade
-          return FadeTransition(
-            opacity: CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeInOutCubic,
+          final primaryAnimation = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeInOutCubic,
+            reverseCurve: Curves.easeInOutCubic,
+          );
+          final secondaryAnim = CurvedAnimation(
+            parent: secondaryAnimation,
+            curve: Curves.easeInOutCubic,
+            reverseCurve: Curves.easeInOutCubic,
+          );
+
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: Offset.zero,
+              end: const Offset(0.0, -0.06),
+            ).animate(secondaryAnim),
+            child: FadeTransition(
+              opacity: primaryAnimation,
+              child: child,
             ),
-            child: child,
           );
       }
     },

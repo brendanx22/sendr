@@ -94,6 +94,10 @@ class AuthService extends _$AuthService {
     state = state.copyWith(kycStatus: KycStatus.approved);
   }
 
+  void stepBackToOtp() {
+    state = state.copyWith(isOtpVerified: false);
+  }
+
   void logout() {
     state = AuthState();
   }

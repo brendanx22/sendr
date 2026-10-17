@@ -56,7 +56,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
         await ref.read(authServiceProvider.notifier).verifyOtp(otp);
         // Router will automatically redirect to /kyc after OTP verification
       } catch (e) {
-        if (context.mounted) {
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('OTP verification failed: ${e.toString()}'),
@@ -75,7 +75,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
       });
       // Mock resend OTP
       await Future.delayed(const Duration(seconds: 1));
-      if (!context.mounted) return;
+      if (!mounted) return;
       setState(() {
         _isResending = false;
         _resendCountdown = 30;

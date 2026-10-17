@@ -7,12 +7,14 @@ import '../features/auth/signup_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/otp_verification_screen.dart';
 import '../features/auth/kyc_flow_screen.dart';
+import '../features/auth/kyc_screen.dart';
 import '../features/home/home_dashboard_screen.dart';
 import '../features/transfer/amount_entry_screen.dart';
 import '../features/transfer/confirmation_screen.dart';
 import '../features/transfer/transfer_success_screen.dart';
 import '../features/recipients/recipient_select_screen.dart';
 import '../features/recipients/add_recipient_screen.dart';
+import '../features/recipients/edit_recipient_screen.dart';
 import '../features/recipients/recipient.dart';
 import '../features/history/history_screen.dart';
 import '../features/recurring/setup_recurring_screen.dart';
@@ -27,11 +29,115 @@ import '../features/profile/limits_screen.dart';
 import '../features/profile/billing_screen.dart';
 import '../features/profile/audit_log_screen.dart';
 import '../features/profile/referral_screen.dart';
+import '../features/profile/demo_feature_screens.dart';
 import '../features/history/transfer_detail_screen.dart';
 import '../features/history/transaction.dart';
+import '../features/transfer/transfer_flow_screens.dart';
 import '../shared/theme/app_theme.dart';
 
 part 'routing.g.dart';
+
+/// Motion transition types for page-to-page navigation across Sendr.
+enum SendrTransitionType {
+  /// Vertical slide-up sheet with scale and fade.
+  /// Used for main modal/entrance views (e.g. Welcome -> Login, Welcome -> Signup).
+  slideUp,
+
+  /// Lateral slide with depth scaling and fade.
+  /// Used for sequential flows (e.g. Login -> Signup, Signup -> OTP, KYC).
+  slideRight,
+
+  /// Soft cinematic cross-fade with gentle scale.
+  /// Used for Welcome, status, and completion screens.
+  fadeScale,
+}
+
+/// Pure GPU hardware-accelerated page transitions.
+/// Avoids expensive offscreen render buffers (no nested Scale/Fade on full screens)
+/// to ensure a locked 60/120 FPS silky-smooth response.
+CustomTransitionPage<T> buildSendrTransitionPage<T>({
+  required GoRouterState state,
+  required Widget child,
+  SendrTransitionType transitionType = SendrTransitionType.slideUp,
+}) {
+  return CustomTransitionPage<T>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 300),
+    reverseTransitionDuration: const Duration(milliseconds: 250),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      switch (transitionType) {
+        case SendrTransitionType.slideUp:
+          // Smooth vertical bottom sheet entrance: slides up from bottom (100%)
+          final primaryAnimation = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+          final secondaryAnim = CurvedAnimation(
+            parent: secondaryAnimation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+
+          return SlideTransition(
+            // Outgoing screen moves up slightly with parallax (-12%)
+            position: Tween<Offset>(
+              begin: Offset.zero,
+              end: const Offset(0.0, -0.12),
+            ).animate(secondaryAnim),
+            child: SlideTransition(
+              // Incoming screen enters from bottom (100% of height)
+              position: Tween<Offset>(
+                begin: const Offset(0.0, 1.0),
+                end: Offset.zero,
+              ).animate(primaryAnimation),
+              child: child,
+            ),
+          );
+
+        case SendrTransitionType.slideRight:
+          // Smooth horizontal entrance with parallax (iOS / Material style)
+          final primaryAnimation = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+          final secondaryAnim = CurvedAnimation(
+            parent: secondaryAnimation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+
+          return SlideTransition(
+            // Outgoing screen moves left (-25%) with parallax
+            position: Tween<Offset>(
+              begin: Offset.zero,
+              end: const Offset(-0.25, 0.0),
+            ).animate(secondaryAnim),
+            child: SlideTransition(
+              // Incoming screen enters from right
+              position: Tween<Offset>(
+                begin: const Offset(1.0, 0.0),
+                end: Offset.zero,
+              ).animate(primaryAnimation),
+              child: child,
+            ),
+          );
+
+        case SendrTransitionType.fadeScale:
+          // Clean, instant-rendering fade
+          return FadeTransition(
+            opacity: CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeInOutCubic,
+            ),
+            child: child,
+          );
+      }
+    },
+  );
+}
 
 @riverpod
 GoRouter router(RouterRef ref) {
@@ -47,7 +153,35 @@ GoRouter router(RouterRef ref) {
         builder: (context, state, child) {
           return Scaffold(
             extendBody: true,
-            body: child,
+            body: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 320),
+              switchInCurve: const Cubic(0.16, 1.0, 0.3, 1.0),
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) {
+                return FadeTransition(
+                  opacity: CurvedAnimation(
+                    parent: animation,
+                    curve: const Interval(0.15, 1.0, curve: Curves.easeOut),
+                  ),
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0.03, 0.0),
+                      end: Offset.zero,
+                    ).animate(
+                      CurvedAnimation(
+                        parent: animation,
+                        curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+                      ),
+                    ),
+                    child: child,
+                  ),
+                );
+              },
+              child: KeyedSubtree(
+                key: ValueKey(state.uri.path),
+                child: child,
+              ),
+            ),
             bottomNavigationBar: _SendrShellNav(
               selectedIndex: _calculateSelectedIndex(state.uri.path),
               onDestinationSelected: (index) => _onItemTapped(index, context),
@@ -79,119 +213,403 @@ GoRouter router(RouterRef ref) {
       ),
       GoRoute(
         path: '/welcome',
-        builder: (context, state) => const WelcomeScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const WelcomeScreen(),
+          transitionType: SendrTransitionType.fadeScale,
+        ),
+      ),
+      GoRoute(
+        path: '/intro',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const IntroCarouselScreen(),
+          transitionType: SendrTransitionType.slideUp,
+        ),
+      ),
+      GoRoute(
+        path: '/account-created',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const AccountCreatedScreen(),
+          transitionType: SendrTransitionType.fadeScale,
+        ),
+      ),
+      GoRoute(
+        path: '/kyc-status',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const KycScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/edit-profile',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const EditProfileScreen(),
+          transitionType: SendrTransitionType.slideUp,
+        ),
+      ),
+      GoRoute(
+        path: '/notification-preferences',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const NotificationPreferencesScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/preferences',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const AppPreferencesScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/support',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const HelpSupportScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/terms',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const PolicyScreen(type: 'terms'),
+          transitionType: SendrTransitionType.slideUp,
+        ),
+      ),
+      GoRoute(
+        path: '/privacy',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const PolicyScreen(type: 'privacy'),
+          transitionType: SendrTransitionType.slideUp,
+        ),
+      ),
+      GoRoute(
+        path: '/offline',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const OfflineScreen(),
+          transitionType: SendrTransitionType.fadeScale,
+        ),
       ),
       GoRoute(
         path: '/signup',
-        builder: (context, state) => const SignupScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const SignupScreen(),
+          transitionType: SendrTransitionType.slideUp,
+        ),
       ),
       GoRoute(
         path: '/otp',
-        builder: (context, state) => const OtpVerificationScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const OtpVerificationScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
       ),
-      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
-      GoRoute(path: '/kyc', builder: (context, state) => const KycFlowScreen()),
+      GoRoute(
+        path: '/login',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const LoginScreen(),
+          transitionType: SendrTransitionType.slideUp,
+        ),
+      ),
+      GoRoute(
+        path: '/kyc',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const KycFlowScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/kyc-flow',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const KycFlowScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
       GoRoute(
         path: '/select-recipient',
-        builder: (context, state) => const RecipientSelectScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const RecipientSelectScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
       ),
       GoRoute(
         path: '/add-recipient',
-        builder: (context, state) => const AddRecipientScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const AddRecipientScreen(),
+          transitionType: SendrTransitionType.slideUp,
+        ),
+      ),
+      GoRoute(
+        path: '/edit-recipient',
+        pageBuilder: (context, state) {
+          final recipient = state.extra as Recipient?;
+          return buildSendrTransitionPage(
+            state: state,
+            child: recipient == null
+                ? const _RouteError(message: 'No recipient selected')
+                : EditRecipientScreen(recipient: recipient),
+            transitionType: SendrTransitionType.slideUp,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/payment-method',
+        pageBuilder: (context, state) {
+          final recipient = state.extra as Recipient?;
+          final amount =
+              double.tryParse(state.uri.queryParameters['amount'] ?? '0') ?? 0;
+          return buildSendrTransitionPage(
+            state: state,
+            child: recipient == null
+                ? const _RouteError(message: 'No recipient selected')
+                : PaymentMethodScreen(recipient: recipient, amountUsd: amount),
+            transitionType: SendrTransitionType.slideRight,
+          );
+        },
       ),
       GoRoute(
         path: '/confirm',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final recipient = state.extra as Recipient?;
           final amount =
               double.tryParse(state.uri.queryParameters['amount'] ?? '0') ?? 0;
           if (recipient == null) {
-            return const Scaffold(
-              body: Center(child: Text('Error: No recipient selected')),
+            return buildSendrTransitionPage(
+              state: state,
+              child: const Scaffold(
+                body: Center(child: Text('Error: No recipient selected')),
+              ),
+              transitionType: SendrTransitionType.slideRight,
             );
           }
-          return ConfirmationScreen(recipient: recipient, amountUsd: amount);
+          final method = state.uri.queryParameters['method'] ?? 'Bank transfer';
+          return buildSendrTransitionPage(
+            state: state,
+            child: ConfirmationScreen(
+              recipient: recipient,
+              amountUsd: amount,
+              paymentMethod: method,
+            ),
+            transitionType: SendrTransitionType.slideRight,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/transfer-processing',
+        pageBuilder: (context, state) {
+          final payload = state.extra as Map<String, dynamic>?;
+          final recipient = payload?['recipient'] as Recipient?;
+          final transaction = payload?['transaction'] as Transaction?;
+          return buildSendrTransitionPage(
+            state: state,
+            child: recipient == null || transaction == null
+                ? const _RouteError(message: 'Missing transfer information')
+                : TransferProcessingScreen(
+                    recipient: recipient,
+                    transaction: transaction,
+                  ),
+            transitionType: SendrTransitionType.fadeScale,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/transfer-failed',
+        pageBuilder: (context, state) {
+          final transaction = state.extra as Transaction?;
+          return buildSendrTransitionPage(
+            state: state,
+            child: transaction == null
+                ? const _RouteError(message: 'No transfer information')
+                : TransferFailedScreen(transaction: transaction),
+            transitionType: SendrTransitionType.fadeScale,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/receipt',
+        pageBuilder: (context, state) {
+          final transaction = state.extra as Transaction?;
+          return buildSendrTransitionPage(
+            state: state,
+            child: transaction == null
+                ? const _RouteError(message: 'No receipt information')
+                : ReceiptScreen(transaction: transaction),
+            transitionType: SendrTransitionType.slideUp,
+          );
         },
       ),
       GoRoute(
         path: '/setup-recurring',
-        builder: (context, state) => const SetupRecurringScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const SetupRecurringScreen(),
+          transitionType: SendrTransitionType.slideUp,
+        ),
       ),
       GoRoute(
         path: '/transfer-success',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final payload = state.extra as Map<String, dynamic>?;
           final recipient = payload?['recipient'] as Recipient?;
           final transaction = payload?['transaction'] as Transaction?;
           if (recipient == null || transaction == null) {
-            return const Scaffold(
-              body: Center(child: Text('Error: Missing transfer data')),
+            return buildSendrTransitionPage(
+              state: state,
+              child: const Scaffold(
+                body: Center(child: Text('Error: Missing transfer data')),
+              ),
+              transitionType: SendrTransitionType.fadeScale,
             );
           }
-          return TransferSuccessScreen(
-            recipient: recipient,
-            transaction: transaction,
+          return buildSendrTransitionPage(
+            state: state,
+            child: TransferSuccessScreen(
+              recipient: recipient,
+              transaction: transaction,
+            ),
+            transitionType: SendrTransitionType.fadeScale,
           );
         },
       ),
       GoRoute(
         path: '/recurring',
-        builder: (context, state) => const RecurringListScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const RecurringListScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
       ),
       GoRoute(
         path: '/funding',
-        builder: (context, state) => const FundingScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const FundingScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
       ),
       GoRoute(
         path: '/add-bank',
-        builder: (context, state) => const AddBankScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const AddBankScreen(),
+          transitionType: SendrTransitionType.slideUp,
+        ),
       ),
       GoRoute(
         path: '/add-card',
-        builder: (context, state) => const AddCardScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const AddCardScreen(),
+          transitionType: SendrTransitionType.slideUp,
+        ),
       ),
       GoRoute(
         path: '/two-factor',
-        builder: (context, state) => const TwoFactorAuthScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const TwoFactorAuthScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
       ),
       GoRoute(
         path: '/notifications',
-        builder: (context, state) => const NotificationsScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const NotificationsScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
       ),
       GoRoute(
         path: '/limits',
-        builder: (context, state) => const LimitsScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const LimitsScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
       ),
       GoRoute(
         path: '/billing',
-        builder: (context, state) => const BillingScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const BillingScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
       ),
       GoRoute(
         path: '/audit-log',
-        builder: (context, state) => const AuditLogScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const AuditLogScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
       ),
       GoRoute(
         path: '/referral',
-        builder: (context, state) => const ReferralScreen(),
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const ReferralScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
       ),
       GoRoute(
         path: '/transfer-detail',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final transaction = state.extra as Transaction?;
           if (transaction == null) {
-            return const Scaffold(
-              body: Center(child: Text('Error: No transaction data')),
+            return buildSendrTransitionPage(
+              state: state,
+              child: const Scaffold(
+                body: Center(child: Text('Error: No transaction data')),
+              ),
+              transitionType: SendrTransitionType.slideUp,
             );
           }
-          return TransferDetailScreen(transaction: transaction);
+          return buildSendrTransitionPage(
+            state: state,
+            child: TransferDetailScreen(transaction: transaction),
+            transitionType: SendrTransitionType.slideUp,
+          );
         },
       ),
     ],
   );
 }
 
+class _RouteError extends StatelessWidget {
+  final String message;
+
+  const _RouteError({required this.message});
+
+  @override
+  Widget build(BuildContext context) =>
+      Scaffold(body: Center(child: Text(message)));
+}
+
 String? redirectForAuthState(AuthState authState, String path) {
-  const publicAuthRoutes = ['/welcome', '/signup', '/login'];
+  const publicAuthRoutes = [
+    '/welcome',
+    '/signup',
+    '/login',
+    '/intro',
+    '/terms',
+    '/privacy',
+  ];
   final isPublicAuthRoute = publicAuthRoutes.contains(path);
 
   if (!authState.isAuthenticated) {
@@ -210,7 +628,7 @@ String? redirectForAuthState(AuthState authState, String path) {
   }
 
   if (authState.kycStatus != KycStatus.approved) {
-    return path == '/kyc' ? null : '/kyc';
+    return path == '/kyc' || path == '/kyc-status' ? null : '/kyc';
   }
 
   if (isPublicAuthRoute || path == '/kyc') {

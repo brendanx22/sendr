@@ -22,7 +22,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final transactions = ref.watch(historyServiceProvider);
-    final visibleTransactions = transactions.where(_matchesFilter).toList();
+    final previewEmptyState =
+        GoRouterState.of(context).uri.queryParameters['previewEmpty'] == 'true';
+    final visibleTransactions = previewEmptyState
+        ? <Transaction>[]
+        : transactions.where(_matchesFilter).toList();
     final dateFormat = DateFormat('dd.MM.yyyy');
 
     return Scaffold(
@@ -387,11 +391,7 @@ class _StatusIcon extends StatelessWidget {
         color: color.withValues(alpha: 0.10),
         shape: BoxShape.circle,
       ),
-      child: Icon(
-        _transactionIcon(transaction),
-        color: color,
-        size: 22,
-      ),
+      child: Icon(_transactionIcon(transaction), color: color, size: 22),
     );
   }
 }

@@ -11,11 +11,13 @@ import 'fx_service.dart';
 class ConfirmationScreen extends ConsumerWidget {
   final Recipient recipient;
   final double amountUsd;
+  final String paymentMethod;
 
   const ConfirmationScreen({
     super.key,
     required this.recipient,
     required this.amountUsd,
+    this.paymentMethod = 'Bank transfer',
   });
 
   @override
@@ -164,6 +166,12 @@ class ConfirmationScreen extends ConsumerWidget {
                         ),
                         const Divider(height: 24),
                         _buildDetailRow(
+                          'Payment method',
+                          paymentMethod,
+                          color: AppTheme.textSecondary,
+                        ),
+                        const Divider(height: 24),
+                        _buildDetailRow(
                           'Total to pay',
                           usdFormat.format(totalDeduction),
                           isBold: true,
@@ -181,9 +189,7 @@ class ConfirmationScreen extends ConsumerWidget {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: AppTheme.dividerColor,
-                      ),
+                      border: Border.all(color: AppTheme.dividerColor),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,8 +239,7 @@ class ConfirmationScreen extends ConsumerWidget {
                   _SubmitButton(
                     onPressed: () {
                       final transaction = Transaction(
-                        id:
-                            'TX-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}',
+                        id: 'TX-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}',
                         recipientName: recipient.name,
                         amountUsd: amountUsd,
                         amountNgn: amountNgn,
@@ -247,7 +252,7 @@ class ConfirmationScreen extends ConsumerWidget {
                           .read(historyServiceProvider.notifier)
                           .addTransfer(transaction);
                       context.pushReplacement(
-                        '/transfer-success',
+                        '/transfer-processing',
                         extra: {
                           'recipient': recipient,
                           'transaction': transaction,

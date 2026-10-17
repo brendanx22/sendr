@@ -104,9 +104,48 @@ class _SendrSplashScreenState extends State<SendrSplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
       body: Stack(
         children: [
+          // Base dark warm linear gradient (matching welcome screen)
+          Positioned.fill(
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFF3A2F28), // Warm dark top
+                    Color(0xFF29201B), // Smooth transition
+                    Color(0xFF1B1410), // Mid dark transition
+                    Color(0xFF110D09), // Deep dark transition
+                    Color(0xFF0A0806), // Pure dark bottom
+                  ],
+                  stops: [0.0, 0.28, 0.55, 0.80, 1.0],
+                ),
+              ),
+            ),
+          ),
+
+          // Top-right radial warm glow (matching welcome screen)
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0.85, -0.85), // Top-right corner
+                  radius: 1.35,
+                  colors: [
+                    const Color(0xFF705646).withValues(alpha: 0.42), // Warm highlight core
+                    const Color(0xFF574235).withValues(alpha: 0.25), // Soft aura
+                    const Color(0xFF3D2C22).withValues(alpha: 0.10), // Outer subtle glow
+                    const Color(0xFF241811).withValues(alpha: 0.03), // Fading transition
+                    Colors.transparent,                             // Seamless blend
+                  ],
+                  stops: const [0.0, 0.30, 0.60, 0.85, 1.0],
+                ),
+              ),
+            ),
+          ),
+
           // Center content
           Center(
             child: AnimatedBuilder(
@@ -150,7 +189,7 @@ class _SendrSplashScreenState extends State<SendrSplashScreen>
                       child: const Text(
                         'SEND MONEY, NOT TIME',
                         style: TextStyle(
-                          color: Color(0xFF9CA3AF),
+                          color: Color(0xFFB0A8A0),
                           fontSize: 12,
                           letterSpacing: 2.5,
                           fontWeight: FontWeight.w500,

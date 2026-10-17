@@ -96,4 +96,17 @@ class HistoryService extends _$HistoryService {
   void addTransfer(Transaction transaction) {
     state = [transaction, ...state];
   }
+
+  Transaction updateTransferStatus(String id, TransactionStatus status) {
+    final index = state.indexWhere((transaction) => transaction.id == id);
+    if (index < 0) {
+      throw StateError('Transfer $id was not found');
+    }
+    final updated = state[index].copyWith(status: status);
+    state = [
+      for (final transaction in state)
+        if (transaction.id == id) updated else transaction,
+    ];
+    return updated;
+  }
 }

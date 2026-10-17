@@ -98,8 +98,18 @@ class ReferralScreen extends StatelessWidget {
                 label: 'Share via Message',
                 color: Colors.green,
                 onTap: () {
+                  Clipboard.setData(
+                    const ClipboardData(
+                      text:
+                          'Join me on SendR and get started with your first transfer: https://sendr.app/ref/SENDR2024',
+                    ),
+                  );
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Opening messages...')),
+                    const SnackBar(
+                      content: Text(
+                        'Invite message copied. Paste it into a message to your friend.',
+                      ),
+                    ),
                   );
                 },
               ),
@@ -109,8 +119,18 @@ class ReferralScreen extends StatelessWidget {
                 label: 'Share via Email',
                 color: Colors.blue,
                 onTap: () {
+                  Clipboard.setData(
+                    const ClipboardData(
+                      text:
+                          'Join me on SendR and get started with your first transfer: https://sendr.app/ref/SENDR2024',
+                    ),
+                  );
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Opening email...')),
+                    const SnackBar(
+                      content: Text(
+                        'Invite message copied. Paste it into an email to your friend.',
+                      ),
+                    ),
                   );
                 },
               ),
@@ -120,7 +140,11 @@ class ReferralScreen extends StatelessWidget {
                 label: 'Copy Link',
                 color: AppTheme.primaryColor,
                 onTap: () {
-                  Clipboard.setData(const ClipboardData(text: 'https://sendr.app/ref/SENDR2024'));
+                  Clipboard.setData(
+                    const ClipboardData(
+                      text: 'https://sendr.app/ref/SENDR2024',
+                    ),
+                  );
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Referral link copied!')),
                   );
@@ -298,10 +322,7 @@ class _ReferralCodeCard extends StatelessWidget {
   final String code;
   final VoidCallback onCopy;
 
-  const _ReferralCodeCard({
-    required this.code,
-    required this.onCopy,
-  });
+  const _ReferralCodeCard({required this.code, required this.onCopy});
 
   @override
   Widget build(BuildContext context) {
@@ -347,14 +368,13 @@ class _ReferralCodeCard extends StatelessWidget {
               onTap: onCopy,
               borderRadius: BorderRadius.circular(12),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 child: const Row(
                   children: [
-                    Icon(
-                      Icons.copy_rounded,
-                      color: Colors.white,
-                      size: 18,
-                    ),
+                    Icon(Icons.copy_rounded, color: Colors.white, size: 18),
                     SizedBox(width: 8),
                     Text(
                       'Copy',

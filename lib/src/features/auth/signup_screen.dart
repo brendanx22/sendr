@@ -1,11 +1,8 @@
-import 'dart:io';
-import 'dart:ui';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+
+import 'auth_form_ui.dart';
 import 'auth_service.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
@@ -16,635 +13,387 @@ class SignupScreen extends ConsumerStatefulWidget {
 }
 
 class _SignupScreenState extends ConsumerState<SignupScreen> {
-  final _formKey = GlobalKey<FormState>();
+  final _detailsFormKey = GlobalKey<FormState>();
+  final _securityFormKey = GlobalKey<FormState>();
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+
+  int _step = 0;
   bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
+  bool _obscureConfirmation = true;
   bool _agreeToTerms = false;
+  bool _isLoading = false;
 
   @override
   void dispose() {
     _firstNameController.dispose();
     _lastNameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
   }
 
-  Future<void> _handleSignup() async {
-    if (_formKey.currentState!.validate() && _agreeToTerms) {
-      try {
-        await ref.read(authServiceProvider.notifier).signup(
-          '${_firstNameController.text} ${_lastNameController.text}',
-          _emailController.text,
-          '', // Phone not used in new design
-          _passwordController.text,
-        );
-        // Navigate to OTP verification
-        if (context.mounted) {
-          context.push('/otp');
-        }
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Signup failed: ${e.toString()}'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-      }
-    } else if (!_agreeToTerms) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please agree to the terms and conditions'),
-        ),
-      );
+  void _continueToSecurity() {
+    if (_detailsFormKey.currentState!.validate()) {
+      FocusScope.of(context).unfocus();
+      setState(() => _step = 1);
     }
   }
 
+  Future<void> _handleSignup() async {
+    if (!_securityFormKey.currentState!.validate() || _isLoading) return;
+    if (!_agreeToTerms) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please agree to the terms to continue.')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      await ref
+          .read(authServiceProvider.notifier)
+          .signup(
+            '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}',
+            _emailController.text.trim(),
+            _phoneController.text.trim(),
+            _passwordController.text,
+          );
+      if (!mounted) return;
+      context.push('/otp');
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not create your account: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _goBack() {
+    if (_step == 1) {
+      setState(() => _step = 0);
+      return;
+    }
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/welcome');
+    }
+  }
+
+  String? _validateName(String? value, String label) {
+    if (value == null || value.trim().isEmpty) return 'Enter your $label';
+    return null;
+  }
+
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF3A2F28), // Warm dark top
-              Color(0xFF29201B), // Smooth transition
-              Color(0xFF1B1410), // Mid dark transition
-              Color(0xFF110D09), // Deep dark transition
-              Color(0xFF0A0806), // Pure dark bottom
-            ],
-            stops: [0.0, 0.28, 0.55, 0.80, 1.0],
+  Widget build(BuildContext context) => AuthPageFrame(
+    onBack: _goBack,
+    title: _step == 0 ? 'Sign up' : 'Set a password',
+    subtitle: '',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SignupStepIndicator(step: _step),
+        const SizedBox(height: 18),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 280),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(.04, 0),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
           ),
+          child: _step == 0 ? _buildDetailsStep() : _buildSecurityStep(),
         ),
-        child: Stack(
+        const SizedBox(height: 14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Full-screen top-right radial warm glow (seamlessly blended aura)
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(0.85, -0.85), // Top-right corner
-                    radius: 1.35,
-                    colors: [
-                      const Color(0xFF705646).withValues(alpha: 0.42), // Warm highlight core
-                      const Color(0xFF574235).withValues(alpha: 0.25), // Soft aura
-                      const Color(0xFF3D2C22).withValues(alpha: 0.10), // Outer subtle glow
-                      const Color(0xFF241811).withValues(alpha: 0.03), // Fading transition
-                      Colors.transparent,                             // Seamless blend
-                    ],
-                    stops: const [0.0, 0.30, 0.60, 0.85, 1.0],
-                  ),
-                ),
+            Flexible(
+              child: Text(
+                'Already have an account?',
+                style: TextStyle(color: authMutedTextColor, fontSize: 11),
               ),
             ),
-            // Main content
-            SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-                child: Form(
-                  key: _formKey,
-                  autovalidateMode: AutovalidateMode.disabled,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Headline
-                      const Text(
-                        'Create your\naccount',
-                        style: TextStyle(
-                          color: Color(0xFFf5f4f2),
-                          fontSize: 34,
-                          fontWeight: FontWeight.bold,
-                          height: 1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      
-                      // Subtext
-                      const Text(
-                        "You're a few details away from sending your first transfer home.",
-                        style: TextStyle(
-                          color: Color(0xFF888888),
-                          fontSize: 15,
-                          height: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                      
-                      // First name / Last name side by side
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _GlassTextField(
-                              controller: _firstNameController,
-                              labelText: 'First name',
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your first name';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _GlassTextField(
-                              controller: _lastNameController,
-                              labelText: 'Last name',
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your last name';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      
-                      // Email address
-                      _GlassTextField(
-                        controller: _emailController,
-                        labelText: 'Email address',
-                        keyboardType: TextInputType.emailAddress,
-                        prefixIconSvg: 'assets/icons/mail.svg',
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please enter your email';
-                          }
-                          if (!value.contains('@')) {
-                            return 'Please enter a valid email';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      
-                      // Password
-                      _GlassTextField(
-                        controller: _passwordController,
-                        labelText: 'Password',
-                        obscureText: _obscurePassword,
-                        prefixIconSvg: 'assets/icons/lock.svg',
-                        suffixIconSvg: _obscurePassword ? 'assets/icons/eye.svg' : 'assets/icons/eye-off.svg',
-                        onSuffixIconPressed: () {
-                          setState(() {
-                            _obscurePassword = !_obscurePassword;
-                          });
-                        },
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please enter your password';
-                          }
-                          if (value.length < 8) {
-                            return 'Password must be at least 8 characters';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      
-                      // Password helper text
-                      const Text(
-                        'Use 8+ characters with a number and a symbol.',
-                        style: TextStyle(
-                          color: Color(0xFF666666),
-                          fontSize: 12,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      
-                      // Confirm password
-                      _GlassTextField(
-                        controller: _confirmPasswordController,
-                        labelText: 'Confirm password',
-                        obscureText: _obscureConfirmPassword,
-                        prefixIconSvg: 'assets/icons/lock.svg',
-                        suffixIconSvg: _obscureConfirmPassword ? 'assets/icons/eye.svg' : 'assets/icons/eye-off.svg',
-                        onSuffixIconPressed: () {
-                          setState(() {
-                            _obscureConfirmPassword = !_obscureConfirmPassword;
-                          });
-                        },
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please confirm your password';
-                          }
-                          if (value != _passwordController.text) {
-                            return 'Passwords do not match';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 24),
-                      
-                      // Checkbox row
-                      Row(
-                        children: [
-                          SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: Checkbox(
-                              value: _agreeToTerms,
-                              onChanged: (value) {
-                                setState(() {
-                                  _agreeToTerms = value ?? false;
-                                });
-                              },
-                              activeColor: const Color(0xFFf5f4f2),
-                              checkColor: const Color(0xFF0a0806),
-                              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              shape: const CircleBorder(),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: RichText(
-                              text: const TextSpan(
-                                style: TextStyle(
-                                  color: Color(0xFFf5f4f2),
-                                  fontSize: 14,
-                                ),
-                                children: [
-                                  TextSpan(text: "I agree to SendR's "),
-                                  TextSpan(
-                                    text: 'Terms of service',
-                                    style: TextStyle(
-                                      decoration: TextDecoration.underline,
-                                      color: Color(0xFFc7c9cc),
-                                    ),
-                                  ),
-                                  TextSpan(text: ' and '),
-                                  TextSpan(
-                                    text: 'Privacy policy',
-                                    style: TextStyle(
-                                      decoration: TextDecoration.underline,
-                                      color: Color(0xFFc7c9cc),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 32),
-                      
-                      // Create account button
-                      _SubmitButton(
-                        onPressed: _handleSignup,
-                        label: 'Create account',
-                      ),
-                      const SizedBox(height: 32),
-                      
-                      // Divider
-                      const _Divider(label: 'or continue with'),
-                      const SizedBox(height: 24),
-                      
-                      // Social buttons
-                      !kIsWeb && Platform.isIOS
-                          ? Row(
-                              children: [
-                                Expanded(
-                                  child: _SocialButton(
-                                    icon: 'assets/icons/google.svg',
-                                    onTap: () {
-                                      // Google signup
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _SocialButton(
-                                    icon: 'assets/icons/apple.svg',
-                                    onTap: () {
-                                      // Apple signup
-                                    },
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Row(
-                              children: [
-                                Expanded(
-                                  child: _SocialButton(
-                                    icon: 'assets/icons/google.svg',
-                                    onTap: () {
-                                      // Google signup
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                      const SizedBox(height: 32),
-                      
-                      // Footer
-                      Center(
-                        child: RichText(
-                          text: TextSpan(
-                            style: const TextStyle(
-                              color: Color(0xFF888888),
-                              fontSize: 14,
-                            ),
-                            children: [
-                              const TextSpan(text: "Already have an account? "),
-                              TextSpan(
-                                text: 'Log in',
-                                style: const TextStyle(
-                                  color: Color(0xFFc7c9cc),
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                recognizer: TapGestureRecognizer()
-                                  ..onTap = () => context.push('/login'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            TextButton(
+              onPressed: () => context.push('/login'),
+              style: TextButton.styleFrom(
+                foregroundColor: authAccentColor,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                minimumSize: const Size(0, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
+              child: const Text('Sign in', style: TextStyle(fontSize: 11)),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
+      ],
+    ),
+  );
 
-class _GlassTextField extends StatefulWidget {
-  final TextEditingController controller;
-  final String labelText;
-  final TextInputType? keyboardType;
-  final String? prefixIconSvg;
-  final String? suffixIconSvg;
-  final VoidCallback? onSuffixIconPressed;
-  final bool obscureText;
-  final String? Function(String?)? validator;
-
-  const _GlassTextField({
-    required this.controller,
-    required this.labelText,
-    this.keyboardType,
-    this.prefixIconSvg,
-    this.suffixIconSvg,
-    this.onSuffixIconPressed,
-    this.obscureText = false,
-    this.validator,
-  });
-
-  @override
-  State<_GlassTextField> createState() => _GlassTextFieldState();
-}
-
-class _GlassTextFieldState extends State<_GlassTextField> {
-  bool _isFocused = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return FocusScope(
-      onFocusChange: (hasFocus) {
-        setState(() {
-          _isFocused = hasFocus;
-        });
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: _isFocused ? 0.08 : 0.055),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: _isFocused 
-                ? const Color(0xFFC7C9CC).withValues(alpha: 0.55)
-                : Colors.white.withValues(alpha: 0.09),
-          ),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: TextFormField(
-              controller: widget.controller,
-              keyboardType: widget.keyboardType,
-              obscureText: widget.obscureText,
-              validator: widget.validator,
-              cursorColor: const Color(0xFFF5F4F2),
-              style: const TextStyle(
-                color: Color(0xFFf5f4f2),
-                fontSize: 16,
-              ),
-              decoration: InputDecoration(
-                filled: false,
-                hintText: widget.labelText,
-                hintStyle: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.38),
-                  fontSize: 14.5,
-                ),
-                prefixIcon: widget.prefixIconSvg != null
-                    ? Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: SvgPicture.asset(
-                          widget.prefixIconSvg!,
-                          width: 20,
-                          height: 20,
-                          colorFilter: ColorFilter.mode(
-                            _isFocused 
-                                ? const Color(0xFFC7C9CC)
-                                : Colors.white.withValues(alpha: 0.6),
-                            BlendMode.srcIn,
-                          ),
-                        ),
-                      )
-                    : null,
-                suffixIcon: widget.suffixIconSvg != null
-                    ? IconButton(
-                        icon: SvgPicture.asset(
-                          widget.suffixIconSvg!,
-                          width: 20,
-                          height: 20,
-                          colorFilter: ColorFilter.mode(
-                            _isFocused 
-                                ? const Color(0xFFC7C9CC)
-                                : Colors.white.withValues(alpha: 0.6),
-                            BlendMode.srcIn,
-                          ),
-                        ),
-                        onPressed: widget.onSuffixIconPressed,
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 16,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SubmitButton extends StatefulWidget {
-  final Future<void> Function() onPressed;
-  final String label;
-
-  const _SubmitButton({
-    required this.onPressed,
-    required this.label,
-  });
-
-  @override
-  State<_SubmitButton> createState() => _SubmitButtonState();
-}
-
-class _SubmitButtonState extends State<_SubmitButton> {
-  bool _isLoading = false;
-
-  Future<void> _handlePress() async {
-    if (_isLoading) return;
-    setState(() {
-      _isLoading = true;
-    });
-    try {
-      await widget.onPressed();
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 56,
-      child: ElevatedButton(
-        onPressed: _isLoading ? null : _handlePress,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFf5f4f2),
-          foregroundColor: const Color(0xFF0a0806),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(28),
-          ),
-          elevation: 0,
-        ),
-        child: _isLoading
-            ? const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0a0806)),
-                ),
-              )
-            : Text(
-                widget.label,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-      ),
-    );
-  }
-}
-
-class _Divider extends StatelessWidget {
-  final String label;
-
-  const _Divider({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
+  Widget _buildDetailsStep() => Form(
+    key: _detailsFormKey,
+    autovalidateMode: AutovalidateMode.onUserInteraction,
+    child: Column(
+      key: const ValueKey('signup-details'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: Container(
-            height: 1,
-            color: Colors.white.withValues(alpha: 0.1),
-          ),
+        AuthTextField(
+          controller: _firstNameController,
+          label: 'First name',
+          hint: 'As on your ID',
+          icon: Icons.person_outline_rounded,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.givenName],
+          validator: (value) => _validateName(value, 'first name'),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: Color(0xFF666666),
-              fontSize: 14,
-            ),
-          ),
+        const SizedBox(height: 14),
+        AuthTextField(
+          controller: _lastNameController,
+          label: 'Last name',
+          hint: 'As on your ID',
+          icon: Icons.person_outline_rounded,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.familyName],
+          validator: (value) => _validateName(value, 'last name'),
         ),
-        Expanded(
-          child: Container(
-            height: 1,
-            color: Colors.white.withValues(alpha: 0.1),
-          ),
+        const SizedBox(height: 14),
+        AuthTextField(
+          controller: _emailController,
+          label: 'Email address',
+          hint: 'you@example.com',
+          icon: Icons.mail_outline_rounded,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.email],
+          validator: _validateEmail,
+        ),
+        const SizedBox(height: 14),
+        AuthTextField(
+          controller: _phoneController,
+          label: 'Phone number',
+          hint: '+1 555 000 0000',
+          icon: Icons.phone_outlined,
+          keyboardType: TextInputType.phone,
+          textInputAction: TextInputAction.done,
+          autofillHints: const [AutofillHints.telephoneNumber],
+          validator: (value) {
+            final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
+            return digits.length < 7 ? 'Enter a valid phone number' : null;
+          },
+        ),
+        const SizedBox(height: 20),
+        AuthPrimaryButton(label: 'Continue', onPressed: _continueToSecurity),
+      ],
+    ),
+  );
+
+  Widget _buildSecurityStep() => Form(
+    key: _securityFormKey,
+    autovalidateMode: AutovalidateMode.onUserInteraction,
+    child: Column(
+      key: const ValueKey('signup-security'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AuthTextField(
+          controller: _passwordController,
+          label: 'Password',
+          hint: 'At least 8 characters',
+          icon: Icons.lock_outline_rounded,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.newPassword],
+          obscureText: _obscurePassword,
+          onToggleVisibility: () =>
+              setState(() => _obscurePassword = !_obscurePassword),
+          validator: (value) => value == null || value.length < 8
+              ? 'Use at least 8 characters'
+              : null,
+        ),
+        const SizedBox(height: 14),
+        AuthTextField(
+          controller: _confirmPasswordController,
+          label: 'Confirm password',
+          hint: 'Enter the same password again',
+          icon: Icons.lock_outline_rounded,
+          textInputAction: TextInputAction.done,
+          autofillHints: const [AutofillHints.newPassword],
+          obscureText: _obscureConfirmation,
+          onToggleVisibility: () =>
+              setState(() => _obscureConfirmation = !_obscureConfirmation),
+          validator: (value) {
+            if (value == null || value.isEmpty) return 'Confirm your password';
+            if (value != _passwordController.text) {
+              return 'Passwords do not match';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 14),
+        _TermsAgreement(
+          agreed: _agreeToTerms,
+          onChanged: (value) => setState(() => _agreeToTerms = value),
+        ),
+        const SizedBox(height: 12),
+        AuthPrimaryButton(
+          label: 'Create account',
+          isLoading: _isLoading,
+          onPressed: _handleSignup,
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: _isLoading ? null : () => setState(() => _step = 0),
+          style: TextButton.styleFrom(foregroundColor: authAccentColor),
+          icon: const Icon(Icons.arrow_back_rounded, size: 18),
+          label: const Text('Back to details'),
         ),
       ],
-    );
+    ),
+  );
+
+  String? _validateEmail(String? value) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) return 'Enter your email address';
+    if (!email.contains('@') || !email.contains('.')) {
+      return 'Enter a valid email address';
+    }
+    return null;
   }
 }
 
-class _SocialButton extends StatelessWidget {
-  final String icon;
-  final VoidCallback onTap;
+class _SignupStepIndicator extends StatelessWidget {
+  final int step;
 
-  const _SocialButton({
-    required this.icon,
-    required this.onTap,
+  const _SignupStepIndicator({required this.step});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      _StepDot(number: '1', label: 'Your details', active: true),
+      Expanded(
+        child: Container(
+          height: 1,
+          margin: const EdgeInsets.symmetric(horizontal: 10),
+          color: step == 1 ? authAccentColor : const Color(0xFFD4CDC5),
+        ),
+      ),
+      _StepDot(number: '2', label: 'Password', active: step == 1),
+    ],
+  );
+}
+
+class _StepDot extends StatelessWidget {
+  final String number;
+  final String label;
+  final bool active;
+
+  const _StepDot({
+    required this.number,
+    required this.label,
+    required this.active,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final isApple = icon.contains('apple');
-    
-    return Container(
-      height: 56,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.055),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.09),
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 25,
+        height: 25,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: active ? authAccentColor : const Color(0xFFE5E0DA),
+          shape: BoxShape.circle,
         ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(14),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: SvgPicture.asset(
-                icon,
-                width: 24,
-                height: 24,
-                colorFilter: isApple
-                    ? const ColorFilter.mode(
-                        Color(0xFFf5f4f2),
-                        BlendMode.srcIn,
-                      )
-                    : null,
-              ),
-            ),
+        child: Text(
+          number,
+          style: TextStyle(
+            color: active ? Colors.white : const Color(0xFF766E67),
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ),
-    );
-  }
+      const SizedBox(width: 7),
+      Text(
+        label,
+        style: TextStyle(
+          color: active ? authTextColor : authMutedTextColor,
+          fontSize: 12,
+          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+        ),
+      ),
+    ],
+  );
+}
+
+class _TermsAgreement extends StatelessWidget {
+  final bool agreed;
+  final ValueChanged<bool> onChanged;
+
+  const _TermsAgreement({required this.agreed, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Checkbox(
+        value: agreed,
+        onChanged: (value) => onChanged(value ?? false),
+        activeColor: authAccentColor,
+        visualDensity: VisualDensity.compact,
+        side: const BorderSide(color: Color(0xFF9A8F84)),
+      ),
+      const SizedBox(width: 4),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'I agree to SendR’s',
+                style: TextStyle(color: authTextColor, fontSize: 13),
+              ),
+              TextButton(
+                onPressed: () => context.push('/terms'),
+                style: TextButton.styleFrom(
+                  foregroundColor: authAccentColor,
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  minimumSize: const Size(0, 34),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('Terms'),
+              ),
+              Text('and', style: TextStyle(color: authTextColor, fontSize: 13)),
+              TextButton(
+                onPressed: () => context.push('/privacy'),
+                style: TextButton.styleFrom(
+                  foregroundColor: authAccentColor,
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  minimumSize: const Size(0, 34),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('Privacy policy'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
 }

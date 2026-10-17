@@ -52,6 +52,7 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
     setState(() {
       _isSubmitting = false;
     });
+    if (mounted) context.go('/kyc-status');
   }
 
   void _nextStep() {
@@ -97,10 +98,7 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
           ),
         ),
         leading: IconButton(
-          icon: const Icon(
-            Icons.close_rounded,
-            color: AppTheme.textPrimary,
-          ),
+          icon: const Icon(Icons.close_rounded, color: AppTheme.textPrimary),
           onPressed: () => context.pop(),
         ),
       ),
@@ -121,7 +119,10 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
                       decoration: BoxDecoration(
                         gradient: isActive
                             ? const LinearGradient(
-                                colors: [AppTheme.primaryColor, AppTheme.primaryDark],
+                                colors: [
+                                  AppTheme.primaryColor,
+                                  AppTheme.primaryDark,
+                                ],
                               )
                             : null,
                         color: isActive ? null : AppTheme.borderColor,
@@ -280,15 +281,21 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
                           fillColor: AppTheme.backgroundColor,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: AppTheme.dividerColor),
+                            borderSide: BorderSide(
+                              color: AppTheme.dividerColor,
+                            ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: AppTheme.dividerColor),
+                            borderSide: BorderSide(
+                              color: AppTheme.dividerColor,
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: AppTheme.primaryColor),
+                            borderSide: BorderSide(
+                              color: AppTheme.primaryColor,
+                            ),
                           ),
                         ),
                       ),
@@ -313,15 +320,21 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
                           fillColor: AppTheme.backgroundColor,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: AppTheme.dividerColor),
+                            borderSide: BorderSide(
+                              color: AppTheme.dividerColor,
+                            ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: AppTheme.dividerColor),
+                            borderSide: BorderSide(
+                              color: AppTheme.dividerColor,
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: AppTheme.primaryColor),
+                            borderSide: BorderSide(
+                              color: AppTheme.primaryColor,
+                            ),
                           ),
                         ),
                       ),
@@ -424,15 +437,21 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
                           fillColor: AppTheme.backgroundColor,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: AppTheme.dividerColor),
+                            borderSide: BorderSide(
+                              color: AppTheme.dividerColor,
+                            ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: AppTheme.dividerColor),
+                            borderSide: BorderSide(
+                              color: AppTheme.dividerColor,
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: AppTheme.primaryColor),
+                            borderSide: BorderSide(
+                              color: AppTheme.primaryColor,
+                            ),
                           ),
                         ),
                       ),
@@ -457,15 +476,21 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
                           fillColor: AppTheme.backgroundColor,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: AppTheme.dividerColor),
+                            borderSide: BorderSide(
+                              color: AppTheme.dividerColor,
+                            ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: AppTheme.dividerColor),
+                            borderSide: BorderSide(
+                              color: AppTheme.dividerColor,
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: AppTheme.primaryColor),
+                            borderSide: BorderSide(
+                              color: AppTheme.primaryColor,
+                            ),
                           ),
                         ),
                       ),
@@ -586,7 +611,10 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
                     ),
                   ),
                   items: const [
-                    DropdownMenuItem(value: 'Passport', child: Text('Passport')),
+                    DropdownMenuItem(
+                      value: 'Passport',
+                      child: Text('Passport'),
+                    ),
                     DropdownMenuItem(
                       value: "Driver's License",
                       child: Text("Driver's License"),
@@ -606,14 +634,18 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
                 const SizedBox(height: 20),
                 _UploadTile(
                   title: 'Front of ID',
-                  subtitle: _frontUploaded ? 'Uploaded successfully' : 'Tap to upload',
+                  subtitle: _frontUploaded
+                      ? 'Uploaded successfully'
+                      : 'Tap to upload',
                   complete: _frontUploaded,
                   onTap: () => setState(() => _frontUploaded = true),
                 ),
                 const SizedBox(height: 12),
                 _UploadTile(
                   title: 'Back of ID',
-                  subtitle: _backUploaded ? 'Uploaded successfully' : 'Tap to upload',
+                  subtitle: _backUploaded
+                      ? 'Uploaded successfully'
+                      : 'Tap to upload',
                   complete: _backUploaded,
                   onTap: () => setState(() => _backUploaded = true),
                 ),
@@ -671,8 +703,14 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: _selfieCaptured
-                          ? [AppTheme.successColor.withValues(alpha: 0.1), AppTheme.successColor.withValues(alpha: 0.05)]
-                          : [AppTheme.primarySoft, AppTheme.primaryColor.withValues(alpha: 0.05)],
+                          ? [
+                              AppTheme.successColor.withValues(alpha: 0.1),
+                              AppTheme.successColor.withValues(alpha: 0.05),
+                            ]
+                          : [
+                              AppTheme.primarySoft,
+                              AppTheme.primaryColor.withValues(alpha: 0.05),
+                            ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -747,8 +785,8 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
   }
 
   Widget _buildReviewStep(BuildContext context) {
-    final fullName =
-        '${_firstNameController.text} ${_lastNameController.text}'.trim();
+    final fullName = '${_firstNameController.text} ${_lastNameController.text}'
+        .trim();
     final uploads = <String>[
       if (_frontUploaded) 'Front ID',
       if (_backUploaded) 'Back ID',
@@ -899,8 +937,7 @@ class _UploadTile extends StatelessWidget {
                 complete
                     ? Icons.check_circle_rounded
                     : Icons.upload_file_rounded,
-                color:
-                    complete ? AppTheme.successColor : AppTheme.primaryColor,
+                color: complete ? AppTheme.successColor : AppTheme.primaryColor,
               ),
             ),
             const SizedBox(width: 12),
@@ -910,10 +947,7 @@ class _UploadTile extends StatelessWidget {
                 children: [
                   Text(title, style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
+                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),
             ),
@@ -932,10 +966,7 @@ class _InfoRow extends StatelessWidget {
   final String label;
   final String value;
 
-  const _InfoRow({
-    required this.label,
-    required this.value,
-  });
+  const _InfoRow({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {

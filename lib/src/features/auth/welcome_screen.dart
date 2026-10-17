@@ -39,11 +39,19 @@ class WelcomeScreen extends StatelessWidget {
                   center: const Alignment(0.85, -0.85), // Top-right corner
                   radius: 1.35,
                   colors: [
-                    const Color(0xFF705646).withValues(alpha: 0.42), // Warm highlight core
-                    const Color(0xFF574235).withValues(alpha: 0.25), // Soft aura
-                    const Color(0xFF3D2C22).withValues(alpha: 0.10), // Outer subtle glow
-                    const Color(0xFF241811).withValues(alpha: 0.03), // Fading transition
-                    Colors.transparent,                             // Seamless blend
+                    const Color(
+                      0xFF705646,
+                    ).withValues(alpha: 0.42), // Warm highlight core
+                    const Color(
+                      0xFF574235,
+                    ).withValues(alpha: 0.25), // Soft aura
+                    const Color(
+                      0xFF3D2C22,
+                    ).withValues(alpha: 0.10), // Outer subtle glow
+                    const Color(
+                      0xFF241811,
+                    ).withValues(alpha: 0.03), // Fading transition
+                    Colors.transparent, // Seamless blend
                   ],
                   stops: const [0.0, 0.30, 0.60, 0.85, 1.0],
                 ),
@@ -128,61 +136,26 @@ class WelcomeScreen extends StatelessWidget {
                       const SizedBox(height: 36),
 
                       // Full-width black pill button: "Open an account"
-                      SizedBox(
-                        width: double.infinity,
-                        height: 58,
-                        child: ElevatedButton(
-                          onPressed: () => context.push('/signup'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF141210),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(30),
-                              side: BorderSide(
-                                color: Colors.white.withValues(alpha: 0.15),
-                                width: 1,
-                              ),
-                            ),
-                          ),
-                          child: const Text(
-                            'Open an account',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'Plus Jakarta Sans',
-                            ),
-                          ),
-                        ),
+                      _WelcomePillButton(
+                        label: 'Open an account',
+                        onPressed: () => context.push('/signup'),
                       ),
                       const SizedBox(height: 14),
 
                       // Full-width outline pill button: "Sign in"
-                      SizedBox(
-                        width: double.infinity,
-                        height: 58,
-                        child: OutlinedButton(
-                          onPressed: () => context.push('/login'),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              width: 1.2,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(30),
-                            ),
+                      _WelcomePillButton(
+                        label: 'Sign in',
+                        isOutlined: true,
+                        onPressed: () => context.push('/login'),
+                      ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: TextButton(
+                          onPressed: () => context.push('/intro'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white70,
                           ),
-                          child: const Text(
-                            'Sign in',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'Plus Jakarta Sans',
-                            ),
-                          ),
+                          child: const Text('See how SendR works'),
                         ),
                       ),
                       const SizedBox(height: 24),
@@ -239,7 +212,9 @@ class WelcomeScreen extends StatelessWidget {
             hintText: 'e.g. SENDR2026',
             hintStyle: const TextStyle(color: Colors.white38),
             enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
+              borderSide: BorderSide(
+                color: Colors.white.withValues(alpha: 0.3),
+              ),
             ),
             focusedBorder: const UnderlineInputBorder(
               borderSide: BorderSide(color: AppTheme.kMint),
@@ -249,7 +224,10 @@ class WelcomeScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Colors.white54),
+            ),
           ),
           ElevatedButton(
             onPressed: () {
@@ -262,10 +240,81 @@ class WelcomeScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: const Text('Apply & Sign Up', style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Apply & Sign Up',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
     );
   }
 }
+
+class _WelcomePillButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onPressed;
+  final bool isOutlined;
+
+  const _WelcomePillButton({
+    required this.label,
+    required this.onPressed,
+    this.isOutlined = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 58,
+      child: isOutlined
+          ? OutlinedButton(
+              onPressed: onPressed,
+              style: OutlinedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                side: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.25),
+                  width: 1.2,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
+                ),
+              ),
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Plus Jakarta Sans',
+                ),
+              ),
+            )
+          : ElevatedButton(
+              onPressed: onPressed,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF141210),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
+                  side: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.15),
+                    width: 1,
+                  ),
+                ),
+              ),
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Plus Jakarta Sans',
+                ),
+              ),
+            ),
+    );
+  }
+}
+

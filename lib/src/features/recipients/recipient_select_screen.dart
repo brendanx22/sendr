@@ -7,7 +7,6 @@ import 'recipient_service.dart';
 
 class RecipientSelectScreen extends ConsumerWidget {
   const RecipientSelectScreen({super.key});
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final recipients = ref.watch(recipientServiceProvider);
@@ -60,11 +59,17 @@ class RecipientSelectScreen extends ConsumerWidget {
                           onTap: () {
                             if (amount != null) {
                               context.push(
-                                '/confirm?amount=$amount',
+                                '/payment-method?amount=$amount',
                                 extra: recipient,
                               );
+                            } else {
+                              context.push('/edit-recipient', extra: recipient);
                             }
                           },
+                          onEdit: () =>
+                              context.push('/edit-recipient', extra: recipient),
+                          onDelete: () =>
+                              _confirmDelete(context, ref, recipient),
                         ),
                       );
                     }),
@@ -76,6 +81,33 @@ class RecipientSelectScreen extends ConsumerWidget {
               ),
       ),
     );
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    WidgetRef ref,
+    Recipient recipient,
+  ) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete recipient?'),
+        content: Text('Remove ${recipient.name} from your saved recipients?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (shouldDelete == true) {
+      ref.read(recipientServiceProvider.notifier).removeRecipient(recipient.id);
+    }
   }
 }
 
@@ -112,8 +144,15 @@ class _HeaderSection extends StatelessWidget {
 class _RecipientTile extends StatelessWidget {
   final Recipient recipient;
   final VoidCallback onTap;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
-  const _RecipientTile({required this.recipient, required this.onTap});
+  const _RecipientTile({
+    required this.recipient,
+    required this.onTap,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -178,10 +217,7 @@ class _RecipientTile extends StatelessWidget {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Text(
-                          '🇳🇬',
-                          style: TextStyle(fontSize: 12),
-                        ),
+                        const Text('🇳🇬', style: TextStyle(fontSize: 12)),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
@@ -201,10 +237,18 @@ class _RecipientTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppTheme.textSecondary,
-                size: 22,
+              PopupMenuButton<String>(
+                tooltip: 'Recipient options',
+                onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'edit', child: Text('Edit')),
+                  PopupMenuItem(value: 'delete', child: Text('Delete')),
+                ],
+                icon: const Icon(
+                  Icons.more_vert_rounded,
+                  color: AppTheme.textSecondary,
+                  size: 22,
+                ),
               ),
             ],
           ),
@@ -350,9 +394,7 @@ class _EmptyRecipients extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 32),
-            _AddRecipientTile(
-              onTap: () => context.push('/add-recipient'),
-            ),
+            _AddRecipientTile(onTap: () => context.push('/add-recipient')),
           ],
         ),
       ),

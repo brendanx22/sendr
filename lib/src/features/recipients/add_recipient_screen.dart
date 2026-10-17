@@ -20,6 +20,7 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
   String? _selectedBank;
   final _confirmAccountNumberController = TextEditingController();
   final _bvnController = TextEditingController();
+  final _relationshipController = TextEditingController();
 
   // Use corridor config for Nigeria
   final _corridorConfig = CorridorConfig.nigeria;
@@ -51,6 +52,7 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
     _accountNumberController.dispose();
     _confirmAccountNumberController.dispose();
     _bvnController.dispose();
+    _relationshipController.dispose();
     super.dispose();
   }
 
@@ -63,6 +65,9 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
         accountNumber: _accountNumberController.text,
         bvn: _bvnController.text.isNotEmpty ? _bvnController.text : null,
         country: _corridorConfig.recipientCountry,
+        relationship: _relationshipController.text.trim().isEmpty
+            ? null
+            : _relationshipController.text.trim(),
       );
       ref.read(recipientServiceProvider.notifier).addRecipient(recipient);
       context.pop();
@@ -184,11 +189,20 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
                             keyboardType: TextInputType.number,
                             maxLength: 11,
                             validator: (value) {
-                              if (value != null && value.isNotEmpty && value.length != 11) {
+                              if (value != null &&
+                                  value.isNotEmpty &&
+                                  value.length != 11) {
                                 return 'BVN must be 11 digits';
                               }
                               return null;
                             },
+                          ),
+                          const SizedBox(height: 18),
+                          _FormField(
+                            controller: _relationshipController,
+                            labelText: 'Relationship (Optional)',
+                            hintText: 'e.g. Family, friend',
+                            icon: Icons.people_outline_rounded,
                           ),
                           const SizedBox(height: 32),
                           const Text(
@@ -201,9 +215,7 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
                             ),
                           ),
                           const SizedBox(height: 32),
-                          _SubmitButton(
-                            onPressed: _handleAddRecipient,
-                          ),
+                          _SubmitButton(onPressed: _handleAddRecipient),
                         ],
                       ),
                     ),
@@ -306,10 +318,7 @@ class _FormField extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(20),
-            borderSide: BorderSide(
-              color: AppTheme.primaryColor,
-              width: 2,
-            ),
+            borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
           ),
           filled: true,
           fillColor: Colors.white,
@@ -365,10 +374,7 @@ class _BankDropdown extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(20),
-            borderSide: BorderSide(
-              color: AppTheme.primaryColor,
-              width: 2,
-            ),
+            borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
           ),
           filled: true,
           fillColor: Colors.white,

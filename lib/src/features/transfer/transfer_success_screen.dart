@@ -46,7 +46,7 @@ class TransferSuccessScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 32),
-                  
+
                   // Success Message
                   const Text(
                     'Transfer Sent!',
@@ -58,7 +58,9 @@ class TransferSuccessScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Your transfer to ${recipient.name} is being processed.',
+                    transaction.status == TransactionStatus.delivered
+                        ? 'Your transfer to ${recipient.name} has been delivered.'
+                        : 'Your transfer to ${recipient.name} is being processed.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: AppTheme.textSecondary,
@@ -87,10 +89,7 @@ class TransferSuccessScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _DetailRow(
-                          label: 'Recipient',
-                          value: recipient.name,
-                        ),
+                        _DetailRow(label: 'Recipient', value: recipient.name),
                         const Divider(height: 24),
                         _DetailRow(
                           label: 'Amount sent',
@@ -115,8 +114,11 @@ class TransferSuccessScreen extends StatelessWidget {
                         const Divider(height: 24),
                         _DetailRow(
                           label: 'Status',
-                          value: 'Processing',
-                          valueColor: AppTheme.primaryColor,
+                          value: transaction.status.name.toUpperCase(),
+                          valueColor:
+                              transaction.status == TransactionStatus.delivered
+                              ? AppTheme.successColor
+                              : AppTheme.primaryColor,
                         ),
                       ],
                     ),
@@ -126,6 +128,13 @@ class TransferSuccessScreen extends StatelessWidget {
                   // Action Buttons
                   _ActionButton(
                     icon: Icons.receipt_long_rounded,
+                    label: 'View receipt',
+                    onPressed: () =>
+                        context.push('/receipt', extra: transaction),
+                  ),
+                  const SizedBox(height: 16),
+                  _ActionButton(
+                    icon: Icons.track_changes_rounded,
                     label: 'Track transfer',
                     onPressed: () =>
                         context.push('/transfer-detail', extra: transaction),
@@ -174,11 +183,7 @@ class _DetailRow extends StatelessWidget {
   final String value;
   final Color? valueColor;
 
-  const _DetailRow({
-    required this.label,
-    required this.value,
-    this.valueColor,
-  });
+  const _DetailRow({required this.label, required this.value, this.valueColor});
 
   @override
   Widget build(BuildContext context) {

@@ -91,7 +91,7 @@ class KycScreen extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                      onPressed: () => context.push('/kyc-flow'),
+                      onPressed: () => context.push('/kyc'),
                       child: const Text(
                         'Start Verification',
                         style: TextStyle(
@@ -131,6 +131,20 @@ class KycScreen extends ConsumerWidget {
                       height: 1.4,
                     ),
                     textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 28),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        await ref
+                            .read(authServiceProvider.notifier)
+                            .approveDemoKyc();
+                        if (context.mounted) context.go('/account-created');
+                      },
+                      child: const Text('Complete demo review'),
+                    ),
                   ),
                 ] else if (authState.kycStatus == KycStatus.approved) ...[
                   Container(
@@ -187,7 +201,7 @@ class KycScreen extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                      onPressed: () => context.go('/'),
+                      onPressed: () => context.go('/account-created'),
                       child: const Text(
                         'Continue',
                         style: TextStyle(

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="sendr_teal">#0B3D3A</color>
+    <color name="sendr_teal">#0A0806</color>
+    <color name="sendr_dark_base">#0A0806</color>
 </resources>

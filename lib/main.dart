@@ -24,19 +24,71 @@ class _SendRAppState extends ConsumerState<SendRApp> {
 
     return MaterialApp.router(
       title: 'SendR',
+      debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       routerConfig: router,
       builder: (context, child) {
-        if (_showSplash) {
-          return SendrSplashScreen(
-            onComplete: () {
-              setState(() {
-                _showSplash = false;
-              });
-            },
-          );
-        }
-        return child!;
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 650),
+          switchInCurve: Curves.easeOutQuart,
+          switchOutCurve: Curves.easeInQuart,
+          transitionBuilder: (currentChild, animation) {
+            final isSplash = currentChild.key == const ValueKey('sendr_splash');
+            if (isSplash) {
+              return FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 1.04, end: 1.0).animate(
+                    CurvedAnimation(
+                      parent: animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ),
+                  child: currentChild,
+                ),
+              );
+            }
+            return FadeTransition(
+              opacity: CurvedAnimation(
+                parent: animation,
+                curve: const Interval(0.2, 1.0, curve: Curves.easeOut),
+              ),
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0.0, 0.04),
+                  end: Offset.zero,
+                ).animate(
+                  CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ),
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.98, end: 1.0).animate(
+                    CurvedAnimation(
+                      parent: animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ),
+                  child: currentChild,
+                ),
+              ),
+            );
+          },
+          child: _showSplash
+              ? SendrSplashScreen(
+                  key: const ValueKey('sendr_splash'),
+                  onComplete: () {
+                    setState(() {
+                      _showSplash = false;
+                    });
+                  },
+                )
+              : KeyedSubtree(
+                  key: const ValueKey('sendr_app_content'),
+                  child: child!,
+                ),
+        );
       },
     );
   }

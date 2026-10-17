@@ -7,10 +7,7 @@ import 'transaction.dart';
 class TransferDetailScreen extends StatelessWidget {
   final Transaction transaction;
 
-  const TransferDetailScreen({
-    super.key,
-    required this.transaction,
-  });
+  const TransferDetailScreen({super.key, required this.transaction});
 
   @override
   Widget build(BuildContext context) {
@@ -42,14 +39,9 @@ class TransferDetailScreen extends StatelessWidget {
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(
-              Icons.share_rounded,
-              color: AppTheme.primaryColor,
-            ),
+            icon: const Icon(Icons.share_rounded, color: AppTheme.primaryColor),
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Share receipt...')),
-              );
+              context.push('/receipt', extra: transaction);
             },
           ),
         ],
@@ -98,13 +90,11 @@ class TransferDetailScreen extends StatelessWidget {
                     const Divider(height: 24),
                     _DetailRow(
                       label: 'Exchange rate',
-                      value: '1 USD = ${transaction.rate.toStringAsFixed(2)} NGN',
+                      value:
+                          '1 USD = ${transaction.rate.toStringAsFixed(2)} NGN',
                     ),
                     const Divider(height: 24),
-                    _DetailRow(
-                      label: 'Fee',
-                      value: usdFormat.format(fee),
-                    ),
+                    _DetailRow(label: 'Fee', value: usdFormat.format(fee)),
                     const Divider(height: 24),
                     _DetailRow(
                       label: 'Total charged',
@@ -146,14 +136,13 @@ class TransferDetailScreen extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    _DetailRow(
-                      label: 'Transaction ID',
-                      value: transaction.id,
-                    ),
+                    _DetailRow(label: 'Transaction ID', value: transaction.id),
                     const Divider(height: 24),
                     _DetailRow(
                       label: 'Date & Time',
-                      value: DateFormat('MMM d, y • HH:mm').format(transaction.timestamp),
+                      value: DateFormat(
+                        'MMM d, y • HH:mm',
+                      ).format(transaction.timestamp),
                     ),
                     const Divider(height: 24),
                     _DetailRow(
@@ -176,22 +165,14 @@ class TransferDetailScreen extends StatelessWidget {
               const SizedBox(height: 12),
               _ActionButton(
                 icon: Icons.download_rounded,
-                label: 'Download Receipt',
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Downloading receipt...')),
-                  );
-                },
+                label: 'View Receipt',
+                onPressed: () => context.push('/receipt', extra: transaction),
               ),
               const SizedBox(height: 12),
               _ActionButton(
                 icon: Icons.support_agent_rounded,
                 label: 'Contact Support',
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Opening support...')),
-                  );
-                },
+                onPressed: () => context.push('/support'),
                 isSecondary: true,
               ),
             ],
@@ -217,9 +198,7 @@ class _StatusCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: statusColor.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: statusColor.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: statusColor.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -406,14 +385,20 @@ class _TimelineCard extends StatelessWidget {
           ),
           _TimelineStep(
             title: 'Processing',
-            time: DateFormat('HH:mm').format(transaction.timestamp.add(const Duration(minutes: 2))),
+            time: DateFormat(
+              'HH:mm',
+            ).format(transaction.timestamp.add(const Duration(minutes: 2))),
             isCompleted: transaction.status != TransactionStatus.failed,
             isLast: transaction.status == TransactionStatus.processing,
           ),
           _TimelineStep(
-            title: transaction.status == TransactionStatus.delivered ? 'Delivered' : 'Failed',
+            title: transaction.status == TransactionStatus.delivered
+                ? 'Delivered'
+                : 'Failed',
             time: transaction.status == TransactionStatus.delivered
-                ? DateFormat('HH:mm').format(transaction.timestamp.add(const Duration(minutes: 5)))
+                ? DateFormat('HH:mm').format(
+                    transaction.timestamp.add(const Duration(minutes: 5)),
+                  )
                 : 'N/A',
             isCompleted: transaction.status == TransactionStatus.delivered,
             isLast: true,
@@ -443,7 +428,7 @@ class _TimelineStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
- crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Column(
           children: [
@@ -454,8 +439,8 @@ class _TimelineStep extends StatelessWidget {
                 color: isError
                     ? AppTheme.errorColor
                     : isCompleted
-                        ? AppTheme.successColor
-                        : AppTheme.dividerColor,
+                    ? AppTheme.successColor
+                    : AppTheme.dividerColor,
                 shape: BoxShape.circle,
               ),
               child: isCompleted && !isError
@@ -470,7 +455,9 @@ class _TimelineStep extends StatelessWidget {
               Container(
                 width: 2,
                 height: 32,
-                color: isCompleted ? AppTheme.successColor : AppTheme.dividerColor,
+                color: isCompleted
+                    ? AppTheme.successColor
+                    : AppTheme.dividerColor,
               ),
           ],
         ),
@@ -487,8 +474,8 @@ class _TimelineStep extends StatelessWidget {
                     color: isError
                         ? AppTheme.errorColor
                         : isCompleted
-                            ? AppTheme.textPrimary
-                            : AppTheme.textSecondary,
+                        ? AppTheme.textPrimary
+                        : AppTheme.textSecondary,
                     fontSize: 15,
                     fontWeight: isCompleted ? FontWeight.w700 : FontWeight.w600,
                   ),
@@ -581,7 +568,9 @@ class _ActionButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: isSecondary ? Border.all(color: AppTheme.dividerColor) : null,
+            border: isSecondary
+                ? Border.all(color: AppTheme.dividerColor)
+                : null,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,

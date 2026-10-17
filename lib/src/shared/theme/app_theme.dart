@@ -1,8 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 
-// SendR brand colors - Black and White theme
+// SendR brand colors - Dark warm brown theme (matching welcome screen)
 class AppTheme {
-  static const Color kBlack = Color(0xFF000000);
+  // Welcome screen colors
+  static const Color kDarkBase = Color(0xFF0A0806);
+  static const Color kDarkWarmTop = Color(0xFF3A2F28);
+  static const Color kDarkWarmMid = Color(0xFF29201B);
+  static const Color kDarkWarmTransition = Color(0xFF1B1410);
+  static const Color kDarkDeep = Color(0xFF110D09);
+  static const Color kWarmHighlight = Color(0xFF705646);
+  static const Color kWarmAura = Color(0xFF574235);
+  static const Color kWarmGlow = Color(0xFF3D2C22);
+  static const Color kWarmOuter = Color(0xFF241811);
+  static const Color kButtonDark = Color(0xFF141210);
+  static const Color kDialogBg = Color(0xFF1E1915);
+
   static const Color kWhite = Color(0xFFFFFFFF);
   static const Color kDarkGray = Color(0xFF1A1A1A);
   static const Color kGray = Color(0xFF666666);
@@ -10,37 +23,37 @@ class AppTheme {
   static const Color kVeryLightGray = Color(0xFFF5F5F5);
 
   // Legacy color aliases for backward compatibility
-  static const Color kTeal = kBlack;
-  static const Color kCoral = kDarkGray;
+  static const Color kTeal = kDarkBase;
+  static const Color kCoral = kWarmHighlight;
   static const Color kCream = kWhite;
-  static const Color kInk = kBlack;
+  static const Color kInk = kDarkBase;
   static const Color kMint = kVeryLightGray;
   static const Color kGold = kGray;
 
-  static const Color primaryColor = kBlack;
-  static const Color primaryDark = Color(0xFF000000);
-  static const Color primaryLight = Color(0xFF1A1A1A);
+  static const Color primaryColor = kDarkBase;
+  static const Color primaryDark = Color(0xFF080604);
+  static const Color primaryLight = kDarkWarmTop;
 
-  static const Color secondaryColor = kDarkGray;
-  static const Color secondaryDark = Color(0xFF0D0D0D);
-  static const Color secondaryLight = Color(0xFF333333);
+  static const Color secondaryColor = kWarmHighlight;
+  static const Color secondaryDark = Color(0xFF5A4536);
+  static const Color secondaryLight = Color(0xFF8A6A56);
 
-  static const Color successColor = Color(0xFF2D2D2D);
-  static const Color warningColor = Color(0xFF4A4A4A);
-  static const Color errorColor = Color(0xFF333333);
+  static const Color successColor = Color(0xFF4A7056);
+  static const Color warningColor = Color(0xFF8A6A2A);
+  static const Color errorColor = Color(0xFF8A4A4A);
 
   static const Color backgroundColor = kWhite;
-  static const Color surfaceColor = Color(0xFFFFFFFF);
-  static const Color cardColor = Color(0xFFFFFFFF);
+  static const Color surfaceColor = kWhite;
+  static const Color cardColor = kWhite;
 
-  static const Color textPrimary = kBlack;
-  static const Color textSecondary = kGray;
-  static const Color textHint = kLightGray;
+  static const Color textPrimary = kDarkBase;
+  static const Color textSecondary = kDarkGray;
+  static const Color textHint = kGray;
 
-  static const Color dividerColor = Color(0xFFE0E0E0);
-  static const Color borderColor = Color(0xFFD0D0D0);
+  static const Color dividerColor = Color(0xFF3A2F28);
+  static const Color borderColor = Color(0xFF4A3F38);
 
-  static const Color primarySoft = Color(0xFFF5F5F5);
+  static const Color primarySoft = kDarkWarmMid;
 
   static ThemeData get lightTheme {
     const buttonTextStyle = TextStyle(
@@ -235,6 +248,16 @@ class AppTheme {
           fontWeight: FontWeight.w600,
           color: textPrimary,
         ),
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+        },
       ),
     );
   }

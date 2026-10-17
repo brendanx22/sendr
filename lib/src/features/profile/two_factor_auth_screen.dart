@@ -9,12 +9,55 @@ class TwoFactorAuthScreen extends ConsumerStatefulWidget {
   const TwoFactorAuthScreen({super.key});
 
   @override
-  ConsumerState<TwoFactorAuthScreen> createState() => _TwoFactorAuthScreenState();
+  ConsumerState<TwoFactorAuthScreen> createState() =>
+      _TwoFactorAuthScreenState();
 }
 
 class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
   bool _isEnabled = false;
+  bool _biometricsEnabled = false;
+  bool _pinConfigured = false;
   TwoFactorMethod? _selectedMethod;
+
+  Future<void> _setPin() async {
+    final controller = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Set transfer PIN'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          maxLength: 4,
+          obscureText: true,
+          decoration: const InputDecoration(labelText: 'Choose a 4-digit PIN'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.length == 4),
+            child: const Text('Save PIN'),
+          ),
+        ],
+      ),
+    );
+    final valid = saved == true;
+    controller.dispose();
+    if (!mounted) return;
+    if (valid) {
+      setState(() => _pinConfigured = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Transfer PIN saved for this demo session.'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +90,51 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Card(
+                color: Colors.white,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(
+                        Icons.pin_rounded,
+                        color: AppTheme.primaryColor,
+                      ),
+                      title: const Text(
+                        'Transfer PIN',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        _pinConfigured
+                            ? 'PIN is set'
+                            : 'Add a PIN for sensitive actions',
+                      ),
+                      trailing: TextButton(
+                        onPressed: _setPin,
+                        child: Text(_pinConfigured ? 'Change' : 'Set up'),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      secondary: const Icon(
+                        Icons.fingerprint_rounded,
+                        color: AppTheme.primaryColor,
+                      ),
+                      title: const Text(
+                        'Biometric unlock',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Text(
+                        'Use this device’s biometrics in the demo',
+                      ),
+                      value: _biometricsEnabled,
+                      activeThumbColor: AppTheme.primaryColor,
+                      onChanged: (value) =>
+                          setState(() => _biometricsEnabled = value),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
               // Status Card
               Container(
                 padding: const EdgeInsets.all(24),
@@ -74,8 +162,12 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        _isEnabled ? Icons.verified_rounded : Icons.shield_outlined,
-                        color: _isEnabled ? AppTheme.successColor : AppTheme.textSecondary,
+                        _isEnabled
+                            ? Icons.verified_rounded
+                            : Icons.shield_outlined,
+                        color: _isEnabled
+                            ? AppTheme.successColor
+                            : AppTheme.textSecondary,
                         size: 28,
                       ),
                     ),
@@ -228,9 +320,7 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
       decoration: BoxDecoration(
         color: AppTheme.kMint.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppTheme.kTeal.withValues(alpha: 0.15),
-        ),
+        border: Border.all(color: AppTheme.kTeal.withValues(alpha: 0.15)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

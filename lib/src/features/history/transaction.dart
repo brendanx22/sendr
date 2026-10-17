@@ -22,4 +22,15 @@ class Transaction {
     required this.status,
     required this.direction,
   });
+
+  Transaction copyWith({TransactionStatus? status}) => Transaction(
+    id: id,
+    recipientName: recipientName,
+    amountUsd: amountUsd,
+    amountNgn: amountNgn,
+    rate: rate,
+    timestamp: timestamp,
+    status: status ?? this.status,
+    direction: direction,
+  );
 }

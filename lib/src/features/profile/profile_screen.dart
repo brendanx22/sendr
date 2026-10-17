@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../shared/theme/app_theme.dart';
 import '../auth/auth_service.dart';
+import 'demo_feature_screens.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -59,22 +60,31 @@ class ProfileScreen extends ConsumerWidget {
                       const SizedBox(height: 14),
                       _ProfileActionTile(
                         icon: Icons.notifications_outlined,
-                        title: 'Notifications',
-                        subtitle: 'Manage your notification preferences',
-                        onTap: () => context.push('/notifications'),
+                        title: 'Notification preferences',
+                        subtitle: 'Choose which updates you receive',
+                        onTap: () => context.push('/notification-preferences'),
+                      ),
+                      const SizedBox(height: 14),
+                      _ProfileActionTile(
+                        icon: Icons.language_rounded,
+                        title: 'Language & currency',
+                        subtitle: 'Choose how SendR is displayed',
+                        onTap: () => context.push('/preferences'),
                       ),
                       const SizedBox(height: 14),
                       _ProfileActionTile(
                         icon: Icons.bar_chart_outlined,
                         title: 'Limits & Verification',
-                        subtitle: 'View your sending limits and verification tier',
+                        subtitle:
+                            'View your sending limits and verification tier',
                         onTap: () => context.push('/limits'),
                       ),
                       const SizedBox(height: 14),
                       _ProfileActionTile(
                         icon: Icons.receipt_long_outlined,
                         title: 'Billing & Fees',
-                        subtitle: 'View your fee history and billing information',
+                        subtitle:
+                            'View your fee history and billing information',
                         onTap: () => context.push('/billing'),
                       ),
                       const SizedBox(height: 14),
@@ -92,17 +102,36 @@ class ProfileScreen extends ConsumerWidget {
                         onTap: () => context.push('/referral'),
                       ),
                       const SizedBox(height: 14),
-                      const _ProfileActionTile(
+                      _ProfileActionTile(
                         icon: Icons.support_agent_outlined,
                         title: 'Support',
                         subtitle: 'Chat, help center, and transfer protection',
+                        onTap: () => context.push('/support'),
+                      ),
+                      const SizedBox(height: 14),
+                      _ProfileActionTile(
+                        icon: Icons.description_outlined,
+                        title: 'Terms & privacy',
+                        subtitle: 'Read SendR policies',
+                        onTap: () => context.push('/terms'),
+                      ),
+                      const SizedBox(height: 14),
+                      _ProfileActionTile(
+                        icon: Icons.wifi_off_rounded,
+                        title: 'Preview offline state',
+                        subtitle: 'See the no connection screen',
+                        onTap: () => context.push('/offline'),
+                      ),
+                      const SizedBox(height: 14),
+                      _ProfileActionTile(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'Preview empty history',
+                        subtitle: 'See the first-transfer state',
+                        onTap: () => context.push('/history?previewEmpty=true'),
                       ),
                       const SizedBox(height: 32),
                       _LogoutButton(
-                        onPressed: () {
-                          ref.read(authServiceProvider.notifier).logout();
-                          context.go('/welcome');
-                        },
+                        onPressed: () => _confirmLogout(context, ref),
                       ),
                     ],
                   ),
@@ -113,6 +142,30 @@ class ProfileScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Log out of SendR?'),
+        content: const Text('You can sign in again at any time.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (shouldLogout == true) {
+      ref.read(authServiceProvider.notifier).logout();
+      if (context.mounted) context.go('/welcome');
+    }
   }
 }
 
@@ -141,11 +194,12 @@ class _ProfileHeader extends StatelessWidget {
   }
 }
 
-class _ProfileCard extends StatelessWidget {
+class _ProfileCard extends ConsumerWidget {
   const _ProfileCard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(demoProfileProvider);
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(28),
@@ -170,9 +224,11 @@ class _ProfileCard extends StatelessWidget {
                     ),
                     shape: BoxShape.circle,
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Text(
-                      'N',
+                      profile.name.isEmpty
+                          ? 'S'
+                          : profile.name[0].toUpperCase(),
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
@@ -186,8 +242,8 @@ class _ProfileCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Nwanne Okafor',
+                      Text(
+                        profile.name,
                         style: TextStyle(
                           color: AppTheme.textPrimary,
                           fontSize: 18,
@@ -240,11 +296,20 @@ class _ProfileCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 24),
-            _InfoRow(label: 'Email', value: 'nwanne@sendr.app'),
+            _InfoRow(label: 'Email', value: profile.email),
             const SizedBox(height: 16),
-            _InfoRow(label: 'Phone', value: '+1 302 555 0199'),
+            _InfoRow(label: 'Phone', value: profile.phone),
             const SizedBox(height: 16),
             _InfoRow(label: 'Home corridor', value: 'USD to NGN'),
+            const SizedBox(height: 18),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => context.push('/edit-profile'),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Edit details'),
+              ),
+            ),
           ],
         ),
       ),
@@ -256,10 +321,7 @@ class _InfoRow extends StatelessWidget {
   final String label;
   final String value;
 
-  const _InfoRow({
-    required this.label,
-    required this.value,
-  });
+  const _InfoRow({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -396,11 +458,7 @@ class _LogoutButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.logout_rounded,
-                color: AppTheme.errorColor,
-                size: 22,
-              ),
+              Icon(Icons.logout_rounded, color: AppTheme.errorColor, size: 22),
               const SizedBox(width: 10),
               const Text(
                 'Log out',

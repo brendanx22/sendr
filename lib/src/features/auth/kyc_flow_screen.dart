@@ -89,6 +89,7 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
       appBar: AppBar(
         backgroundColor: AppTheme.backgroundColor,
         elevation: 0,
+        automaticallyImplyLeading: false,
         title: const Text(
           'Identity verification',
           style: TextStyle(
@@ -96,10 +97,6 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
             fontSize: 18,
             fontWeight: FontWeight.w800,
           ),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: AppTheme.textPrimary),
-          onPressed: () => context.pop(),
         ),
       ),
       body: SafeArea(

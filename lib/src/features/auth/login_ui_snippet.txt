@@ -1,0 +1,117 @@
+@override
+Widget build(BuildContext context) => AuthPageFrame(
+  onBack: _goBack,
+  title: 'Sign in',
+  subtitle: '',
+  headingSpacing: 24,
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      AuthFormCard(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AuthTextField(
+                controller: _emailController,
+                label: 'Email',
+                hint: 'demo@email.com',
+                icon: Icons.mail_outline_rounded,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                validator: (value) {
+                  final email = value?.trim() ?? '';
+                  if (email.isEmpty) return 'Enter your email address';
+                  if (!email.contains('@') || !email.contains('.')) {
+                    return 'Enter a valid email address';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 20),
+              AuthTextField(
+                controller: _passwordController,
+                label: 'Password',
+                hint: 'Enter your password',
+                icon: Icons.lock_outline_rounded,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
+                obscureText: _obscurePassword,
+                onToggleVisibility: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
+                validator: (value) => value == null || value.isEmpty
+                    ? 'Enter your password'
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Checkbox(
+                    value: _rememberMe,
+                    onChanged: (value) =>
+                        setState(() => _rememberMe = value ?? false),
+                    activeColor: authAccentColor,
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    side: BorderSide(color: authAccentColor),
+                  ),
+                  Text(
+                    'Remember me',
+                    style: TextStyle(color: authMutedTextColor, fontSize: 12),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: _showPasswordHelp,
+                    style: TextButton.styleFrom(
+                      foregroundColor: authAccentColor,
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text(
+                      'Forgot Password?',
+                      style: TextStyle(fontSize: 11),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 32),
+              AuthPrimaryButton(
+                label: 'Login',
+                isLoading: _isLoading,
+                onPressed: _handleLogin,
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Flexible(
+            child: Text(
+              'Don’t have an account?',
+              style: TextStyle(color: authMutedTextColor, fontSize: 11),
+            ),
+          ),
+          TextButton(
+            onPressed: () => context.push('/signup'),
+            style: TextButton.styleFrom(
+              foregroundColor: authAccentColor,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text(
+              'Sign up',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    ],
+  ),
+);

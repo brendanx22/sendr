@@ -2,6 +2,14 @@
 
 A new Flutter project.
 
+## Project docs
+
+All project markdown lives in `doc/` (see `doc/rules.md`):
+
+- [Product requirements](doc/SendR_PRD-merged.md) — merged PRD, source of truth for scope
+- [Build feature list](doc/features.md) — features derived from the PRD
+- [Project rules](doc/rules.md) — documentation conventions
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

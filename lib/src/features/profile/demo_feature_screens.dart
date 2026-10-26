@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../shared/theme/app_theme.dart';
+import '../auth/auth_service.dart';
 
 class DemoProfile {
   final String name;
@@ -241,10 +242,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
-    final profile = ref.read(demoProfileProvider);
-    _name = TextEditingController(text: profile.name);
-    _email = TextEditingController(text: profile.email);
-    _phone = TextEditingController(text: profile.phone);
+    final auth = ref.read(authServiceProvider);
+    _name = TextEditingController(text: auth.fullName ?? '');
+    _email = TextEditingController(text: auth.email ?? '');
+    _phone = TextEditingController(text: auth.phone ?? '');
   }
 
   @override
@@ -266,8 +267,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       );
       return;
     }
-    ref.read(demoProfileProvider.notifier).state = DemoProfile(
-      name: _name.text.trim(),
+    ref.read(authServiceProvider.notifier).updateProfile(
+      fullName: _name.text.trim(),
       email: _email.text.trim(),
       phone: _phone.text.trim(),
     );

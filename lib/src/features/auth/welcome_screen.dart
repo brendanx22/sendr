@@ -232,7 +232,8 @@ class WelcomeScreen extends StatelessWidget {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(context);
-              context.push('/signup');
+              final code = controller.text.trim();
+              context.push('/signup', extra: code.isEmpty ? null : code);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryColor,

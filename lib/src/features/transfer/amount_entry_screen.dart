@@ -43,7 +43,8 @@ class _AmountEntryScreenState extends ConsumerState<AmountEntryScreen> {
             color: AppTheme.textPrimary,
             size: 24,
           ),
-          onPressed: () => context.pop(),
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go('/'),
         ),
         title: const Text(
           'Send',
@@ -115,12 +116,15 @@ class _HeaderSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text(
-              'Send money instantly',
-              style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
+            const Expanded(
+              child: Text(
+                'Send money instantly',
+                softWrap: true,
+                style: TextStyle(
+                  color: AppTheme.textPrimary,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             const SizedBox(width: 8),

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../shared/theme/app_theme.dart';
 import '../auth/auth_service.dart';
-import 'demo_feature_screens.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -199,7 +198,14 @@ class _ProfileCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(demoProfileProvider);
+    final auth = ref.watch(authServiceProvider);
+    final rawName = auth.fullName?.trim() ?? '';
+    final name = rawName.isNotEmpty ? rawName : (auth.email ?? 'Sendr user');
+    final words = name.trim().split(RegExp(r'\s+'));
+    final initials = words.isEmpty || words.first.isEmpty
+        ? 'S'
+        : (words.first[0] + (words.length > 1 ? words.last[0] : ''))
+            .toUpperCase();
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(28),
@@ -226,9 +232,7 @@ class _ProfileCard extends ConsumerWidget {
                   ),
                   child: Center(
                     child: Text(
-                      profile.name.isEmpty
-                          ? 'S'
-                          : profile.name[0].toUpperCase(),
+                      initials,
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
@@ -243,7 +247,7 @@ class _ProfileCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        profile.name,
+                        name,
                         style: TextStyle(
                           color: AppTheme.textPrimary,
                           fontSize: 18,
@@ -296,9 +300,9 @@ class _ProfileCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 24),
-            _InfoRow(label: 'Email', value: profile.email),
+            _InfoRow(label: 'Email', value: auth.email ?? 'Not provided'),
             const SizedBox(height: 16),
-            _InfoRow(label: 'Phone', value: profile.phone),
+            _InfoRow(label: 'Phone', value: auth.phone ?? 'Not provided'),
             const SizedBox(height: 16),
             _InfoRow(label: 'Home corridor', value: 'USD to NGN'),
             const SizedBox(height: 18),
@@ -327,21 +331,20 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
+        Text(
+          label,
+          style: const TextStyle(
+            color: AppTheme.textSecondary,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(width: 18),
-        Flexible(
+        Expanded(
           child: Text(
             value,
             textAlign: TextAlign.right,
+            maxLines: 1,
             style: const TextStyle(
               color: AppTheme.textPrimary,
               fontSize: 15,

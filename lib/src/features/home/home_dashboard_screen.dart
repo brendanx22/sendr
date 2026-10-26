@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../shared/theme/app_theme.dart';
+import '../auth/auth_service.dart';
+import '../history/history_service.dart';
+import '../history/transaction.dart';
 
 class HomeDashboardScreen extends StatelessWidget {
   const HomeDashboardScreen({super.key});
@@ -55,36 +60,66 @@ class _HomeContent extends StatelessWidget {
   }
 }
 
-class _TopBar extends StatelessWidget {
+class _TopBar extends ConsumerWidget {
   const _TopBar();
 
+  static String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour >= 5 && hour < 12) return 'Good Morning';
+    if (hour >= 12 && hour < 17) return 'Good Afternoon';
+    if (hour >= 17 && hour < 22) return 'Good Evening';
+    return 'Good Night';
+  }
+
+  static String _initialsOf(String name) {
+    final words = name.trim().split(RegExp(r'\s+'));
+    if (words.isEmpty || words.first.isEmpty) return 'S';
+    final first = words.first[0];
+    final second = words.length > 1 ? words.last[0] : '';
+    return (first + second).toUpperCase();
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authServiceProvider);
+    final raw = auth.fullName ?? auth.email ?? 'Sendr user';
+    final name = raw.contains('@') ? raw.split('@').first : raw;
+
     return Row(
       children: [
-        const _ProfileAvatar(),
-        const SizedBox(width: 14),
-        const Expanded(
+        _ProfileAvatar(
+          initials: _initialsOf(name),
+          onTap: () => context.go('/profile'),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Good Morning',
-                style: TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  height: 1.1,
+                _greeting(),
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w400,
+                  color: Color(0xFF5E5E5E),
+                  letterSpacing: 0,
+                  height: 24 / 17,
+                ),
+                textHeightBehavior: const TextHeightBehavior(
+                  applyHeightToFirstAscent: false,
+                  applyHeightToLastDescent: false,
                 ),
               ),
-              SizedBox(height: 4),
               Text(
-                'Jane Cooper',
-                style: TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  height: 1.1,
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 23,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF343434),
+                  letterSpacing: -0.3,
+                  height: 30 / 23,
                 ),
               ),
             ],
@@ -99,36 +134,48 @@ class _TopBar extends StatelessWidget {
 }
 
 class _ProfileAvatar extends StatelessWidget {
-  const _ProfileAvatar();
+  final String initials;
+  final VoidCallback onTap;
+
+  const _ProfileAvatar({required this.initials, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 50,
-      height: 50,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const LinearGradient(
-          colors: [AppTheme.primaryDark, AppTheme.secondaryColor],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(color: Colors.white, width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.12),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
+    return Material(
+      color: Colors.transparent,
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        splashColor: AppTheme.primaryColor.withValues(alpha: 0.20),
+        child: Container(
+          width: 50,
+          height: 50,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              colors: [AppTheme.primaryDark, AppTheme.secondaryColor],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            border: Border.all(color: Colors.white, width: 2),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primaryColor.withValues(alpha: 0.12),
+                blurRadius: 16,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: const Center(
-        child: Text(
-          'JC',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
+          child: Center(
+            child: Text(
+              initials,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
         ),
       ),
@@ -150,8 +197,8 @@ class _NotificationButton extends StatelessWidget {
         onTap: onTap,
         customBorder: const CircleBorder(),
         child: Container(
-          width: 48,
-          height: 48,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(color: AppTheme.dividerColor),
@@ -169,12 +216,12 @@ class _NotificationButton extends StatelessWidget {
                 child: Icon(
                   Icons.notifications_none_rounded,
                   color: AppTheme.primaryColor,
-                  size: 24,
+                  size: 20,
                 ),
               ),
               Positioned(
-                top: 12,
-                right: 12,
+                top: 8,
+                right: 8,
                 child: Container(
                   width: 8,
                   height: 8,
@@ -325,7 +372,7 @@ class _ActionTiles extends StatelessWidget {
           child: _ActionTile(
             icon: Icons.send_rounded,
             label: 'Send',
-            onTap: () => context.go('/send'),
+            onTap: () => context.push('/send'),
           ),
         ),
         const SizedBox(width: 16),
@@ -413,11 +460,20 @@ class _ActionTile extends StatelessWidget {
   }
 }
 
-class _TransactionSection extends StatelessWidget {
+class _TransactionSection extends ConsumerWidget {
   const _TransactionSection();
 
+  static String _labelFor(Transaction tx) {
+    return tx.direction == TransactionDirection.deposit
+        ? 'Funding'
+        : 'Transfer';
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final transactions = ref.watch(historyServiceProvider).take(4).toList();
+    final dateFormat = DateFormat('MMM d');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -447,30 +503,30 @@ class _TransactionSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 22),
-        const _TransactionItem(
-          icon: Icons.account_balance_rounded,
-          title: 'Aisha Bello',
-          subtitle: 'Bank transfer - May 29',
-          amount: '\$240.00',
-        ),
-        const _TransactionItem(
-          icon: Icons.phone_android_rounded,
-          title: 'Mobile top-up',
-          subtitle: 'Airtime - May 15',
-          amount: '\$19.99',
-        ),
-        const _TransactionItem(
-          icon: Icons.credit_card_rounded,
-          title: 'Card funding',
-          subtitle: 'Wallet - May 3',
-          amount: '\$120.00',
-        ),
-        const _TransactionItem(
-          icon: Icons.schedule_rounded,
-          title: 'Recurring send',
-          subtitle: 'Scheduled - May 1',
-          amount: '\$85.50',
-        ),
+        if (transactions.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Text(
+              'No transactions yet',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          )
+        else
+          for (final tx in transactions)
+            _TransactionItem(
+              icon: tx.direction == TransactionDirection.deposit
+                  ? Icons.credit_card_rounded
+                  : Icons.send_rounded,
+              title: tx.recipientName,
+              subtitle: '${_labelFor(tx)} • ${dateFormat.format(tx.timestamp)}',
+              amount: '${tx.direction == TransactionDirection.withdrawal ? '-' : '+'}'
+                  '\$${tx.amountUsd.toStringAsFixed(2)}',
+            ),
       ],
     );
   }

@@ -98,6 +98,18 @@ class AuthService extends _$AuthService {
     state = state.copyWith(isOtpVerified: false);
   }
 
+  void updateProfile({
+    String? fullName,
+    String? email,
+    String? phone,
+  }) {
+    state = state.copyWith(
+      fullName: fullName,
+      email: email,
+      phone: phone,
+    );
+  }
+
   void logout() {
     state = AuthState();
   }

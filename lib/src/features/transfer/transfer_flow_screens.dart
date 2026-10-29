@@ -266,54 +266,83 @@ class TransferFailedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.backgroundColor,
-    appBar: AppBar(
-      title: const Text('Transfer failed'),
-      backgroundColor: AppTheme.backgroundColor,
-    ),
     body: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              size: 76,
-              color: AppTheme.errorColor,
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text(
+                  'Transfer failed',
+                  style: TextStyle(
+                    color: AppTheme.errorColor,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Icon(
+                  Icons.error_outline_rounded,
+                  size: 76,
+                  color: AppTheme.errorColor,
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  'We couldn’t complete this transfer',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Your payment has not been sent. Reference ${transaction.id}. You can try again or contact support.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => context.go('/send'),
+                    child: const Text('Try another transfer'),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.go('/history'),
+                  child: const Text('View transaction history'),
+                ),
+                TextButton(
+                  onPressed: () => context.push('/support'),
+                  child: const Text('Contact support'),
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-            const Text(
-              'We couldn’t complete this transfer',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Your payment has not been sent. Reference ${transaction.id}. You can try again or contact support.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppTheme.textSecondary,
-                height: 1.5,
+          ),
+          Positioned(
+            top: 4,
+            left: 12,
+            child: Material(
+              color: Colors.transparent,
+              shape: const CircleBorder(),
+              child: InkWell(
+                onTap: () => context.go('/'),
+                customBorder: const CircleBorder(),
+                child: const Padding(
+                  padding: EdgeInsets.all(10),
+                  child: Icon(
+                    Icons.close_rounded,
+                    color: AppTheme.textPrimary,
+                    size: 24,
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 28),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => context.go('/send'),
-                child: const Text('Try another transfer'),
-              ),
-            ),
-            TextButton(
-              onPressed: () => context.go('/history'),
-              child: const Text('View transaction history'),
-            ),
-            TextButton(
-              onPressed: () => context.push('/support'),
-              child: const Text('Contact support'),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );

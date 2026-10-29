@@ -23,155 +23,193 @@ class TransferSuccessScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 40, 24, 32),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Success Animation
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      color: AppTheme.successColor.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.check_rounded,
-                      color: AppTheme.successColor,
-                      size: 56,
-                    ),
-                  ),
-                  const SizedBox(height: 32),
-
-                  // Success Message
-                  const Text(
-                    'Transfer Sent!',
-                    style: TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    transaction.status == TransactionStatus.delivered
-                        ? 'Your transfer to ${recipient.name} has been delivered.'
-                        : 'Your transfer to ${recipient.name} is being processed.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 40),
-
-                  // Transfer Details Card
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: AppTheme.dividerColor),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.primaryColor.withValues(alpha: 0.04),
-                          blurRadius: 16,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
+        child: Stack(
+          children: [
+            Center(
+              child: SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 56, 24, 32),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        _DetailRow(label: 'Recipient', value: recipient.name),
-                        const Divider(height: 24),
-                        _DetailRow(
-                          label: 'Amount sent',
-                          value: usdFormat.format(transaction.amountUsd),
-                        ),
-                        const Divider(height: 24),
-                        _DetailRow(
-                          label: 'Recipient receives',
-                          value: currencyFormat.format(transaction.amountNgn),
-                        ),
-                        const Divider(height: 24),
-                        _DetailRow(
-                          label: 'Exchange rate',
-                          value:
-                              '1 USD = ${transaction.rate.toStringAsFixed(2)} NGN',
-                        ),
-                        const Divider(height: 24),
-                        _DetailRow(
-                          label: 'Transaction ID',
-                          value: transaction.id,
-                        ),
-                        const Divider(height: 24),
-                        _DetailRow(
-                          label: 'Status',
-                          value: transaction.status.name.toUpperCase(),
-                          valueColor:
-                              transaction.status == TransactionStatus.delivered
-                              ? AppTheme.successColor
-                              : AppTheme.primaryColor,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 32),
-
-                  // Action Buttons
-                  _ActionButton(
-                    icon: Icons.receipt_long_rounded,
-                    label: 'View receipt',
-                    onPressed: () =>
-                        context.push('/receipt', extra: transaction),
-                  ),
-                  const SizedBox(height: 16),
-                  _ActionButton(
-                    icon: Icons.track_changes_rounded,
-                    label: 'Track transfer',
-                    onPressed: () =>
-                        context.push('/transfer-detail', extra: transaction),
-                  ),
-                  const SizedBox(height: 16),
-                  _ActionButton(
-                    icon: Icons.replay_rounded,
-                    label: 'Send another',
-                    onPressed: () => context.go('/send'),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Home Button
-                  Material(
-                    color: AppTheme.primaryColor,
-                    borderRadius: BorderRadius.circular(20),
-                    child: InkWell(
-                      onTap: () => context.go('/'),
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        height: 56,
-                        alignment: Alignment.center,
-                        child: const Text(
-                          'Back to Home',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
+                        // Success Animation
+                        Container(
+                          width: 100,
+                          height: 100,
+                          decoration: BoxDecoration(
+                            color: AppTheme.successColor.withValues(
+                              alpha: 0.15,
+                            ),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.check_rounded,
+                            color: AppTheme.successColor,
+                            size: 56,
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 32),
+
+                        // Success Message
+                        const Text(
+                          'Transfer Sent!',
+                          style: TextStyle(
+                            color: AppTheme.textPrimary,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          transaction.status == TransactionStatus.delivered
+                              ? 'Your transfer to ${recipient.name} has been delivered.'
+                              : 'Your transfer to ${recipient.name} is being processed.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 40),
+
+                        // Transfer Details Card
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: AppTheme.dividerColor),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppTheme.primaryColor.withValues(
+                                  alpha: 0.04,
+                                ),
+                                blurRadius: 16,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _DetailRow(
+                                label: 'Recipient',
+                                value: recipient.name,
+                              ),
+                              const Divider(height: 24),
+                              _DetailRow(
+                                label: 'Amount sent',
+                                value: usdFormat.format(transaction.amountUsd),
+                              ),
+                              const Divider(height: 24),
+                              _DetailRow(
+                                label: 'Recipient receives',
+                                value: currencyFormat.format(
+                                  transaction.amountNgn,
+                                ),
+                              ),
+                              const Divider(height: 24),
+                              _DetailRow(
+                                label: 'Exchange rate',
+                                value:
+                                    '1 USD = ${transaction.rate.toStringAsFixed(2)} NGN',
+                              ),
+                              const Divider(height: 24),
+                              _DetailRow(
+                                label: 'Transaction ID',
+                                value: transaction.id,
+                              ),
+                              const Divider(height: 24),
+                              _DetailRow(
+                                label: 'Status',
+                                value: transaction.status.name.toUpperCase(),
+                                valueColor:
+                                    transaction.status ==
+                                        TransactionStatus.delivered
+                                    ? AppTheme.successColor
+                                    : AppTheme.primaryColor,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+
+                        // Action Buttons
+                        _ActionButton(
+                          icon: Icons.receipt_long_rounded,
+                          label: 'View receipt',
+                          onPressed: () =>
+                              context.push('/receipt', extra: transaction),
+                        ),
+                        const SizedBox(height: 16),
+                        _ActionButton(
+                          icon: Icons.track_changes_rounded,
+                          label: 'Track transfer',
+                          onPressed: () => context.push(
+                            '/transfer-detail',
+                            extra: transaction,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _ActionButton(
+                          icon: Icons.replay_rounded,
+                          label: 'Send another',
+                          onPressed: () => context.go('/send'),
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Home Button
+                        Material(
+                          color: AppTheme.primaryColor,
+                          borderRadius: BorderRadius.circular(20),
+                          child: InkWell(
+                            onTap: () => context.go('/'),
+                            borderRadius: BorderRadius.circular(20),
+                            child: Container(
+                              height: 56,
+                              alignment: Alignment.center,
+                              child: const Text(
+                                'Back to Home',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+            Positioned(
+              top: 4,
+              left: 12,
+              child: Material(
+                color: Colors.transparent,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  onTap: () => context.go('/'),
+                  customBorder: const CircleBorder(),
+                  child: const Padding(
+                    padding: EdgeInsets.all(10),
+                    child: Icon(
+                      Icons.close_rounded,
+                      color: AppTheme.textPrimary,
+                      size: 24,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

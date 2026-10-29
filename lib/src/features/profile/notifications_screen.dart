@@ -1,82 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../shared/theme/app_theme.dart';
+import 'notifications_service.dart';
 
-enum NotificationType {
-  transferSent,
-  transferDelivered,
-  transferFailed,
-  security,
-  promo,
-}
-
-class NotificationItem {
-  final String id;
-  final String title;
-  final String message;
-  final NotificationType type;
-  final DateTime timestamp;
-  bool isRead;
-  final String? route;
-
-  NotificationItem({
-    required this.id,
-    required this.title,
-    required this.message,
-    required this.type,
-    required this.timestamp,
-    this.isRead = false,
-    this.route,
-  });
-}
-
-class NotificationsScreen extends StatefulWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  State<NotificationsScreen> createState() => _NotificationsScreenState();
+  ConsumerState<NotificationsScreen> createState() =>
+      _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> {
-  final List<NotificationItem> _notifications = [
-    NotificationItem(
-      id: '1',
-      title: 'Transfer Delivered',
-      message: 'Your transfer of \$240.00 to Aisha Bello has been delivered successfully.',
-      type: NotificationType.transferDelivered,
-      timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-      isRead: false,
-      route: '/history',
-    ),
-    NotificationItem(
-      id: '2',
-      title: 'Transfer Sent',
-      message: 'You sent \$85.50 to Mobile top-up.',
-      type: NotificationType.transferSent,
-      timestamp: DateTime.now().subtract(const Duration(days: 1)),
-      isRead: true,
-    ),
-    NotificationItem(
-      id: '3',
-      title: 'Security Alert',
-      message: 'New login detected from a new device. Was this you?',
-      type: NotificationType.security,
-      timestamp: DateTime.now().subtract(const Duration(days: 2)),
-      isRead: false,
-    ),
-    NotificationItem(
-      id: '4',
-      title: 'Special Offer',
-      message: 'Send \$500 or more this week and get zero fees on your next transfer!',
-      type: NotificationType.promo,
-      timestamp: DateTime.now().subtract(const Duration(days: 3)),
-      isRead: true,
-    ),
-  ];
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Opening the screen counts as "seen" — clear the unread state (Option A).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(notificationsServiceProvider.notifier).markAllRead();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final notifications = ref.watch(notificationsServiceProvider);
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
@@ -114,14 +65,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ],
       ),
       body: SafeArea(
-        child: _notifications.isEmpty
+        child: notifications.isEmpty
             ? const _EmptyNotifications()
             : ListView.separated(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-                itemCount: _notifications.length,
+                itemCount: notifications.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
-                  final notification = _notifications[index];
+                  final notification = notifications[index];
                   return _NotificationTile(
                     notification: notification,
                     onTap: () => _handleNotificationTap(notification),
@@ -133,17 +84,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   void _markAllAsRead() {
-    setState(() {
-      for (var notification in _notifications) {
-        notification.isRead = true;
-      }
-    });
+    ref.read(notificationsServiceProvider.notifier).markAllRead();
   }
 
   void _handleNotificationTap(NotificationItem notification) {
-    setState(() {
-      notification.isRead = true;
-    });
+    ref.read(notificationsServiceProvider.notifier).markRead(notification.id);
 
     if (notification.route != null) {
       context.push(notification.route!);

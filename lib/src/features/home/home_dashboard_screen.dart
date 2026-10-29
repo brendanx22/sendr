@@ -7,6 +7,7 @@ import '../../shared/theme/app_theme.dart';
 import '../auth/auth_service.dart';
 import '../history/history_service.dart';
 import '../history/transaction.dart';
+import '../profile/notifications_service.dart';
 
 class HomeDashboardScreen extends StatelessWidget {
   const HomeDashboardScreen({super.key});
@@ -34,7 +35,7 @@ class _HomeContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 132),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 132),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -115,11 +116,11 @@ class _TopBar extends ConsumerWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 23,
+                  fontSize: 20,
                   fontWeight: FontWeight.w500,
                   color: Color(0xFF343434),
                   letterSpacing: -0.3,
-                  height: 30 / 23,
+                  height: 26 / 20,
                 ),
               ),
             ],
@@ -127,6 +128,9 @@ class _TopBar extends ConsumerWidget {
         ),
         _NotificationButton(
           onTap: () => context.push('/notifications'),
+          hasUnread: ref.watch(notificationsServiceProvider).any(
+            (notification) => !notification.isRead,
+          ),
         ),
       ],
     );
@@ -185,8 +189,9 @@ class _ProfileAvatar extends StatelessWidget {
 
 class _NotificationButton extends StatelessWidget {
   final VoidCallback onTap;
+  final bool hasUnread;
 
-  const _NotificationButton({required this.onTap});
+  const _NotificationButton({required this.onTap, required this.hasUnread});
 
   @override
   Widget build(BuildContext context) {
@@ -222,13 +227,16 @@ class _NotificationButton extends StatelessWidget {
               Positioned(
                 top: 8,
                 right: 8,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: AppTheme.secondaryColor,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.4),
+                child: Visibility(
+                  visible: hasUnread,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: AppTheme.secondaryColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.4),
+                    ),
                   ),
                 ),
               ),

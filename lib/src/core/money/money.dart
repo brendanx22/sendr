@@ -131,7 +131,7 @@ class Money implements Comparable<Money> {
       decimalDigits: decimalPlaces(currencyCode),
     );
     final sign = minorUnits < 0 ? '-' : '';
-    return '$sign${currencyCode} ${format.format(minorUnits.abs() / _pow10(decimalPlaces(currencyCode)))}';
+    return '$sign$currencyCode ${format.format(minorUnits.abs() / _pow10(decimalPlaces(currencyCode)))}';
   }
 
   /// Symbol-first format for prominent displays ("$100.00", "₦100.00").
@@ -189,7 +189,7 @@ class Money implements Comparable<Money> {
   void _assertSameCurrency(Money other) {
     if (other.currencyCode != currencyCode) {
       throw ArgumentError(
-        'Currency mismatch: ${currencyCode} vs ${other.currencyCode}',
+        'Currency mismatch: $currencyCode vs ${other.currencyCode}',
       );
     }
   }

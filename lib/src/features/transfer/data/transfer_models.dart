@@ -74,7 +74,7 @@ class PaymentMethodRef {
   });
 }
 
-enum PaymentMethodKind { card, bankTransfer }
+enum PaymentMethodKind { wallet, card, bankTransfer }
 
 /// A completed (or in-flight) transfer.
 class Transfer {
@@ -190,6 +190,7 @@ enum TransferErrorKind {
   dailyLimitExceeded,
   corridorNotLive,
   quoteExpired,
+  insufficientBalance,
   cardDeclined,
   accountNotFound,
   payoutFailed,

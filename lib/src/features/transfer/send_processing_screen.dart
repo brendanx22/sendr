@@ -110,62 +110,61 @@ class _SendProcessingScreenState
     return PopScope(
       canPop: false,
       child: AppScaffold(
-        showAppBar: false,
-        padding: EdgeInsets.zero,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpace.xxl),
-            child: Column(
-              children: [
-                const Spacer(),
-                const SizedBox(
-                  width: 68,
-                  height: 68,
-                  child: CircularProgressIndicator(strokeWidth: 4),
-                ),
-                const SizedBox(height: AppSpace.xxl),
-                const Text(
-                  AppStrings.sendProcessingTitle,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: AppFontSize.f24,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: AppSpace.sm),
-                Text(
-                  transfer == null
-                      ? 'Preparing your transfer…'
-                      : '${transfer.sendAmount.format()} to '
-                          '${transfer.recipientName}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: AppSpace.xxxl),
-                for (var i = 0; i < _steps.length; i++)
-                  _TimelineRow(
-                    label: _steps[i].$2,
-                    state: i < activeStep
-                        ? _RowState.done
-                        : i == activeStep
-                            ? _RowState.active
-                            : _RowState.pending,
-                  ),
-                const Spacer(),
-                const Text(
-                  'You can leave this screen — we\'ll keep track for you.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.textHint,
-                    fontSize: AppFontSize.f13,
-                  ),
-                ),
-              ],
+        title: AppStrings.sendProcessingTitle,
+        showBackButton: false,
+        scrollable: true,
+        heroContent: Column(
+          children: [
+            const SizedBox(
+              width: 56,
+              height: 56,
+              child: CircularProgressIndicator(
+                strokeWidth: 3.5,
+                color: AppColors.textOnDark,
+              ),
             ),
-          ),
+            const SizedBox(height: AppSpace.lg),
+            Text(
+              transfer == null
+                  ? 'Preparing your transfer…'
+                  : '${transfer.sendAmount.formatSymbol()} to ${transfer.recipientName}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.textOnDarkBright,
+                fontSize: AppFontSize.f15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppCard(
+              child: Column(
+                children: [
+                  for (var i = 0; i < _steps.length; i++)
+                    _TimelineRow(
+                      label: _steps[i].$2,
+                      state: i < activeStep
+                          ? _RowState.done
+                          : i == activeStep
+                              ? _RowState.active
+                              : _RowState.pending,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpace.xxl),
+            const Text(
+              'You can leave this screen — we\'ll keep track for you.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textMutedLight,
+                fontSize: AppFontSize.f13,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -183,9 +182,9 @@ class _TimelineRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (state) {
-      _RowState.done => AppColors.success,
+      _RowState.done => AppColors.badgeTeal,
       _RowState.active => AppColors.primary,
-      _RowState.pending => AppColors.border,
+      _RowState.pending => AppColors.warmLine,
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),

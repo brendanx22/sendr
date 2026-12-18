@@ -9,11 +9,6 @@ class LimitsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppScaffold(
       title: 'Limits & Verification',
-      titleStyle: const TextStyle(
-        color: AppColors.textPrimary,
-        fontSize: AppFontSize.f20,
-        fontWeight: FontWeight.w900,
-      ),
       scrollable: true,
       padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxxl),
       body: Column(
@@ -113,56 +108,27 @@ class LimitsScreen extends StatelessWidget {
   }
 
   void _showUpgradeDialog(BuildContext context) {
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
-        title: const Text(
-          'Upgrade Verification',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Upgrade Verification'),
         content: const Text(
           'To upgrade your verification level, you\'ll need to provide additional documentation. This process typically takes 1-2 business days.',
-          style: TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: AppFontSize.f14,
-          ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            onPressed: () => Navigator.pop(dialogContext),
+            style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+            child: const Text('Cancel'),
           ),
-          ElevatedButton(
+          FilledButton(
             onPressed: () {
-              Navigator.pop(context);
-              // Navigate to verification flow
+              Navigator.pop(dialogContext);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Verification flow initiated')),
               );
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-            ),
-            child: const Text(
-              'Start Upgrade',
-              style: TextStyle(
-                color: AppColors.textOnDark,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            child: const Text('Start Upgrade'),
           ),
         ],
       ),
@@ -178,18 +144,15 @@ class _CurrentTierCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpace.xxl),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
+          colors: [
+            AppColors.warmMid,
+            AppColors.warmTransition,
+            AppColors.warmDeep,
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(AppRadius.card),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.15),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,30 +227,39 @@ class _LimitProgressTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.warmLineSoft),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: AppFontSize.f15,
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              Text(
-                '$currency${current.toStringAsFixed(0)} / $currency${max.toStringAsFixed(0)}',
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: AppFontSize.f13,
-                  fontWeight: FontWeight.w600,
+              const SizedBox(width: AppSpace.sm),
+              Flexible(
+                child: Text(
+                  '$currency${current.toStringAsFixed(0)} / $currency${max.toStringAsFixed(0)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -297,7 +269,7 @@ class _LimitProgressTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.pill),
             child: LinearProgressIndicator(
               value: progress,
-              backgroundColor: AppColors.border,
+              backgroundColor: AppColors.warmLineSoft,
               valueColor: AlwaysStoppedAnimation<Color>(
                 progress > 0.8 ? AppColors.secondary : AppColors.primary,
               ),
@@ -343,7 +315,9 @@ class _VerificationTierCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isCurrent ? AppColors.primary.withValues(alpha: 0.05) : AppColors.textOnDark,
+      color: isCurrent
+          ? AppColors.warmHighlight.withValues(alpha: 0.08)
+          : AppColors.surfaceSoft,
       borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         onTap: onTap,
@@ -353,7 +327,7 @@ class _VerificationTierCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(
-              color: isCurrent ? AppColors.primary : AppColors.textOnDark,
+              color: isCurrent ? AppColors.primary : AppColors.warmLineSoft,
               width: isCurrent ? 2 : 1,
             ),
           ),
@@ -409,12 +383,14 @@ class _VerificationTierCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: AppSpace.ten),
-                        Text(
-                          limit,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: AppFontSize.f13,
-                            fontWeight: FontWeight.w500,
+                        Expanded(
+                          child: Text(
+                            limit,
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: AppFontSize.f13,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],

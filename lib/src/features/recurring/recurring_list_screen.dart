@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'recurring_service.dart';
 import 'recurring_transfer.dart';
+import '../../shared/ui/sendr_ui.dart';
 import '../../shared/widgets/app_widgets.dart';
 
 class RecurringListScreen extends ConsumerWidget {
@@ -16,16 +17,12 @@ class RecurringListScreen extends ConsumerWidget {
 
     return AppScaffold(
       title: 'Recurring Transfers',
-      titleStyle: const TextStyle(
-        color: AppColors.textPrimary,
-        fontSize: AppFontSize.f20,
-        fontWeight: FontWeight.w900,
-      ),
       padding: EdgeInsets.zero,
       actions: [
-        IconButton(
-          icon: const Icon(Icons.info_outline_rounded, color: AppColors.primary),
-          onPressed: () {
+        SendrHeroIconButton(
+          icon: Icons.info_outline_rounded,
+          tooltip: 'Info',
+          onTap: () {
             _showInfoDialog(context);
           },
         ),
@@ -98,7 +95,7 @@ class RecurringListScreen extends ConsumerWidget {
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.textOnDark,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                   minimumSize: const Size.fromHeight(50),
                 ),
@@ -138,16 +135,9 @@ class RecurringListScreen extends ConsumerWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpace.lg),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        border: Border.all(color: AppColors.warmLineSoft),
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpace.eighteen),
@@ -204,7 +194,7 @@ class RecurringListScreen extends ConsumerWidget {
                   activeThumbColor: AppColors.primary,
                   activeTrackColor: AppColors.primary.withValues(alpha: 0.2),
                   inactiveThumbColor: AppColors.textHint,
-                  inactiveTrackColor: AppColors.border,
+                  inactiveTrackColor: AppColors.warmLine,
                   onChanged: (value) {
                     ref
                         .read(recurringServiceProvider.notifier)
@@ -300,30 +290,17 @@ class RecurringListScreen extends ConsumerWidget {
   }
 
   void _showInfoDialog(BuildContext context) {
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
-        title: const Text(
-          'Recurring Transfers',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Recurring Transfers'),
         content: const Text(
           'With recurring transfers, Sendr will automatically send money to your selected recipient at the scheduled intervals.\n\nYou can pause, edit, or cancel these transfers at any time.',
-          style: TextStyle(color: AppColors.textSecondary, height: 1.4),
         ),
         actions: [
-          TextButton(
-            onPressed: () => context.pop(),
-            style: TextButton.styleFrom(foregroundColor: AppColors.primary),
-            child: const Text(
-              'Got it',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Got it'),
           ),
         ],
       ),
@@ -335,48 +312,36 @@ class RecurringListScreen extends ConsumerWidget {
     WidgetRef ref,
     BuildContext context,
   ) {
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
-        title: const Text(
-          'Delete Recurring Transfer',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Recurring Transfer'),
         content: Text(
           'Are you sure you want to stop sending \$${transfer.amount.toStringAsFixed(2)} to ${transfer.recipient.name}?',
-          style: const TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
-            onPressed: () => context.pop(),
+            onPressed: () => Navigator.of(dialogContext).pop(),
             style: TextButton.styleFrom(
               foregroundColor: AppColors.textSecondary,
             ),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
+            child: const Text('Cancel'),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () {
               ref
                   .read(recurringServiceProvider.notifier)
                   .deleteTransfer(transfer.id);
-              context.pop();
+              Navigator.of(dialogContext).pop();
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Recurring transfer deleted')),
               );
             },
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text(
-              'Delete',
-              style: TextStyle(fontWeight: FontWeight.w800),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: AppColors.textOnDark,
             ),
+            child: const Text('Delete'),
           ),
         ],
       ),

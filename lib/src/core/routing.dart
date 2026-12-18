@@ -1,6 +1,4 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../features/auth/auth_service.dart';
@@ -48,8 +46,6 @@ import '../features/profile/audit_log_screen.dart';
 import '../features/profile/referral_screen.dart';
 import '../features/profile/demo_feature_screens.dart';
 import '../features/history/transfer_detail_screen.dart';
-import '../shared/widgets/app_widgets.dart';
-import '../core/config/demo_flags.dart';
 
 part 'routing.g.dart';
 
@@ -96,7 +92,7 @@ CustomTransitionPage<T> buildSendrTransitionPage<T>({
             reverseCurve: Curves.easeInOutCubic,
           );
 
-          return SlideTransition(
+          final slidChild = SlideTransition(
             // Outgoing screen moves up slightly with parallax (-8%)
             position: Tween<Offset>(
               begin: Offset.zero,
@@ -110,6 +106,12 @@ CustomTransitionPage<T> buildSendrTransitionPage<T>({
               ).animate(primaryAnimation),
               child: child,
             ),
+          );
+
+          // Wrap in swipe-down-to-dismiss gesture detector
+          return _SwipeDownToDismiss(
+            onDismiss: () => context.pop(),
+            child: slidChild,
           );
 
         case SendrTransitionType.slideRight:
@@ -186,36 +188,8 @@ GoRouter router(RouterRef ref) {
         builder: (context, state, child) {
           return Scaffold(
             extendBody: true,
-            body: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 320),
-              switchInCurve: const Cubic(0.16, 1.0, 0.3, 1.0),
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) {
-                return FadeTransition(
-                  opacity: CurvedAnimation(
-                    parent: animation,
-                    curve: const Interval(0.15, 1.0, curve: Curves.easeOut),
-                  ),
-                  child: SlideTransition(
-                    position: Tween<Offset>(
-                      begin: const Offset(0.03, 0.0),
-                      end: Offset.zero,
-                    ).animate(
-                      CurvedAnimation(
-                        parent: animation,
-                        curve: const Cubic(0.16, 1.0, 0.3, 1.0),
-                      ),
-                    ),
-                    child: child,
-                  ),
-                );
-              },
-              child: KeyedSubtree(
-                key: ValueKey(state.uri.path),
-                child: child,
-              ),
-            ),
-            bottomNavigationBar: _SendrShellNav(
+            body: child,
+            bottomNavigationBar: SendrShellNav(
               selectedIndex: _calculateSelectedIndex(state.uri.path),
               onDestinationSelected: (index) => _onItemTapped(index, context),
             ),
@@ -224,23 +198,43 @@ GoRouter router(RouterRef ref) {
         routes: [
           GoRoute(
             path: '/',
-            builder: (context, state) => const HomeDashboardScreen(),
+            pageBuilder: (context, state) => buildSendrTransitionPage(
+              state: state,
+              child: const HomeDashboardScreen(),
+              transitionType: SendrTransitionType.slideUp,
+            ),
           ),
           GoRoute(
             path: '/send',
-            builder: (context, state) => const AmountEntryScreen(),
+            pageBuilder: (context, state) => buildSendrTransitionPage(
+              state: state,
+              child: const AmountEntryScreen(),
+              transitionType: SendrTransitionType.slideUp,
+            ),
           ),
           GoRoute(
             path: '/history',
-            builder: (context, state) => const HistoryScreen(),
+            pageBuilder: (context, state) => buildSendrTransitionPage(
+              state: state,
+              child: const HistoryScreen(),
+              transitionType: SendrTransitionType.slideUp,
+            ),
           ),
           GoRoute(
             path: '/recipients',
-            builder: (context, state) => const RecipientSelectScreen(),
+            pageBuilder: (context, state) => buildSendrTransitionPage(
+              state: state,
+              child: const RecipientSelectScreen(),
+              transitionType: SendrTransitionType.slideUp,
+            ),
           ),
           GoRoute(
             path: '/profile',
-            builder: (context, state) => const ProfileScreen(),
+            pageBuilder: (context, state) => buildSendrTransitionPage(
+              state: state,
+              child: const ProfileScreen(),
+              transitionType: SendrTransitionType.slideUp,
+            ),
           ),
         ],
       ),
@@ -249,7 +243,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const WelcomeScreen(),
-          transitionType: SendrTransitionType.fadeScale,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -265,7 +259,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const AccountCreatedScreen(),
-          transitionType: SendrTransitionType.fadeScale,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -273,7 +267,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const KycScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -289,7 +283,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const NotificationPreferencesScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -297,7 +291,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const AppPreferencesScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -305,7 +299,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const HelpSupportScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -325,14 +319,6 @@ GoRouter router(RouterRef ref) {
         ),
       ),
       GoRoute(
-        path: '/offline',
-        pageBuilder: (context, state) => buildSendrTransitionPage(
-          state: state,
-          child: const OfflineScreen(),
-          transitionType: SendrTransitionType.fadeScale,
-        ),
-      ),
-      GoRoute(
         path: '/signup',
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
@@ -345,7 +331,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const OtpVerificationScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -353,7 +339,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const CreatePinScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -369,7 +355,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const KycFlowScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -377,7 +363,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const KycFlowScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -385,7 +371,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const RecipientSelectScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -401,7 +387,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const SendPaymentScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -409,7 +395,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const SendReviewScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -417,7 +403,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const SendConfirmScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -427,7 +413,7 @@ GoRouter router(RouterRef ref) {
           child: SendProcessingScreen(
             transferId: state.pathParameters['id']!,
           ),
-          transitionType: SendrTransitionType.fadeScale,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -438,7 +424,7 @@ GoRouter router(RouterRef ref) {
             transferId: state.pathParameters['id']!,
             failed: state.uri.queryParameters['failed'] == '1',
           ),
-          transitionType: SendrTransitionType.fadeScale,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -462,7 +448,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const RecurringListScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -470,7 +456,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const FundingScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -494,7 +480,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const TwoFactorAuthScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -502,7 +488,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const NotificationsScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -510,7 +496,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const LimitsScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -518,7 +504,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const BillingScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -526,7 +512,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const AuditLogScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -534,7 +520,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const ReferralScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -542,7 +528,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const CountryScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -550,7 +536,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const OtpVerificationScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -558,7 +544,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const CreatePinScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -574,7 +560,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const PersonalDetailsScreen(step: 1),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -582,7 +568,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const PersonalDetailsScreen(step: 2),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -590,7 +576,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const PersonalDetailsScreen(step: 3),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -598,7 +584,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const DocumentSelectScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -610,7 +596,7 @@ GoRouter router(RouterRef ref) {
           return buildSendrTransitionPage(
             state: state,
             child: CaptureScreen(side: side),
-            transitionType: SendrTransitionType.fadeScale,
+            transitionType: SendrTransitionType.slideUp,
           );
         },
       ),
@@ -619,7 +605,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const SelfieScreen(),
-          transitionType: SendrTransitionType.fadeScale,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -627,7 +613,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const ReviewScreen(),
-          transitionType: SendrTransitionType.slideRight,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -635,7 +621,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const UploadingScreen(),
-          transitionType: SendrTransitionType.fadeScale,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -643,7 +629,7 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const KycPendingScreen(),
-          transitionType: SendrTransitionType.fadeScale,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
       GoRoute(
@@ -651,18 +637,9 @@ GoRouter router(RouterRef ref) {
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const KycResultScreen(),
-          transitionType: SendrTransitionType.fadeScale,
+          transitionType: SendrTransitionType.slideUp,
         ),
       ),
-      if (kDebugMode)
-        GoRoute(
-          path: '/debug/routes',
-          pageBuilder: (context, state) => buildSendrTransitionPage(
-            state: state,
-            child: const _DebugRoutesScreen(),
-            transitionType: SendrTransitionType.slideUp,
-          ),
-        ),
       GoRoute(
         path: '/transfer-detail/:id',
         pageBuilder: (context, state) => buildSendrTransitionPage(
@@ -705,9 +682,6 @@ String? redirectForAuthState(
   if (!authState.isAuthenticated) {
     return isPublicAuthRoute ? null : '/welcome';
   }
-
-  // Debug route list is reachable from any authenticated state.
-  if (path == '/debug/routes') return null;
 
   if (!authState.isOtpVerified) {
     // Country selection happens before OTP in the signup flow.
@@ -820,11 +794,13 @@ void _onItemTapped(int index, BuildContext context) {
   }
 }
 
-class _SendrShellNav extends StatelessWidget {
+/// Floating bottom pill navigation bar styled to match Sendr's warm brown hero palette.
+class SendrShellNav extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
 
-  const _SendrShellNav({
+  const SendrShellNav({
+    super.key,
     required this.selectedIndex,
     required this.onDestinationSelected,
   });
@@ -843,19 +819,32 @@ class _SendrShellNav extends StatelessWidget {
       child: Center(
         heightFactor: 1,
         child: Container(
-          width: 300,
-          height: 66,
+          width: 256,
+          height: 60,
           margin: const EdgeInsets.only(bottom: AppSpace.lg),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.ten),
           decoration: BoxDecoration(
-            color: AppColors.card,
+            color: AppColors.navPillBg,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                AppColors.warmMid,
+                AppColors.warmTransition,
+                AppColors.warmDeep,
+              ],
+              stops: [0.0, 0.55, 1.0],
+            ),
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(
+              color: AppColors.textOnDark.withValues(alpha: 0.32),
+              width: 1.5,
+            ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.10),
-                blurRadius: 28,
-                offset: const Offset(0, 14),
+                color: AppColors.warmDeep.withValues(alpha: 0.34),
+                blurRadius: 24,
+                offset: const Offset(0, 12),
               ),
             ],
           ),
@@ -890,20 +879,20 @@ class _SendrShellNavButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 48,
-      height: 48,
+      width: 44,
+      height: 44,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : AppColors.transparent,
+          color: isSelected ? AppColors.textOnDark : AppColors.transparent,
           shape: BoxShape.circle,
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.30),
+                    color: AppColors.textOnDark.withValues(alpha: 0.28),
                     blurRadius: 12,
-                    offset: const Offset(0, 4),
+                    offset: const Offset(0, 2),
                   ),
                 ]
               : null,
@@ -914,16 +903,18 @@ class _SendrShellNavButton extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             customBorder: const CircleBorder(),
-            splashColor: AppColors.primary.withValues(alpha: 0.20),
-            highlightColor: AppColors.primary.withValues(alpha: 0.10),
+            splashColor: AppColors.textOnDark.withValues(alpha: 0.22),
+            highlightColor: AppColors.textOnDark.withValues(alpha: 0.12),
             child: AnimatedScale(
-              scale: isSelected ? 1.15 : 1.0,
-              duration: const Duration(milliseconds: 300),
+              scale: isSelected ? 1.08 : 1.0,
+              duration: const Duration(milliseconds: 260),
               curve: Curves.easeOutBack,
               child: Icon(
                 icon,
-                color: isSelected ? AppColors.card : AppColors.textSecondary,
-                size: 23,
+                color: isSelected
+                    ? AppColors.warmDeep
+                    : AppColors.textOnDark.withValues(alpha: 0.82),
+                size: 22,
               ),
             ),
           ),
@@ -933,78 +924,27 @@ class _SendrShellNavButton extends StatelessWidget {
   }
 }
 
-/// Debug-only screen listing every route for manual flow testing.
-class _DebugRoutesScreen extends ConsumerWidget {
-  const _DebugRoutesScreen();
+/// Swipe-down-to-dismiss wrapper for slide-up routes.
+/// Allows users to swipe down to dismiss sheets/pages that slide up.
+class _SwipeDownToDismiss extends StatelessWidget {
+  final Widget child;
+  final VoidCallback onDismiss;
 
-  static const _routes = [
-    '/welcome',
-    '/signup',
-    '/login',
-    '/otp',
-    '/onboarding/country',
-    '/onboarding/otp',
-    '/create-pin',
-    '/onboarding/pin',
-    '/onboarding/biometric',
-    '/onboarding/details/identity',
-    '/onboarding/details/address',
-    '/onboarding/details/confirm',
-    '/kyc',
-    '/kyc-status',
-    '/kyc/document',
-    '/kyc/capture/front',
-    '/kyc/capture/back',
-    '/kyc/selfie',
-    '/kyc/review',
-    '/kyc/uploading',
-    '/kyc/pending',
-    '/kyc/result',
-    '/account-created',
-    '/',
-  ];
+  const _SwipeDownToDismiss({
+    required this.child,
+    required this.onDismiss,
+  });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final captureFails = ref.watch(simulateCaptureFailuresProvider);
-    final uploadFails = ref.watch(simulateUploadFailuresProvider);
-    final allCountries = ref.watch(allCountriesSelectableProvider);
-
-    return AppScaffold(
-      title: 'Debug routes',
-      scrollable: true,
-      body: Column(
-        children: [
-          for (final route in _routes)
-            ListTile(
-              title: Text(route),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => context.go(route),
-            ),
-          const Divider(height: AppSpace.xxl),
-          SwitchListTile(
-            title: const Text('Fail capture quality checks'),
-            subtitle: const Text('Random retake prompts (~80%)'),
-            value: captureFails,
-            onChanged: (v) =>
-                ref.read(simulateCaptureFailuresProvider.notifier).state = v,
-          ),
-          SwitchListTile(
-            title: const Text('Fail document uploads'),
-            subtitle: const Text('Random upload errors (~25%)'),
-            value: uploadFails,
-            onChanged: (v) =>
-                ref.read(simulateUploadFailuresProvider.notifier).state = v,
-          ),
-          SwitchListTile(
-            title: const Text('All countries selectable'),
-            subtitle: const Text('Unlock coming-soon corridors'),
-            value: allCountries,
-            onChanged: (v) =>
-                ref.read(allCountriesSelectableProvider.notifier).state = v,
-          ),
-        ],
-      ),
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onVerticalDragEnd: (details) {
+        // Swipe down (positive velocity) dismisses
+        if (details.primaryVelocity != null && details.primaryVelocity! > 300) {
+          onDismiss();
+        }
+      },
+      child: child,
     );
   }
 }

@@ -13,6 +13,7 @@ import '../../shared/widgets/app_widgets.dart';
 import '../../shared/widgets/onboarding_widgets.dart';
 import '../auth/auth_service.dart';
 import '../onboarding/data/onboarding_services.dart';
+import '../wallet/wallet_balance_service.dart';
 import 'data/payment_service.dart';
 import 'data/transfer_models.dart';
 import 'send_flow_controller.dart';
@@ -147,10 +148,16 @@ class _SendConfirmScreenState extends ConsumerState<SendConfirmScreen> {
     }
 
     try {
-      // Charge first — a decline must not create a transfer.
+      // Charge/debit first — a decline or insufficient balance must not create
+      // a transfer. Both are idempotent on `key`.
       final key = ref
           .read(sendFlowControllerProvider.notifier)
           .ensureIdempotencyKey();
+      if (method.kind == PaymentMethodKind.wallet) {
+        ref
+            .read(walletBalanceProvider.notifier)
+            .debit(quote.totalToPay, idempotencyKey: key);
+      }
       await ref.read(paymentServiceProvider).charge(
             quote: quote,
             method: method,
@@ -201,22 +208,35 @@ class _SendConfirmScreenState extends ConsumerState<SendConfirmScreen> {
     return AppScaffold(
       title: AppStrings.sendConfirmTitle,
       scrollable: true,
-      body: Column(
+      heroContent: Column(
         children: [
-          const SizedBox(height: AppSpace.xxl),
-          Text(
-            quote.totalToPay.format(),
-            style: const TextStyle(
-              fontSize: AppFontSize.f32,
-              fontWeight: FontWeight.w900,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              quote.totalToPay.formatSymbol(),
+              style: const TextStyle(
+                color: AppColors.textOnDark,
+                fontSize: AppFontSize.f34,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.8,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
             ),
           ),
-          const SizedBox(height: AppSpace.sm),
+          const SizedBox(height: AppSpace.xs),
           Text(
             'to ${flow!.recipient?.displayName ?? 'recipient'}',
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: const TextStyle(
+              color: AppColors.textOnDarkMuted,
+              fontSize: AppFontSize.f14,
+              fontWeight: FontWeight.w500,
+            ),
           ),
-          const SizedBox(height: AppSpace.xxxl),
+        ],
+      ),
+      body: Column(
+        children: [
+          const SizedBox(height: AppSpace.md),
           if (_failureMessage != null) ...[
             _FailureNote(
               message: _failureMessage!,
@@ -316,7 +336,8 @@ class _FailureNote extends StatelessWidget {
                   onPressed: onRetry,
                 ),
               ),
-              if (kind == TransferErrorKind.cardDeclined) ...[
+              if (kind == TransferErrorKind.cardDeclined ||
+                  kind == TransferErrorKind.insufficientBalance) ...[
                 const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: AppButton(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/tokens.dart';
 import 'package:intl/intl.dart';
+import '../../shared/ui/sendr_ui.dart';
 import '../../shared/widgets/app_widgets.dart';
 
 enum ActivityType {
@@ -102,16 +103,12 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
   Widget build(BuildContext context) {
     return AppScaffold(
       title: 'Activity Log',
-      titleStyle: const TextStyle(
-        color: AppColors.textPrimary,
-        fontSize: AppFontSize.f20,
-        fontWeight: FontWeight.w900,
-      ),
       padding: EdgeInsets.zero,
       actions: [
-        IconButton(
-          icon: const Icon(Icons.filter_list_rounded, color: AppColors.primary),
-          onPressed: () {
+        SendrHeroIconButton(
+          icon: Icons.filter_list_rounded,
+          tooltip: 'Filter',
+          onTap: () {
             _showFilterDialog(context);
           },
         ),
@@ -129,35 +126,31 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
   }
 
   void _showFilterDialog(BuildContext context) {
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
-        title: const Text(
-          'Filter Activity',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Filter Activity'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             _FilterOption(
               label: 'All Activity',
-              onTap: () => Navigator.pop(context),
+              onTap: () => Navigator.pop(dialogContext),
             ),
+            const SizedBox(height: AppSpace.sm),
             _FilterOption(
               label: 'Security Events',
-              onTap: () => Navigator.pop(context),
+              onTap: () => Navigator.pop(dialogContext),
             ),
+            const SizedBox(height: AppSpace.sm),
             _FilterOption(
               label: 'Transfers',
-              onTap: () => Navigator.pop(context),
+              onTap: () => Navigator.pop(dialogContext),
             ),
+            const SizedBox(height: AppSpace.sm),
             _FilterOption(
               label: 'Settings Changes',
-              onTap: () => Navigator.pop(context),
+              onTap: () => Navigator.pop(dialogContext),
             ),
           ],
         ),
@@ -176,9 +169,9 @@ class _ActivityLogTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.warmLineSoft),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,22 +310,32 @@ class _FilterOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.background,
-      borderRadius: BorderRadius.circular(AppRadius.sm),
+      color: AppColors.surfaceSoft,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: Container(
           padding: const EdgeInsets.all(AppSpace.lg),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: AppColors.warmLineSoft),
+          ),
           child: Row(
             children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: AppFontSize.f15,
-                  fontWeight: FontWeight.w600,
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textMutedLight,
               ),
             ],
           ),

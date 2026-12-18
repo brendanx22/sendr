@@ -193,60 +193,30 @@ class WelcomeScreen extends StatelessWidget {
 
   void _showReferralDialog(BuildContext context) {
     final controller = TextEditingController();
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.warmDialog,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          side: BorderSide(color: AppColors.textOnDark.withValues(alpha: 0.15)),
-        ),
-        title: const Text(
-          'Enter Referral Code',
-          style: TextStyle(
-            color: AppColors.textOnDark,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Enter Referral Code'),
         content: TextField(
           controller: controller,
-          style: const TextStyle(color: AppColors.textOnDark),
-          decoration: InputDecoration(
+          decoration: const InputDecoration(
             hintText: 'e.g. SENDR2026',
-            hintStyle: const TextStyle(color: AppColors.textOnDarkFaint),
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(
-                color: AppColors.textOnDark.withValues(alpha: 0.3),
-              ),
-            ),
-            focusedBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: AppColors.surfaceMuted),
-            ),
           ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: AppColors.textOnDarkMuted),
+            onPressed: () => Navigator.pop(dialogContext),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.textSecondary,
             ),
+            child: const Text('Cancel'),
           ),
-          ElevatedButton(
+          FilledButton(
             onPressed: () {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
               context.push('/signup');
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-            ),
-            child: const Text(
-              'Apply & Sign Up',
-              style: TextStyle(color: AppColors.textOnDark),
-            ),
+            child: const Text('Apply & Sign Up'),
           ),
         ],
       ),

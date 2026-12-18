@@ -122,8 +122,8 @@ class _DocTypeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: selected
-          ? AppColors.primary.withValues(alpha: 0.06)
-          : AppColors.card,
+          ? AppColors.warmHighlight.withValues(alpha: 0.08)
+          : AppColors.surfaceSoft,
       borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         onTap: onTap,
@@ -133,7 +133,7 @@ class _DocTypeCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(
-              color: selected ? AppColors.primary : AppColors.border,
+              color: selected ? AppColors.primary : AppColors.warmLineSoft,
               width: selected ? 1.5 : 1,
             ),
           ),

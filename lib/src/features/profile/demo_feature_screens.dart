@@ -145,7 +145,7 @@ class _IntroCarouselScreenState extends State<IntroCarouselScreen> {
                 decoration: BoxDecoration(
                   color: index == _page
                       ? AppColors.primary
-                      : AppColors.border,
+                      : AppColors.warmLine,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
               ),
@@ -523,7 +523,7 @@ class NotificationPreferencesScreen extends ConsumerWidget {
           const SizedBox(height: AppSpace.md),
           for (final entry in preferences.entries)
             Card(
-              color: AppColors.card,
+              color: AppColors.surfaceSoft,
               child: SwitchListTile(
                 title: Text(
                   entry.key,
@@ -632,7 +632,7 @@ class _FaqTile extends StatelessWidget {
   const _FaqTile({required this.question, required this.answer});
   @override
   Widget build(BuildContext context) => Card(
-    color: AppColors.card,
+    color: AppColors.surfaceSoft,
     child: ExpansionTile(
       title: Text(
         question,
@@ -692,44 +692,4 @@ class PolicyScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-class OfflineScreen extends StatelessWidget {
-  const OfflineScreen({super.key});
-  @override
-  Widget build(BuildContext context) => AppScaffold(
-    showAppBar: false,
-    padding: EdgeInsets.zero,
-    body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpace.twentyeight),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.wifi_off_rounded,
-                size: 72,
-                color: AppColors.textSecondary,
-              ),
-              const SizedBox(height: AppSpace.xl),
-              const Text(
-                'You’re offline',
-                style: TextStyle(fontSize: AppFontSize.f25, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: AppSpace.sm),
-              const Text(
-                'Check your internet connection, then try again.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: AppSpace.xxl),
-              FilledButton(
-                onPressed: () => context.go('/'),
-                child: const Text('Try again'),
-              ),
-            ],
-          ),
-        ),
-      ),
-  );
 }

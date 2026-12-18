@@ -64,18 +64,13 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
     final pinConfigured = ref.watch(authServiceProvider).pinConfigured;
     return AppScaffold(
       title: 'Two-Factor Authentication',
-      titleStyle: const TextStyle(
-        color: AppColors.textPrimary,
-        fontSize: AppFontSize.f20,
-        fontWeight: FontWeight.w900,
-      ),
       scrollable: true,
       padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxxl),
       body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Card(
-                color: AppColors.card,
+                color: AppColors.surfaceSoft,
                 child: Column(
                   children: [
                     ListTile(
@@ -123,16 +118,9 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
               Container(
                 padding: const EdgeInsets.all(AppSpace.xxl),
                 decoration: BoxDecoration(
-                  color: AppColors.card,
+                  color: AppColors.surfaceSoft,
                   borderRadius: BorderRadius.circular(AppRadius.card),
-                  border: Border.all(color: AppColors.border),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.04),
-                      blurRadius: 16,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+                  border: Border.all(color: AppColors.warmLineSoft),
                 ),
                 child: Row(
                   children: [
@@ -249,17 +237,10 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
   }
 
   void _showMethodSelectionDialog() {
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
-        title: const Text(
-          'Choose Authentication Method',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Choose Authentication Method'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -270,7 +251,7 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
                 setState(() {
                   _selectedMethod = TwoFactorMethod.sms;
                 });
-                Navigator.pop(context);
+                Navigator.pop(dialogContext);
               },
             ),
             const SizedBox(height: AppSpace.md),
@@ -281,7 +262,7 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
                 setState(() {
                   _selectedMethod = TwoFactorMethod.authenticator;
                 });
-                Navigator.pop(context);
+                Navigator.pop(dialogContext);
               },
             ),
           ],
@@ -361,7 +342,7 @@ class _MethodTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isSelected = selectedMethod == method;
     return Material(
-      color: AppColors.card,
+      color: AppColors.surfaceSoft,
       borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         onTap: onTap,
@@ -371,7 +352,7 @@ class _MethodTile extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(
-              color: isSelected ? AppColors.primary : AppColors.card,
+              color: isSelected ? AppColors.primary : AppColors.warmLineSoft,
               width: isSelected ? 2 : 1,
             ),
           ),
@@ -447,24 +428,34 @@ class _DialogMethodTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.background,
+      color: AppColors.surfaceSoft,
       borderRadius: BorderRadius.circular(AppRadius.lg),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         child: Container(
           padding: const EdgeInsets.all(AppSpace.lg),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: AppColors.warmLineSoft),
+          ),
           child: Row(
             children: [
-              Icon(icon, color: AppColors.primary, size: 24),
-              const SizedBox(width: AppSpace.lg),
-              Text(
-                title,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: AppFontSize.f16,
-                  fontWeight: FontWeight.w700,
+              Icon(icon, color: AppColors.primary, size: 22),
+              const SizedBox(width: AppSpace.md),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textMutedLight,
               ),
             ],
           ),

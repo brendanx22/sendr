@@ -55,6 +55,15 @@ class MockPaymentService implements PaymentService {
       );
     }
 
+    if (method.kind == PaymentMethodKind.wallet) {
+      final result = PaymentResult(
+        paymentRef: 'wal_${_uuid.v4().substring(0, 8)}',
+        chargedAt: DateTime.now(),
+      );
+      _chargedKeys[idempotencyKey] = result;
+      return result;
+    }
+
     final minor = quote.totalToPay.minorUnits.abs();
     if (minor % 100 == 13) {
       throw const TransferException(

@@ -113,6 +113,12 @@ class _RecipientSelectScreenState
     return AppScaffold(
       title: AppStrings.sendRecipientTitle,
       scrollable: true,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.xl,
+        AppSpace.xl,
+        AppSpace.xl,
+        AppSpace.bottomNavClearance,
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -234,7 +240,7 @@ class _RecipientTile extends StatelessWidget {
         ),
         onDismissed: (_) => onDelete(),
         child: Material(
-          color: AppColors.card,
+          color: AppColors.surfaceSoft,
           borderRadius: BorderRadius.circular(AppRadius.xl),
           child: InkWell(
             onTap: onTap,
@@ -244,7 +250,7 @@ class _RecipientTile extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(
-                  color: selected ? AppColors.primary : AppColors.border,
+                  color: selected ? AppColors.primary : AppColors.warmLineSoft,
                   width: selected ? 2 : 1,
                 ),
               ),

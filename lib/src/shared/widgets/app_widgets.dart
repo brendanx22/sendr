@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/theme/tokens.dart';
+import '../ui/sendr_ui.dart';
 
-/// Canonical button. Variants: [AppButtonVariant.primary] (dark brand fill)
-/// and [AppButtonVariant.secondary] (warm accent fill). Supports a loading
-/// state that swaps the label for a spinner and blocks taps.
+/// Canonical button. Variants: [AppButtonVariant.primary] (dark brand fill),
+/// [AppButtonVariant.secondary] (warm accent fill), and
+/// [AppButtonVariant.outline] (soft light surface with warm outline).
 class AppButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -38,19 +40,21 @@ class AppButton extends StatelessWidget {
           null,
         ),
       AppButtonVariant.outline => (
-          AppColors.warmBase.withValues(alpha: 0.3),
-          AppColors.textOnDark,
-          BorderSide(color: AppColors.textOnDark.withValues(alpha: 0.2)),
+          AppColors.surfaceSoft,
+          AppColors.textPrimary,
+          const BorderSide(color: AppColors.warmLine),
         ),
     };
     final disabledBackground = switch (variant) {
-      AppButtonVariant.primary => AppColors.primary.withValues(alpha: 0.6),
-      AppButtonVariant.secondary => AppColors.secondary.withValues(alpha: 0.6),
-      AppButtonVariant.outline => AppColors.card.withValues(alpha: 0.6),
+      AppButtonVariant.primary => AppColors.surfaceSoft,
+      AppButtonVariant.secondary => AppColors.secondary.withValues(alpha: 0.45),
+      AppButtonVariant.outline => AppColors.surfaceSoft,
     };
-    final disabledForeground = variant == AppButtonVariant.outline
-        ? AppColors.textOnDarkMuted
-        : foreground;
+    final disabledForeground = switch (variant) {
+      AppButtonVariant.primary => AppColors.textMutedLight,
+      AppButtonVariant.secondary => AppColors.textOnDark.withValues(alpha: 0.7),
+      AppButtonVariant.outline => AppColors.textMutedLight,
+    };
 
     return SizedBox(
       height: height,
@@ -64,7 +68,7 @@ class AppButton extends StatelessWidget {
           elevation: 0,
           shadowColor: AppColors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
             side: side ?? BorderSide.none,
           ),
           textStyle: AppText.button.copyWith(fontSize: AppFontSize.f16),
@@ -162,7 +166,7 @@ class AppTextField extends StatelessWidget {
         hintText: hintText,
         labelText: labelText,
         prefixIcon: prefixIcon != null
-            ? Icon(prefixIcon, color: AppColors.textHint)
+            ? Icon(prefixIcon, color: AppColors.textMutedLight)
             : null,
         suffixIcon: suffix,
         counterText: counterText,
@@ -172,7 +176,7 @@ class AppTextField extends StatelessWidget {
   }
 }
 
-/// Standard card surface: white fill, warm border, soft shadow, 20px radius.
+/// Standard card surface: soft neutral fill, subtle warm line, 20px radius.
 /// Pass [onTap] to make it tappable.
 class AppCard extends StatelessWidget {
   final Widget child;
@@ -189,17 +193,16 @@ class AppCard extends StatelessWidget {
     this.color,
     this.borderRadius = AppRadius.xl,
     this.onTap,
-    this.bordered = true,
+    this.bordered = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final card = Container(
       decoration: BoxDecoration(
-        color: color ?? AppColors.card,
+        color: color ?? AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: bordered ? Border.all(color: AppColors.border) : null,
-        boxShadow: AppShadows.tile,
+        border: bordered ? Border.all(color: AppColors.warmLineSoft) : null,
       ),
       child: Padding(padding: padding, child: child),
     );
@@ -218,8 +221,8 @@ class AppCard extends StatelessWidget {
   }
 }
 
-/// Standard page scaffold: themed background, consistent app bar and body
-/// padding. Screens should use this instead of raw Scaffold + AppBar.
+/// Standard page scaffold using SendR's curved warm-brown hero header over a
+/// crisp white lower body. Screens should use this instead of raw Scaffold.
 class AppScaffold extends StatelessWidget {
   final Widget body;
   final List<Widget>? actions;
@@ -234,6 +237,7 @@ class AppScaffold extends StatelessWidget {
   final Color? backgroundColor;
   final TextStyle? titleStyle;
   final bool centerTitle;
+  final Widget? heroContent;
 
   const AppScaffold({
     super.key,
@@ -250,44 +254,149 @@ class AppScaffold extends StatelessWidget {
     this.backgroundColor,
     this.titleStyle,
     this.centerTitle = true,
+    this.heroContent,
   });
 
   @override
   Widget build(BuildContext context) {
-    // Force full width: Scaffold gives the body loose constraints, and a
-    // Column of only shrink-wrapped children would otherwise collapse to
-    // its widest child and sit off-center.
-    final fullWidthBody = SizedBox(width: double.infinity, child: body);
-    final content = scrollable
-        ? SafeArea(
-            child: SingleChildScrollView(
-              padding: padding ?? AppSpace.pagePadding,
-              child: fullWidthBody,
-            ),
+    final canPop = Navigator.of(context).canPop();
+    final effectivePadding = padding ??
+        const EdgeInsets.fromLTRB(
+          AppSpace.xl,
+          AppSpace.xl,
+          AppSpace.xl,
+          AppSpace.xxxl,
+        );
+
+    final constrainedBody = Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: SizedBox(width: double.infinity, child: body),
+      ),
+    );
+
+    final bodyArea = scrollable
+        ? SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: effectivePadding,
+            child: constrainedBody,
           )
         : SafeArea(
+            top: !showAppBar,
+            bottom: bottomNavigationBar == null,
             child: Padding(
-              padding: padding ?? AppSpace.pagePadding,
-              child: fullWidthBody,
+              padding: effectivePadding,
+              child: constrainedBody,
             ),
           );
 
-    return Scaffold(
-      backgroundColor: backgroundColor ?? AppColors.background,
-      appBar: showAppBar
-          ? AppBar(
-              backgroundColor: backgroundColor ?? AppColors.background,
-              elevation: 0,
-              automaticallyImplyLeading: showBackButton,
-              leading: leading,
-              title: Text(title ?? '', style: titleStyle),
-              centerTitle: centerTitle,
-              actions: actions,
-            )
-          : null,
-      bottomNavigationBar: bottomNavigationBar,
-      floatingActionButton: floatingActionButton,
-      body: content,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: showAppBar ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: backgroundColor ?? AppColors.background,
+        bottomNavigationBar: bottomNavigationBar,
+        floatingActionButton: floatingActionButton,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (showAppBar)
+              SendrWarmHeroContainer(
+                bottomRadius: AppRadius.xxxl,
+                child: SafeArea(
+                  bottom: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 460),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpace.xl,
+                          AppSpace.md,
+                          AppSpace.xl,
+                          AppSpace.xl,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                if (leading != null)
+                                  IconTheme(
+                                    data: const IconThemeData(
+                                      color: AppColors.textOnDark,
+                                    ),
+                                    child: leading!,
+                                  )
+                                else if (showBackButton && canPop)
+                                  SendrHeroIconButton(
+                                    onTap: () => Navigator.of(context).maybePop(),
+                                  )
+                                else
+                                  const SizedBox(width: 44),
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpace.sm,
+                                    ),
+                                    child: Text(
+                                      title ?? '',
+                                      textAlign: centerTitle
+                                          ? TextAlign.center
+                                          : TextAlign.start,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: (titleStyle ??
+                                              const TextStyle(
+                                                fontSize: AppFontSize.f18,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: -0.2,
+                                              ))
+                                          .copyWith(color: AppColors.textOnDark),
+                                    ),
+                                  ),
+                                ),
+                                if (actions != null && actions!.isNotEmpty)
+                                  IconTheme(
+                                    data: const IconThemeData(
+                                      color: AppColors.textOnDark,
+                                    ),
+                                    child: TextButtonTheme(
+                                      data: TextButtonThemeData(
+                                        style: TextButton.styleFrom(
+                                          foregroundColor:
+                                              AppColors.authHeroLine,
+                                          textStyle: const TextStyle(
+                                            fontSize: AppFontSize.f13,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: actions!,
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  const SizedBox(width: 44),
+                              ],
+                            ),
+                            if (heroContent != null) ...[
+                              const SizedBox(height: AppSpace.lg),
+                              heroContent!,
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            Expanded(child: bodyArea),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -336,7 +445,7 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (tone) {
-      StatusTone.success => (AppColors.success.withValues(alpha: 0.12), AppColors.success),
+      StatusTone.success => (AppColors.successSoft, AppColors.success),
       StatusTone.warning => (AppColors.warning.withValues(alpha: 0.14), AppColors.warning),
       StatusTone.error => (AppColors.error.withValues(alpha: 0.12), AppColors.error),
       StatusTone.info => (AppColors.primary.withValues(alpha: 0.1), AppColors.primary),
@@ -359,12 +468,16 @@ class StatusChip extends StatelessWidget {
             Icon(icon, size: 14, color: fg),
             const SizedBox(width: AppSpace.xs + AppSpace.xs),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              color: fg,
-              fontSize: AppFontSize.f12,
-              fontWeight: FontWeight.w800,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: fg,
+                fontSize: AppFontSize.f12,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -396,30 +509,21 @@ class RecipientTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
+      color: AppColors.surfaceSoft,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: Container(
-          padding: const EdgeInsets.all(AppSpace.xl),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.xl),
-            border: Border.all(color: AppColors.border),
-            boxShadow: AppShadows.tile,
-          ),
+          padding: const EdgeInsets.all(AppSpace.lg),
           child: Row(
             children: [
               leading ??
                   Container(
-                    width: 52,
-                    height: 52,
+                    width: 44,
+                    height: 44,
                     decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [AppColors.primary, AppColors.primaryDark],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                      color: AppColors.warmMid,
                       shape: BoxShape.circle,
                     ),
                     child: Center(
@@ -427,13 +531,13 @@ class RecipientTile extends StatelessWidget {
                         name.isNotEmpty ? name[0].toUpperCase() : '?',
                         style: const TextStyle(
                           color: AppColors.textOnDark,
-                          fontSize: AppFontSize.f22,
+                          fontSize: AppFontSize.f18,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
                   ),
-              const SizedBox(width: AppSpace.lg),
+              const SizedBox(width: AppSpace.fourteen),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -444,12 +548,12 @@ class RecipientTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppColors.textPrimary,
-                        fontSize: AppFontSize.f16,
+                        fontSize: AppFontSize.f15,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     if (subtitle != null) ...[
-                      const SizedBox(height: AppSpace.xs + AppSpace.xs / 2),
+                      const SizedBox(height: AppSpace.xs),
                       Row(
                         children: [
                           if (flag != null) ...[
@@ -462,8 +566,8 @@ class RecipientTile extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: AppFontSize.f13,
+                                color: AppColors.textMutedLight,
+                                fontSize: AppFontSize.f12,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),

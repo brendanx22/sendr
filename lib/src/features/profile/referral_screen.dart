@@ -187,18 +187,15 @@ class _ReferralHeroCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpace.xxl),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
+          colors: [
+            AppColors.warmMid,
+            AppColors.warmTransition,
+            AppColors.warmDeep,
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(AppRadius.card),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.15),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,16 +257,9 @@ class _StatCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        border: Border.all(color: AppColors.warmLineSoft),
       ),
       child: Column(
         children: [
@@ -311,9 +301,9 @@ class _ReferralCodeCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.warmLineSoft),
       ),
       child: Row(
         children: [
@@ -345,10 +335,10 @@ class _ReferralCodeCard extends StatelessWidget {
           const SizedBox(width: AppSpace.lg),
           Material(
             color: AppColors.primary,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
             child: InkWell(
               onTap: onCopy,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpace.lg,
@@ -393,7 +383,7 @@ class _ShareOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.card,
+      color: AppColors.surfaceSoft,
       borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         onTap: onTap,
@@ -402,7 +392,7 @@ class _ShareOption extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpace.xl),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.xl),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: AppColors.warmLineSoft),
           ),
           child: Row(
             children: [

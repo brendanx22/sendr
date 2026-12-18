@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../core/theme/tokens.dart';
 
@@ -317,4 +319,351 @@ class _SendrLogoPainter extends CustomPainter {
   bool shouldRepaint(covariant _SendrLogoPainter oldDelegate) {
     return oldDelegate.strokeColor != strokeColor;
   }
+}
+
+/// Curved warm-brown hero surface shared across dashboard and transfer entry.
+class SendrWarmHeroContainer extends StatelessWidget {
+  final Widget child;
+  final double bottomRadius;
+
+  const SendrWarmHeroContainer({
+    super.key,
+    required this.child,
+    this.bottomRadius = AppRadius.heroSheet,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final borderRadius = BorderRadius.vertical(
+      bottom: Radius.circular(bottomRadius),
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AppColors.warmMid,
+            AppColors.warmTransition,
+            AppColors.warmDeep,
+          ],
+          stops: [0.0, 0.52, 1.0],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.warmBase.withValues(alpha: 0.24),
+            blurRadius: 28,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: SendrHeroContoursPainter(),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0.0, -0.08),
+                      radius: 0.90,
+                      colors: [
+                        AppColors.warmHighlight.withValues(alpha: 0.30),
+                        AppColors.warmGlow.withValues(alpha: 0.14),
+                        AppColors.transparent,
+                      ],
+                      stops: const [0.0, 0.55, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Delicate topographic contours echoing Sendr's signature corridor motif.
+class SendrHeroContoursPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final contourPaint = Paint()
+      ..color = AppColors.authHeroLine.withValues(alpha: 0.08)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    final centers = [
+      Offset(size.width * 0.06, size.height * 0.24),
+      Offset(size.width * 0.94, size.height * 0.72),
+    ];
+
+    for (var group = 0; group < centers.length; group++) {
+      for (var ring = 1; ring <= 5; ring++) {
+        final path = Path();
+        for (var step = 0; step <= 72; step++) {
+          final angle = step / 72 * math.pi * 2;
+          final wobble =
+              math.sin(angle * 3 + ring * 1.1) * 3.0 +
+              math.cos(angle * 5 - ring) * 1.6;
+          final radius = ring * 22.0 + wobble;
+          final xScale = group == 1 ? 1.15 : 1.0;
+          final point = Offset(
+            centers[group].dx + math.cos(angle) * radius * xScale,
+            centers[group].dy + math.sin(angle) * radius * 0.78,
+          );
+          if (step == 0) {
+            path.moveTo(point.dx, point.dy);
+          } else {
+            path.lineTo(point.dx, point.dy);
+          }
+        }
+        path.close();
+        canvas.drawPath(path, contourPaint);
+      }
+    }
+
+    final arc = Path()
+      ..moveTo(-size.width * 0.05, size.height * 0.82)
+      ..cubicTo(
+        size.width * 0.28,
+        size.height * 0.64,
+        size.width * 0.64,
+        size.height * 0.94,
+        size.width * 1.05,
+        size.height * 0.70,
+      );
+    canvas.drawPath(
+      arc,
+      Paint()
+        ..color = AppColors.authHeroRoute.withValues(alpha: 0.10)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Circular translucent back/close button styled for dark warm-brown hero bars.
+class SendrHeroIconButton extends StatelessWidget {
+  final VoidCallback onTap;
+  final IconData icon;
+  final String? tooltip;
+
+  const SendrHeroIconButton({
+    super.key,
+    required this.onTap,
+    this.icon = Icons.chevron_left_rounded,
+    this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final button = Material(
+      color: AppColors.textOnDark.withValues(alpha: 0.08),
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.authHeroLine.withValues(alpha: 0.22),
+            ),
+          ),
+          child: Icon(
+            icon,
+            color: AppColors.textOnDark,
+            size: icon == Icons.chevron_left_rounded ? 26 : 21,
+          ),
+        ),
+      ),
+    );
+    if (tooltip == null) return button;
+    return Tooltip(message: tooltip!, child: button);
+  }
+}
+
+/// Editorial cubist geometric avatar badge shared across Home and Profile.
+class SendrGeometricAvatar extends StatelessWidget {
+  final double size;
+  final VoidCallback? onTap;
+
+  const SendrGeometricAvatar({
+    super.key,
+    this.size = 48,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final avatar = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: AppColors.authHeroLine.withValues(alpha: 0.35),
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.warmBase.withValues(alpha: 0.35),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipOval(
+        child: CustomPaint(
+          painter: _SendrGeometricAvatarPainter(),
+        ),
+      ),
+    );
+    if (onTap == null) return avatar;
+    return GestureDetector(onTap: onTap, child: avatar);
+  }
+}
+
+class _SendrGeometricAvatarPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, h),
+      Paint()..color = const Color(0xFFF6EFE7),
+    );
+    canvas.drawCircle(
+      Offset(w * 0.22, h * 0.56),
+      w * 0.42,
+      Paint()..color = const Color(0xFF77B6BA),
+    );
+    canvas.drawCircle(
+      Offset(w * 0.78, h * 0.26),
+      w * 0.36,
+      Paint()..color = const Color(0xFFE58268),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(w * 0.48, h * 0.58, w * 0.52, h * 0.42),
+      Paint()..color = const Color(0xFFE7B872),
+    );
+
+    final stroke = Paint()
+      ..color = AppColors.warmBase
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+
+    final facePath = Path()
+      ..moveTo(w * 0.52, h * 0.24)
+      ..quadraticBezierTo(w * 0.46, h * 0.50, w * 0.54, h * 0.56)
+      ..lineTo(w * 0.48, h * 0.66);
+    canvas.drawPath(facePath, stroke);
+
+    canvas.drawCircle(
+      Offset(w * 0.38, h * 0.44),
+      1.6,
+      Paint()..color = AppColors.warmBase,
+    );
+    canvas.drawArc(
+      Rect.fromCenter(center: Offset(w * 0.63, h * 0.44), width: 7, height: 5),
+      0,
+      math.pi,
+      false,
+      stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Drag handle pill displayed at the top of Sendr modal bottom sheets.
+class SendrSheetHandle extends StatelessWidget {
+  final Color color;
+
+  const SendrSheetHandle({super.key, this.color = AppColors.warmLine});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 40,
+        height: 4,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens a Sendr-styled bottom sheet with a crisp white surface, `AppRadius.hero`
+/// top curve, warm barrier scrim, and keyboard-safe scrolling.
+Future<T?> showSendrBottomSheet<T>({
+  required BuildContext context,
+  required Widget Function(BuildContext sheetContext) builder,
+  bool isDismissible = true,
+  bool enableDrag = true,
+  bool showHandle = true,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    isDismissible: isDismissible,
+    enableDrag: enableDrag,
+    backgroundColor: AppColors.background,
+    barrierColor: AppColors.warmDeep.withValues(alpha: 0.55),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
+    ),
+    builder: (sheetContext) {
+      return SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.xxl,
+              AppSpace.md,
+              AppSpace.xxl,
+              AppSpace.xxl,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showHandle) ...[
+                  const SendrSheetHandle(),
+                  const SizedBox(height: AppSpace.xl),
+                ],
+                builder(sheetContext),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }

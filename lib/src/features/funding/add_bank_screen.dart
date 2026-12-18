@@ -77,11 +77,9 @@ class _AddBankScreenState extends ConsumerState<AddBankScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(AppSpace.xl),
                   decoration: BoxDecoration(
-                    color: AppColors.secondary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                    border: Border.all(
-                      color: AppColors.secondary.withValues(alpha: 0.25),
-                    ),
+                    color: AppColors.surfaceSoft,
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    border: Border.all(color: AppColors.warmLineSoft),
                   ),
                   child: Column(
                     children: [
@@ -206,14 +204,16 @@ class _AddBankScreenState extends ConsumerState<AddBankScreen> {
   }
 
   void _showPlaidMockDialog() {
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Plaid Integration'),
-        content: const Text('In production, this would open the Plaid Link modal to securely connect your bank account. For this demo, please enter your bank details manually.'),
+        content: const Text(
+          'In production, this would open the Plaid Link modal to securely connect your bank account. For this demo, please enter your bank details manually.',
+        ),
         actions: [
-          TextButton(
-            onPressed: () => context.pop(),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('OK'),
           ),
         ],

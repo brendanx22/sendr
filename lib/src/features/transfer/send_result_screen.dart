@@ -78,7 +78,8 @@ class _SendResultScreenState extends ConsumerState<SendResultScreen> {
 
     if (!_loaded) {
       return const AppScaffold(
-        showAppBar: false,
+        title: 'Transfer',
+        showBackButton: false,
         body: Center(child: CircularProgressIndicator()),
       );
     }
@@ -126,11 +127,11 @@ class _SuccessView extends StatelessWidget {
   Widget build(BuildContext context) {
     final delivered = transfer.status == TransferStatus.paidOut;
     return AppScaffold(
-      showAppBar: false,
+      title: AppStrings.sendResultSuccessTitle,
+      showBackButton: false,
       scrollable: true,
-      body: Column(
+      heroContent: Column(
         children: [
-          const SizedBox(height: AppSpace.huge),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
             duration: const Duration(milliseconds: 450),
@@ -142,24 +143,38 @@ class _SuccessView extends StatelessWidget {
                 child: child,
               ),
             ),
-            child: const Icon(
-              Icons.check_circle_rounded,
-              size: 88,
-              color: AppColors.success,
+            child: Container(
+              width: 68,
+              height: 68,
+              decoration: BoxDecoration(
+                color: AppColors.statusLive.withValues(alpha: 0.16),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.statusLive.withValues(alpha: 0.4),
+                ),
+              ),
+              child: const Icon(
+                Icons.check_rounded,
+                size: 38,
+                color: AppColors.statusLive,
+              ),
             ),
           ),
-          const SizedBox(height: AppSpace.xl),
-          const Text(
-            AppStrings.sendResultSuccessTitle,
-            style: TextStyle(fontSize: AppFontSize.f24, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: AppSpace.sm),
+          const SizedBox(height: AppSpace.lg),
           Text(
-            '${transfer.sendAmount.format()} sent • '
-            '${transfer.receiveAmount.format()} received',
-            style: const TextStyle(color: AppColors.textSecondary),
+            '${transfer.sendAmount.formatSymbol()} sent • '
+            '${transfer.receiveAmount.formatSymbol()} received',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppColors.textOnDarkBright,
+              fontSize: AppFontSize.f14,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          const SizedBox(height: AppSpace.xxl),
+        ],
+      ),
+      body: Column(
+        children: [
           AppCard(
             child: Column(
               children: [
@@ -225,36 +240,54 @@ class _FailureView extends StatelessWidget {
     final c = _copy();
     final refunded = transfer.refundStatus == 'completed';
     return AppScaffold(
-      showAppBar: false,
+      title: c.title,
+      showBackButton: false,
       scrollable: true,
-      body: Column(
+      heroContent: Column(
         children: [
-          const SizedBox(height: AppSpace.huge),
-          const Icon(
-            Icons.error_outline_rounded,
-            size: 88,
-            color: AppColors.error,
+          Container(
+            width: 68,
+            height: 68,
+            decoration: BoxDecoration(
+              color: AppColors.badgeCoral.withValues(alpha: 0.16),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.badgeCoral.withValues(alpha: 0.4),
+              ),
+            ),
+            child: const Icon(
+              Icons.error_outline_rounded,
+              size: 38,
+              color: AppColors.badgeCoral,
+            ),
           ),
-          const SizedBox(height: AppSpace.xl),
-          Text(
-            c.title,
-            style: const TextStyle(fontSize: AppFontSize.f24, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: AppSpace.sm),
+          const SizedBox(height: AppSpace.lg),
           Text(
             c.body,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary, height: 1.5),
-          ),
-          if (refunded) ...[
-            const SizedBox(height: AppSpace.md),
-            const Text(
-              'Your payment is being refunded. This usually takes a few days.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textHint, fontSize: AppFontSize.f13),
+            style: const TextStyle(
+              color: AppColors.textOnDarkBright,
+              fontSize: AppFontSize.f14,
+              height: 1.45,
             ),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (refunded) ...[
+            const AppCard(
+              child: Text(
+                'Your payment is being refunded. This usually takes a few days.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.textMutedLight,
+                  fontSize: AppFontSize.f13,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpace.xxl),
           ],
-          const SizedBox(height: AppSpace.xxl),
           AppButton(label: c.action, onPressed: onRetry),
           const SizedBox(height: AppSpace.md),
           AppButton(

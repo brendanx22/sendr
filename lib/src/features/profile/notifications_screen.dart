@@ -80,11 +80,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     return AppScaffold(
       title: 'Notifications',
-      titleStyle: const TextStyle(
-        color: AppColors.textPrimary,
-        fontSize: AppFontSize.f20,
-        fontWeight: FontWeight.w900,
-      ),
       padding: EdgeInsets.zero,
       actions: [
         TextButton(
@@ -92,8 +87,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           child: const Text(
             'Mark all read',
             style: TextStyle(
-              color: AppColors.primary,
-              fontSize: AppFontSize.f14,
+              color: AppColors.authHeroLine,
+              fontSize: AppFontSize.f13,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -147,7 +142,9 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: notification.isRead ? Colors.white : AppColors.primary.withValues(alpha: 0.03),
+      color: notification.isRead
+          ? AppColors.surfaceSoft
+          : AppColors.warmHighlight.withValues(alpha: 0.08),
       borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         onTap: onTap,
@@ -157,7 +154,9 @@ class _NotificationTile extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(
-              color: notification.isRead ? Colors.white : AppColors.primary.withValues(alpha: 0.2),
+              color: notification.isRead
+                  ? AppColors.warmLineSoft
+                  : AppColors.warmLine,
             ),
           ),
           child: Row(

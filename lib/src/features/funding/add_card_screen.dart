@@ -77,15 +77,16 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                   width: double.infinity,
                   height: 180,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
+                    gradient: const LinearGradient(
                       colors: [
-                        AppColors.primary,
-                        AppColors.primaryDark.withValues(alpha: 0.7),
+                        AppColors.warmMid,
+                        AppColors.warmTransition,
+                        AppColors.warmDeep,
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    borderRadius: BorderRadius.circular(AppRadius.card),
                   ),
                   padding: const EdgeInsets.all(AppSpace.xl),
                   child: Column(

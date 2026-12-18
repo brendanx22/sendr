@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../core/config/country_config.dart';
 import '../../core/theme/tokens.dart';
+import '../../shared/ui/sendr_ui.dart';
 import '../../shared/widgets/app_widgets.dart';
 import '../auth/auth_service.dart';
 import 'demo_feature_screens.dart';
@@ -11,128 +14,174 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Column(
+    final profile = ref.watch(demoProfileProvider);
+    final auth = ref.watch(authServiceProvider);
+    final country = ref.watch(countryConfigProvider);
+
+    final displayName = auth.fullName?.trim().isNotEmpty == true
+        ? auth.fullName!.trim()
+        : profile.name;
+    final displayEmail = auth.email?.trim().isNotEmpty == true
+        ? auth.email!.trim()
+        : profile.email;
+    final displayPhone = auth.phone?.trim().isNotEmpty == true
+        ? auth.phone!.trim()
+        : profile.phone;
+    final corridorLabel = country.currencyCode == 'NGN'
+        ? '🇳🇬 Nigeria • NGN'
+        : '${country.flagEmoji} ${country.name} → 🇳🇬 Nigeria';
+
+    return AppScaffold(
+      title: 'Profile',
+      showBackButton: false,
+      scrollable: true,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.xl,
+        AppSpace.xl,
+        AppSpace.xl,
+        AppSpace.bottomNavClearance,
+      ),
+      actions: [
+        SendrHeroIconButton(
+          icon: Icons.edit_outlined,
+          tooltip: 'Edit profile',
+          onTap: () => context.push('/edit-profile'),
+        ),
+      ],
+      heroContent: Column(
+        children: [
+          Row(
+            children: [
+              const SendrGeometricAvatar(size: 56),
+              const SizedBox(width: AppSpace.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textOnDark,
+                        fontSize: AppFontSize.f18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.xxs),
+                    Text(
+                      displayEmail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textOnDarkMuted,
+                        fontSize: AppFontSize.f13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpace.md,
+                  vertical: AppSpace.six,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.textOnDark.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  border: Border.all(
+                    color: AppColors.authHeroLine.withValues(alpha: 0.18),
+                  ),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.verified_rounded,
+                      color: AppColors.statusLive,
+                      size: 14,
+                    ),
+                    SizedBox(width: AppSpace.xs),
+                    Text(
+                      'Verified',
+                      style: TextStyle(
+                        color: AppColors.textOnDark,
+                        fontSize: AppFontSize.f12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.lg),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.md,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.textOnDark.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(
+                color: AppColors.authHeroLine.withValues(alpha: 0.14),
+              ),
+            ),
+            child: Row(
               children: [
-                const SizedBox(height: AppSpace.lg),
-                const _ProfileHeader(),
-                const SizedBox(height: AppSpace.twentysix),
                 Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(AppSpace.xxl, 0, AppSpace.xxl, AppSpace.bottomNavClearance),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const _ProfileCard(),
-                      const SizedBox(height: AppSpace.xxl),
                       const Text(
-                        'Tools',
+                        'Phone',
                         style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: AppFontSize.f18,
-                          fontWeight: FontWeight.w800,
+                          color: AppColors.textOnDarkMuted,
+                          fontSize: AppFontSize.f11,
                         ),
                       ),
-                      const SizedBox(height: AppSpace.fourteen),
-                      _ProfileActionTile(
-                        icon: Icons.account_balance_wallet_outlined,
-                        title: 'Funding sources',
-                        subtitle: 'Manage bank accounts and cards',
-                        onTap: () => context.push('/funding'),
+                      const SizedBox(height: AppSpace.xxs),
+                      Text(
+                        displayPhone,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textOnDark,
+                          fontSize: AppFontSize.f13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      const SizedBox(height: AppSpace.fourteen),
-                      _ProfileActionTile(
-                        icon: Icons.autorenew_rounded,
-                        title: 'Recurring transfers',
-                        subtitle: 'Schedule repeat payments home',
-                        onTap: () => context.push('/recurring'),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 28,
+                  color: AppColors.authHeroLine.withValues(alpha: 0.18),
+                ),
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Location & Corridor',
+                        style: TextStyle(
+                          color: AppColors.textOnDarkMuted,
+                          fontSize: AppFontSize.f11,
+                        ),
                       ),
-                      const SizedBox(height: AppSpace.fourteen),
-                      _ProfileActionTile(
-                        icon: Icons.shield_outlined,
-                        title: 'Security',
-                        subtitle: 'Biometrics, OTP, and device approvals',
-                        onTap: () => context.push('/two-factor'),
-                      ),
-                      const SizedBox(height: AppSpace.fourteen),
-                      _ProfileActionTile(
-                        icon: Icons.notifications_outlined,
-                        title: 'Notification preferences',
-                        subtitle: 'Choose which updates you receive',
-                        onTap: () => context.push('/notification-preferences'),
-                      ),
-                      const SizedBox(height: AppSpace.fourteen),
-                      _ProfileActionTile(
-                        icon: Icons.language_rounded,
-                        title: 'Language & currency',
-                        subtitle: 'Choose how SendR is displayed',
-                        onTap: () => context.push('/preferences'),
-                      ),
-                      const SizedBox(height: AppSpace.fourteen),
-                      _ProfileActionTile(
-                        icon: Icons.bar_chart_outlined,
-                        title: 'Limits & Verification',
-                        subtitle:
-                            'View your sending limits and verification tier',
-                        onTap: () => context.push('/limits'),
-                      ),
-                      const SizedBox(height: AppSpace.fourteen),
-                      _ProfileActionTile(
-                        icon: Icons.receipt_long_outlined,
-                        title: 'Billing & Fees',
-                        subtitle:
-                            'View your fee history and billing information',
-                        onTap: () => context.push('/billing'),
-                      ),
-                      const SizedBox(height: AppSpace.fourteen),
-                      _ProfileActionTile(
-                        icon: Icons.history_outlined,
-                        title: 'Activity Log',
-                        subtitle: 'View your account activity history',
-                        onTap: () => context.push('/audit-log'),
-                      ),
-                      const SizedBox(height: AppSpace.fourteen),
-                      _ProfileActionTile(
-                        icon: Icons.card_giftcard_outlined,
-                        title: 'Referral Program',
-                        subtitle: 'Earn rewards by referring friends',
-                        onTap: () => context.push('/referral'),
-                      ),
-                      const SizedBox(height: AppSpace.fourteen),
-                      _ProfileActionTile(
-                        icon: Icons.support_agent_outlined,
-                        title: 'Support',
-                        subtitle: 'Chat, help center, and transfer protection',
-                        onTap: () => context.push('/support'),
-                      ),
-                      const SizedBox(height: AppSpace.fourteen),
-                      _ProfileActionTile(
-                        icon: Icons.description_outlined,
-                        title: 'Terms & privacy',
-                        subtitle: 'Read SendR policies',
-                        onTap: () => context.push('/terms'),
-                      ),
-                      const SizedBox(height: AppSpace.fourteen),
-                      _ProfileActionTile(
-                        icon: Icons.wifi_off_rounded,
-                        title: 'Preview offline state',
-                        subtitle: 'See the no connection screen',
-                        onTap: () => context.push('/offline'),
-                      ),
-                      const SizedBox(height: AppSpace.fourteen),
-                      _ProfileActionTile(
-                        icon: Icons.receipt_long_outlined,
-                        title: 'Preview empty history',
-                        subtitle: 'See the first-transfer state',
-                        onTap: () => context.push('/history?previewEmpty=true'),
-                      ),
-                      const SizedBox(height: AppSpace.xxxl),
-                      _LogoutButton(
-                        onPressed: () => _confirmLogout(context, ref),
+                      const SizedBox(height: AppSpace.xxs),
+                      Text(
+                        corridorLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textOnDark,
+                          fontSize: AppFontSize.f13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ),
@@ -140,7 +189,113 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
-        ),
+        ],
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Tools',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: AppFontSize.f18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: AppSpace.fourteen),
+          _ProfileActionTile(
+            icon: Icons.account_balance_wallet_outlined,
+            badgeColor: AppColors.badgeTeal,
+            title: 'Funding sources',
+            subtitle: 'Manage bank accounts and cards',
+            onTap: () => context.push('/funding'),
+          ),
+          const SizedBox(height: AppSpace.md),
+          _ProfileActionTile(
+            icon: Icons.autorenew_rounded,
+            badgeColor: AppColors.badgeIndigo,
+            title: 'Recurring transfers',
+            subtitle: 'Schedule repeat payments home',
+            onTap: () => context.push('/recurring'),
+          ),
+          const SizedBox(height: AppSpace.md),
+          _ProfileActionTile(
+            icon: Icons.shield_outlined,
+            badgeColor: AppColors.warmMid,
+            title: 'Security',
+            subtitle: 'Biometrics, OTP, and device approvals',
+            onTap: () => context.push('/two-factor'),
+          ),
+          const SizedBox(height: AppSpace.md),
+          _ProfileActionTile(
+            icon: Icons.notifications_outlined,
+            badgeColor: AppColors.badgeCoral,
+            title: 'Notification preferences',
+            subtitle: 'Choose which updates you receive',
+            onTap: () => context.push('/notification-preferences'),
+          ),
+          const SizedBox(height: AppSpace.md),
+          _ProfileActionTile(
+            icon: Icons.language_rounded,
+            badgeColor: AppColors.badgeAmber,
+            title: 'Language & currency',
+            subtitle: 'Choose how SendR is displayed',
+            onTap: () => context.push('/preferences'),
+          ),
+          const SizedBox(height: AppSpace.md),
+          _ProfileActionTile(
+            icon: Icons.bar_chart_outlined,
+            badgeColor: AppColors.badgeIndigo,
+            title: 'Limits & Verification',
+            subtitle: 'View your sending limits and verification tier',
+            onTap: () => context.push('/limits'),
+          ),
+          const SizedBox(height: AppSpace.md),
+          _ProfileActionTile(
+            icon: Icons.receipt_long_outlined,
+            badgeColor: AppColors.badgeTeal,
+            title: 'Billing & Fees',
+            subtitle: 'View your fee history and billing information',
+            onTap: () => context.push('/billing'),
+          ),
+          const SizedBox(height: AppSpace.md),
+          _ProfileActionTile(
+            icon: Icons.history_outlined,
+            badgeColor: AppColors.warmHighlight,
+            title: 'Activity Log',
+            subtitle: 'View your account activity history',
+            onTap: () => context.push('/audit-log'),
+          ),
+          const SizedBox(height: AppSpace.md),
+          _ProfileActionTile(
+            icon: Icons.card_giftcard_outlined,
+            badgeColor: AppColors.badgeAmber,
+            title: 'Referral Program',
+            subtitle: 'Earn rewards by referring friends',
+            onTap: () => context.push('/referral'),
+          ),
+          const SizedBox(height: AppSpace.md),
+          _ProfileActionTile(
+            icon: Icons.support_agent_outlined,
+            badgeColor: AppColors.badgeTeal,
+            title: 'Support',
+            subtitle: 'Chat, help center, and transfer protection',
+            onTap: () => context.push('/support'),
+          ),
+          const SizedBox(height: AppSpace.md),
+          _ProfileActionTile(
+            icon: Icons.description_outlined,
+            badgeColor: AppColors.warmMid,
+            title: 'Terms & privacy',
+            subtitle: 'Read SendR policies',
+            onTap: () => context.push('/terms'),
+          ),
+          const SizedBox(height: AppSpace.xxl),
+          _LogoutButton(
+            onPressed: () => _confirmLogout(context, ref),
+          ),
+        ],
       ),
     );
   }
@@ -154,6 +309,7 @@ class ProfileScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
+            style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
             child: const Text('Cancel'),
           ),
           FilledButton(
@@ -170,175 +326,16 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.xxl),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          const Text(
-            'Your Profile',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: AppFontSize.f22,
-              fontWeight: FontWeight.w900,
-              height: 1,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProfileCard extends ConsumerWidget {
-  const _ProfileCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(demoProfileProvider);
-    return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.hero),
-      child: Container(
-        padding: const EdgeInsets.all(AppSpace.xxl),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.hero),
-          border: Border.all(color: AppColors.card),
-        ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.primaryDark, AppColors.secondary],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(
-                      profile.name.isEmpty
-                          ? 'S'
-                          : profile.name[0].toUpperCase(),
-                      style: TextStyle(
-                        color: AppColors.textOnDark,
-                        fontWeight: FontWeight.w800,
-                        fontSize: AppFontSize.f22,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpace.lg),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        profile.name,
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: AppFontSize.f18,
-                          fontWeight: FontWeight.w800,
-                          height: 1.1,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpace.xs),
-                      Text(
-                        'Premium transfer account',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: AppFontSize.f14,
-                          fontWeight: FontWeight.w600,
-                          height: 1.1,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const StatusChip(
-                  label: 'Verified',
-                  tone: StatusTone.success,
-                  icon: Icons.verified_rounded,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.xxl),
-            _InfoRow(label: 'Email', value: profile.email),
-            const SizedBox(height: AppSpace.lg),
-            _InfoRow(label: 'Phone', value: profile.phone),
-            const SizedBox(height: AppSpace.lg),
-            _InfoRow(label: 'Home corridor', value: 'USD to NGN'),
-            const SizedBox(height: AppSpace.eighteen),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: () => context.push('/edit-profile'),
-                icon: const Icon(Icons.edit_outlined, size: 18),
-                label: const Text('Edit details'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _InfoRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: AppFontSize.f14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpace.eighteen),
-        Flexible(
-          child: Text(
-            value,
-            textAlign: TextAlign.right,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: AppFontSize.f15,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _ProfileActionTile extends StatelessWidget {
   final IconData icon;
+  final Color badgeColor;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
 
   const _ProfileActionTile({
     required this.icon,
+    required this.badgeColor,
     required this.title,
     required this.subtitle,
     this.onTap,
@@ -347,33 +344,30 @@ class _ProfileActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.hero),
+      color: AppColors.surfaceSoft,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.hero),
-        child: Container(
-          height: 94,
-          padding: const EdgeInsets.fromLTRB(AppSpace.eighteen, AppSpace.lg, AppSpace.eighteen, AppSpace.lg),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.hero),
-            border: Border.all(color: AppColors.card),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.lg,
+            vertical: AppSpace.fourteen,
           ),
           child: Row(
             children: [
               Container(
-                width: 50,
-                height: 50,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.10),
+                  color: badgeColor,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: AppColors.primary, size: 24),
+                child: Icon(icon, color: AppColors.textOnDark, size: 20),
               ),
               const SizedBox(width: AppSpace.fourteen),
               Expanded(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -382,31 +376,29 @@ class _ProfileActionTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppColors.textPrimary,
-                        fontSize: AppFontSize.f17,
+                        fontSize: AppFontSize.f15,
                         fontWeight: FontWeight.w700,
-                        height: 1.1,
                       ),
                     ),
-                    const SizedBox(height: AppSpace.sm),
+                    const SizedBox(height: AppSpace.xs),
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: AppFontSize.f14,
+                        color: AppColors.textMutedLight,
+                        fontSize: AppFontSize.f12,
                         fontWeight: FontWeight.w500,
-                        height: 1,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpace.md),
+              const SizedBox(width: AppSpace.sm),
               const Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.textSecondary,
-                size: 24,
+                color: AppColors.textMutedLight,
+                size: 22,
               ),
             ],
           ),
@@ -424,26 +416,24 @@ class _LogoutButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
+      color: AppColors.error.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(AppRadius.pill),
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        child: Container(
-          height: 56,
-          alignment: Alignment.center,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: const SizedBox(
+          height: 54,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.logout_rounded, color: AppColors.error, size: 22),
-              const SizedBox(width: AppSpace.ten),
-              const Text(
+              Icon(Icons.logout_rounded, color: AppColors.error, size: 20),
+              SizedBox(width: AppSpace.sm),
+              Text(
                 'Log out',
                 style: TextStyle(
                   color: AppColors.error,
-                  fontSize: AppFontSize.f17,
-                  fontWeight: FontWeight.w800,
-                  height: 1,
+                  fontSize: AppFontSize.f15,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],

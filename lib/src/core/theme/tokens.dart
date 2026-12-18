@@ -86,6 +86,21 @@ abstract final class AppColors {
   // Bright danger (snackbars, alerts)
   static const danger = Color(0xFFF44336);
 
+  // Home dashboard obsidian hero & crisp light-sheet tokens
+  static const heroObsidianTop = Color(0xFF1D1916);
+  static const heroObsidianMid = Color(0xFF13110E);
+  static const heroObsidianBottom = Color(0xFF0B0A08);
+  static const heroPillTop = Color(0xFF231F1B);
+  static const heroPillBottom = Color(0xFF141210);
+  static const surfaceSoft = Color(0xFFF3F3F5);
+  static const textMutedLight = Color(0xFF7A7A80);
+  static const statusLive = Color(0xFF34D399);
+  static const badgeAmber = Color(0xFFF59E0B);
+  static const badgeTeal = Color(0xFF14B8A6);
+  static const badgeIndigo = Color(0xFF4F46E5);
+  static const badgeCoral = Color(0xFFE07A5F);
+  static const navPillBg = warmMid;
+
   // Utilities
   static const transparent = Color(0x00000000);
 }
@@ -147,6 +162,7 @@ abstract final class AppRadius {
   static const hero = 28.0;
   static const xxxl = 32.0;
   static const jumbo = 42.0;
+  static const heroSheet = 48.0;
   static const pill = 999.0;
 }
 
@@ -231,7 +247,9 @@ abstract final class AppFontSize {
   static const f34 = 34.0;
   static const f36 = 36.0;
   static const f38 = 38.0;
+  static const f42 = 42.0;
   static const f48 = 48.0;
+  static const f54 = 54.0;
 }
 
 /// Reusable elevation recipes.

@@ -1,194 +1,654 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+import '../../core/config/corridor_config.dart';
+import '../../core/config/country_config.dart';
+import '../../core/money/money.dart';
 import '../../core/theme/tokens.dart';
+import '../../shared/ui/sendr_ui.dart';
+import '../auth/auth_service.dart';
+import '../transfer/data/transfer_models.dart';
+import '../transfer/data/transfer_service.dart';
+import '../transfer/fx_service.dart';
+import '../wallet/wallet_balance_service.dart';
 
-class HomeDashboardScreen extends StatelessWidget {
+class _ActivityRowData {
+  final String? transferId;
+  final IconData icon;
+  final Color badgeColor;
+  final String title;
+  final String subtitle;
+  final String amount;
+  final String? secondaryAmount;
+
+  const _ActivityRowData({
+    this.transferId,
+    required this.icon,
+    required this.badgeColor,
+    required this.title,
+    required this.subtitle,
+    required this.amount,
+    this.secondaryAmount,
+  });
+}
+
+class HomeDashboardScreen extends ConsumerStatefulWidget {
   const HomeDashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.warmBase,
-      body: Stack(
-        children: [
-          // Rich warm gradient background (same as auth screens)
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.warmTop,
-                    AppColors.warmMid,
-                    AppColors.warmTransition,
-                    AppColors.warmDeep,
-                    AppColors.warmBase,
-                  ],
-                  stops: [0.0, 0.28, 0.55, 0.80, 1.0],
-                ),
-              ),
-            ),
-          ),
-
-          // Top-right radial glow for depth
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0.85, -0.85),
-                  radius: 1.35,
-                  colors: [
-                    AppColors.warmHighlight.withValues(alpha: 0.42),
-                    AppColors.warmAura.withValues(alpha: 0.25),
-                    AppColors.warmGlow.withValues(alpha: 0.10),
-                    AppColors.warmOuter.withValues(alpha: 0.03),
-                    AppColors.transparent,
-                  ],
-                  stops: const [0.0, 0.30, 0.60, 0.85, 1.0],
-                ),
-              ),
-            ),
-          ),
-
-          // Main content
-          SafeArea(
-            bottom: false,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
-                child: const _HomeContent(),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  ConsumerState<HomeDashboardScreen> createState() =>
+      _HomeDashboardScreenState();
 }
 
-class _HomeContent extends StatelessWidget {
-  const _HomeContent();
+class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
+  List<Transfer> _transfers = const [];
+  bool _loadingTransfers = true;
 
   @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        AppSpace.xxl,
-        AppSpace.xxl,
-        AppSpace.xxl,
-        AppSpace.bottomNavClearance,
-      ),
-      child: Column(
+  void initState() {
+    super.initState();
+    _loadTransfers();
+  }
+
+  Future<void> _loadTransfers() async {
+    try {
+      final list = await ref.read(transferServiceProvider).list();
+      if (!mounted) return;
+      setState(() {
+        _transfers = list;
+        _loadingTransfers = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingTransfers = false);
+    }
+  }
+
+  ({int num, int den}) _gbpToNgnRate(double? liveFx) {
+    // Derive GBP -> NGN rational rate cleanly in integer basis points.
+    final ratePerPound = liveFx != null ? liveFx * 1.28 : 1924.50;
+    return (num: (ratePerPound * 100).round(), den: 100);
+  }
+
+  String _accountHintFor(CountryConfig country) {
+    return switch (country.isoCode) {
+      'NG' => 'NUBAN 0123456789 • SendR Payout',
+      'GB' => 'Sort code 04-00-75 • •••• 6925',
+      _ => 'SendR ${country.currencyCode} Account • •••• 6925',
+    };
+  }
+
+  void _showSheet({
+    required List<Widget> Function(BuildContext sheetContext) buildChildren,
+  }) {
+    showSendrBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _TopBar(),
-          const SizedBox(height: AppSpace.thirtysix),
-          const _WalletCard(),
-          const SizedBox(height: AppSpace.twentyeight),
-          const _ActionTiles(),
-          const SizedBox(height: AppSpace.thirtysix),
-          const _TransactionSection(),
-        ],
+        children: buildChildren(sheetContext),
       ),
     );
   }
-}
 
-class _TopBar extends StatelessWidget {
-  const _TopBar();
+  void _openReceiveSheet(String userName, CountryConfig country) {
+    final cleanHandle = userName
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final tag = '@${cleanHandle.isEmpty ? 'sendruser' : cleanHandle}';
+    final accountHint = _accountHintFor(country);
+    final badgeColor =
+        country.currencyCode == 'NGN' ? AppColors.badgeTeal : AppColors.badgeIndigo;
 
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const _ProfileAvatar(),
-        const SizedBox(width: AppSpace.fourteen),
-        const Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Good Morning',
-                style: TextStyle(
-                  color: AppColors.textOnDarkMuted,
-                  fontSize: AppFontSize.f14,
-                  fontWeight: FontWeight.w500,
-                  height: 1.1,
-                ),
+    _showSheet(
+      buildChildren: (sheetContext) => [
+        Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: badgeColor.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
               ),
-              SizedBox(height: AppSpace.xs),
-              Text(
-                'Jane Cooper',
-                style: TextStyle(
-                  color: AppColors.textOnDark,
-                  fontSize: AppFontSize.f18,
-                  fontWeight: FontWeight.w800,
-                  height: 1.1,
-                ),
+              child: Icon(
+                Icons.south_west_rounded,
+                color: badgeColor,
+                size: 20,
               ),
-            ],
+            ),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Receive ${country.currencyCode}',
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: AppFontSize.f18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.xxs),
+                  const Text(
+                    'Share your SendR tag or local account details',
+                    style: TextStyle(
+                      color: AppColors.textMutedLight,
+                      fontSize: AppFontSize.f13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.xl),
+        _CopyDetailRow(
+          label: 'SendR Tag',
+          value: tag,
+          onCopy: () => _copyAndNotify(sheetContext, tag, 'SendR tag'),
+        ),
+        const SizedBox(height: AppSpace.md),
+        _CopyDetailRow(
+          label: '${country.currencyCode} Details',
+          value: accountHint,
+          onCopy: () => _copyAndNotify(
+            sheetContext,
+            accountHint,
+            'Account details',
           ),
         ),
-        _NotificationButton(
-          onTap: () => context.push('/notifications'),
+        const SizedBox(height: AppSpace.xl),
+        SizedBox(
+          height: 52,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.textOnDark,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              elevation: 0,
+            ),
+            onPressed: () => _copyAndNotify(
+              sheetContext,
+              'https://sendr.app/pay/$tag',
+              'Payment link',
+            ),
+            icon: const Icon(Icons.link_rounded, size: 20),
+            label: const Text(
+              'Copy Payment Link',
+              style: TextStyle(
+                fontSize: AppFontSize.f15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         ),
       ],
     );
   }
-}
 
-class _ProfileAvatar extends StatelessWidget {
-  const _ProfileAvatar();
+  void _openQuickActionsSheet() {
+    _showSheet(
+      buildChildren: (sheetContext) => [
+        const Text(
+          'Quick Actions',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: AppFontSize.f18,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: AppSpace.lg),
+        _QuickSheetAction(
+          icon: Icons.account_balance_wallet_rounded,
+          badgeColor: AppColors.badgeTeal,
+          title: 'Add Funds',
+          subtitle: 'Top up via debit card or bank transfer',
+          onTap: () {
+            Navigator.of(sheetContext).pop();
+            context.push('/funding');
+          },
+        ),
+        const SizedBox(height: AppSpace.md),
+        _QuickSheetAction(
+          icon: Icons.autorenew_rounded,
+          badgeColor: AppColors.badgeIndigo,
+          title: 'Schedule Recurring Send',
+          subtitle: 'Automate weekly or monthly transfers home',
+          onTap: () {
+            Navigator.of(sheetContext).pop();
+            context.push('/setup-recurring');
+          },
+        ),
+        const SizedBox(height: AppSpace.md),
+        _QuickSheetAction(
+          icon: Icons.person_add_alt_1_rounded,
+          badgeColor: AppColors.badgeAmber,
+          title: 'Add Recipient',
+          subtitle: 'Save a Nigerian bank account',
+          onTap: () {
+            Navigator.of(sheetContext).pop();
+            context.push('/add-recipient');
+          },
+        ),
+      ],
+    );
+  }
+
+  void _copyAndNotify(BuildContext sheetContext, String value, String label) {
+    Clipboard.setData(ClipboardData(text: value));
+    Navigator.of(sheetContext).pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$label copied to clipboard'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 50,
-      height: 50,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [AppColors.primaryDark, AppColors.secondary],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(
-          color: AppColors.textOnDark.withValues(alpha: 0.1),
-          width: AppSpace.xxs,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.18),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: const Center(
-        child: Text(
-          'JC',
-          style: TextStyle(
-            color: AppColors.textOnDark,
-            fontSize: AppFontSize.f14,
-            fontWeight: FontWeight.w800,
-          ),
+    final authState = ref.watch(authServiceProvider);
+    final country = ref.watch(countryConfigProvider);
+    final corridor = ref.watch(corridorProvider);
+    final fxAsync = ref.watch(fxServiceProvider);
+    final liveFx = fxAsync.valueOrNull?.rate;
+
+    final userName = authState.fullName?.trim().isNotEmpty == true
+        ? authState.fullName!.trim()
+        : 'Jane Cooper';
+
+    final baseGbpBalance = ref.watch(currencyBalanceProvider('GBP'));
+    final rate = _gbpToNgnRate(liveFx);
+    final ngnBalance = baseGbpBalance.convert(
+      rateNum: rate.num,
+      rateDen: rate.den,
+      targetCurrency: 'NGN',
+    );
+    final ngnRateDisplay = Money(
+      (rate.num * 100) ~/ rate.den,
+      'NGN',
+    ).formatSymbol();
+
+    // Primary currency is locked to the user's location configuration.
+    final isNigeriaLocation = country.currencyCode == 'NGN';
+    final primaryBalance = isNigeriaLocation
+        ? ngnBalance
+        : Money(baseGbpBalance.minorUnits, country.currencyCode);
+    final equivalentText = isNigeriaLocation
+        ? '≈ ${baseGbpBalance.formatSymbol()} GBP'
+        : '≈ ${ngnBalance.formatSymbol()} ${corridor?.receiveCurrency ?? 'NGN'}';
+    final locationLabel =
+        '${country.flagEmoji} ${country.name} • ${country.currencyCode}';
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _HeroBalancePanel(
+              userName: userName,
+              locationLabel: locationLabel,
+              primaryBalance: primaryBalance,
+              equivalentText: equivalentText,
+              onAvatarTap: () => context.go('/profile'),
+              onNotificationsTap: () => context.push('/notifications'),
+              onReceiveTap: () => _openReceiveSheet(userName, country),
+              onPlusTap: _openQuickActionsSheet,
+              onSendTap: () => context.go('/send'),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _loadTransfers,
+                color: AppColors.primary,
+                backgroundColor: AppColors.background,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  padding: const EdgeInsets.only(
+                    bottom: AppSpace.bottomNavClearance,
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 460),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpace.xl,
+                          AppSpace.xxl,
+                          AppSpace.xl,
+                          AppSpace.lg,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _SectionHeader(
+                              title: 'Corridor & Rates',
+                              actionLabel: 'Send money',
+                              showChevron: true,
+                              onActionTap: () => context.go('/send'),
+                            ),
+                            const SizedBox(height: AppSpace.fourteen),
+                            _CorridorRateCard(
+                              liveRateLabel: '1 GBP = $ngnRateDisplay',
+                              corridorPair: isNigeriaLocation
+                                  ? 'NGN ↔ GBP'
+                                  : '${country.currencyCode} → ${corridor?.receiveCurrency ?? 'NGN'}',
+                              onTap: () => context.go('/send'),
+                            ),
+                            const SizedBox(height: AppSpace.xxl),
+                            _SectionHeader(
+                              title: 'Recent Activity',
+                              actionLabel: 'View all',
+                              onActionTap: () => context.go('/history'),
+                            ),
+                            const SizedBox(height: AppSpace.fourteen),
+                            _ActivityList(
+                              loading: _loadingTransfers,
+                              items: _buildActivityRows(),
+                              onRowTap: (item) {
+                                if (item.transferId != null) {
+                                  context.push(
+                                    '/transfer-detail/${item.transferId}',
+                                  );
+                                } else {
+                                  context.go('/history');
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+
+  List<_ActivityRowData> _buildActivityRows() {
+    if (_transfers.isNotEmpty) {
+      final dateFmt = DateFormat('MMM d');
+      return [
+        for (final t in _transfers.take(4))
+          _ActivityRowData(
+            transferId: t.id,
+            icon: _iconForStatus(t.status),
+            badgeColor: _colorForStatus(t.status),
+            title: t.recipientName,
+            subtitle:
+                '${t.payoutMethodLabel} • ${dateFmt.format(t.createdAt)}',
+            amount: t.sendAmount.formatSymbol(),
+            secondaryAmount: t.receiveAmount.formatSymbol(),
+          ),
+      ];
+    }
+
+    return const [
+      _ActivityRowData(
+        icon: Icons.south_east_rounded,
+        badgeColor: AppColors.badgeTeal,
+        title: 'Aisha Bello',
+        subtitle: 'Bank transfer • NGN',
+        amount: '£240.00',
+        secondaryAmount: '₦461,880',
+      ),
+      _ActivityRowData(
+        icon: Icons.account_balance_wallet_rounded,
+        badgeColor: AppColors.badgeIndigo,
+        title: 'Card Funding',
+        subtitle: 'Visa •••• 4242 • GBP',
+        amount: '+£500.00',
+        secondaryAmount: 'Completed',
+      ),
+      _ActivityRowData(
+        icon: Icons.autorenew_rounded,
+        badgeColor: AppColors.badgeAmber,
+        title: 'Chinedu Okafor',
+        subtitle: 'Bank transfer • NGN',
+        amount: '£125.00',
+        secondaryAmount: '₦240,562',
+      ),
+    ];
+  }
+
+  IconData _iconForStatus(TransferStatus status) {
+    return switch (status) {
+      TransferStatus.paidOut => Icons.check_rounded,
+      TransferStatus.failed || TransferStatus.cancelled => Icons.close_rounded,
+      TransferStatus.refunded => Icons.replay_rounded,
+      _ => Icons.north_east_rounded,
+    };
+  }
+
+  Color _colorForStatus(TransferStatus status) {
+    return switch (status) {
+      TransferStatus.paidOut => AppColors.badgeTeal,
+      TransferStatus.failed || TransferStatus.cancelled => AppColors.badgeCoral,
+      TransferStatus.refunded => AppColors.badgeAmber,
+      _ => AppColors.badgeIndigo,
+    };
+  }
 }
 
-class _NotificationButton extends StatelessWidget {
+class _HeroBalancePanel extends StatelessWidget {
+  final String userName;
+  final String locationLabel;
+  final Money primaryBalance;
+  final String equivalentText;
+  final VoidCallback onAvatarTap;
+  final VoidCallback onNotificationsTap;
+  final VoidCallback onReceiveTap;
+  final VoidCallback onPlusTap;
+  final VoidCallback onSendTap;
+
+  const _HeroBalancePanel({
+    required this.userName,
+    required this.locationLabel,
+    required this.primaryBalance,
+    required this.equivalentText,
+    required this.onAvatarTap,
+    required this.onNotificationsTap,
+    required this.onReceiveTap,
+    required this.onPlusTap,
+    required this.onSendTap,
+  });
+
+  String get _greeting {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final targetHeroHeight = (screenHeight * 0.56).clamp(355.0, 500.0);
+    final extraSpace = (targetHeroHeight - 310.0).clamp(0.0, 190.0);
+    final topGap = AppSpace.xxl + extraSpace * 0.28;
+    final actionsGap = AppSpace.twentyeight + extraSpace * 0.34;
+    final bottomPad = AppSpace.twentyeight + extraSpace * 0.38;
+
+    return SendrWarmHeroContainer(
+      child: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpace.xl,
+                AppSpace.md,
+                AppSpace.xl,
+                bottomPad,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                        // Top bar: avatar + greeting + bell
+                        Row(
+                          children: [
+                            SendrGeometricAvatar(onTap: onAvatarTap),
+                            const SizedBox(width: AppSpace.md),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: onAvatarTap,
+                                behavior: HitTestBehavior.opaque,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      _greeting,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: AppColors.textOnDarkMuted,
+                                        fontSize: AppFontSize.f12,
+                                        fontWeight: FontWeight.w500,
+                                        height: 1.15,
+                                      ),
+                                    ),
+                                    const SizedBox(height: AppSpace.xxs),
+                                    Text(
+                                      userName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: AppColors.textOnDark,
+                                        fontSize: AppFontSize.f16,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.15,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpace.md),
+                            _HeroNotificationButton(onTap: onNotificationsTap),
+                          ],
+                        ),
+                        SizedBox(height: topGap),
+
+                        // Location-locked currency label (non-switchable)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpace.lg,
+                            vertical: AppSpace.seven,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.textOnDark.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            border: Border.all(
+                              color: AppColors.authHeroLine
+                                  .withValues(alpha: 0.18),
+                            ),
+                          ),
+                          child: Text(
+                            locationLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.textOnDarkSoft,
+                              fontSize: AppFontSize.f14,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.1,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.lg),
+
+                        // Hero Balance (balanced, never oversized)
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            primaryBalance.formatSymbol(),
+                            maxLines: 1,
+                            style: const TextStyle(
+                              color: AppColors.textOnDark,
+                              fontSize: AppFontSize.f38,
+                              fontWeight: FontWeight.w700,
+                              height: 1.08,
+                              letterSpacing: -1.0,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.ten),
+
+                        // Read-only corridor equivalent
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            equivalentText,
+                            maxLines: 1,
+                            style: const TextStyle(
+                              color: AppColors.textOnDarkBright,
+                              fontSize: AppFontSize.f15,
+                              fontWeight: FontWeight.w500,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: actionsGap),
+
+                        // Trio action buttons: Receive | + | Send
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: _HeroActionPill(
+                                icon: Icons.south_west_rounded,
+                                label: 'Receive',
+                                onTap: onReceiveTap,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpace.lg),
+                            _HeroCirclePlusButton(onTap: onPlusTap),
+                            const SizedBox(width: AppSpace.lg),
+                            Flexible(
+                              child: _HeroActionPill(
+                                icon: Icons.north_east_rounded,
+                                label: 'Send',
+                                onTap: onSendTap,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+class _HeroNotificationButton extends StatelessWidget {
   final VoidCallback onTap;
 
-  const _NotificationButton({required this.onTap});
+  const _HeroNotificationButton({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.warmBase.withValues(alpha: 0.4),
+      color: AppColors.textOnDark.withValues(alpha: 0.08),
       shape: const CircleBorder(),
       child: InkWell(
         onTap: onTap,
@@ -199,15 +659,8 @@ class _NotificationButton extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: AppColors.textOnDark.withValues(alpha: 0.15),
+              color: AppColors.authHeroLine.withValues(alpha: 0.24),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.12),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
           ),
           child: Stack(
             children: [
@@ -215,21 +668,21 @@ class _NotificationButton extends StatelessWidget {
                 child: Icon(
                   Icons.notifications_none_rounded,
                   color: AppColors.textOnDark,
-                  size: 24,
+                  size: 23,
                 ),
               ),
               Positioned(
                 top: 12,
-                right: 12,
+                right: 13,
                 child: Container(
-                  width: AppSpace.sm,
-                  height: AppSpace.sm,
+                  width: 8,
+                  height: 8,
                   decoration: BoxDecoration(
-                    color: AppColors.secondary,
+                    color: AppColors.badgeCoral,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: AppColors.warmBase,
-                      width: 1.4,
+                      color: AppColors.warmMid,
+                      width: 1.3,
                     ),
                   ),
                 ),
@@ -242,199 +695,12 @@ class _NotificationButton extends StatelessWidget {
   }
 }
 
-class _WalletCard extends StatelessWidget {
-  const _WalletCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 200,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        gradient: LinearGradient(
-          colors: [
-            AppColors.warmHighlight,
-            AppColors.warmAura,
-            AppColors.primaryLight,
-          ],
-          stops: [0, 0.5, 1],
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.warmHighlight.withValues(alpha: 0.25),
-            blurRadius: 32,
-            offset: const Offset(0, 20),
-          ),
-        ],
-        border: Border.all(
-          color: AppColors.textOnDark.withValues(alpha: 0.1),
-          width: 1,
-        ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        child: Stack(
-          children: [
-            // Subtle inner glow pattern
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                  gradient: RadialGradient(
-                    center: const Alignment(-0.3, -0.5),
-                    radius: 1.8,
-                    colors: [
-                      AppColors.textOnDark.withValues(alpha: 0.08),
-                      AppColors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpace.xxl,
-                AppSpace.xxl,
-                AppSpace.xxl,
-                AppSpace.xxl,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Sendr',
-                        style: TextStyle(
-                          color: AppColors.textOnDark,
-                          fontSize: AppFontSize.f19,
-                          fontWeight: FontWeight.w900,
-                          height: 1,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpace.md,
-                          vertical: AppSpace.five,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.warmBase.withValues(alpha: 0.25),
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                          border: Border.all(
-                            color: AppColors.textOnDark.withValues(alpha: 0.15),
-                          ),
-                        ),
-                        child: const Text(
-                          'USD',
-                          style: TextStyle(
-                            color: AppColors.textOnDark,
-                            fontSize: AppFontSize.f12,
-                            fontWeight: FontWeight.w900,
-                            height: 1,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 38),
-                  Text(
-                    'Current Balance',
-                    style: TextStyle(
-                      color: AppColors.textOnDarkMuted,
-                      fontSize: AppFontSize.f13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  SizedBox(height: AppSpace.nine),
-                  Text(
-                    '\$12,505.58',
-                    style: TextStyle(
-                      color: AppColors.textOnDark,
-                      fontSize: AppFontSize.f36,
-                      fontWeight: FontWeight.w900,
-                      height: 1,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  Spacer(),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '**** **** **** 6925',
-                        style: TextStyle(
-                          color: AppColors.textOnDarkMuted,
-                          fontSize: AppFontSize.f13,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      Text(
-                        'USD Wallet',
-                        textAlign: TextAlign.right,
-                        style: TextStyle(
-                          color: AppColors.textOnDarkMuted,
-                          fontSize: AppFontSize.f12,
-                          fontWeight: FontWeight.w600,
-                          height: 1.15,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ActionTiles extends StatelessWidget {
-  const _ActionTiles();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _ActionTile(
-            icon: Icons.send_rounded,
-            label: 'Send',
-            onTap: () => context.go('/send'),
-          ),
-        ),
-        const SizedBox(width: AppSpace.lg),
-        Expanded(
-          child: _ActionTile(
-            icon: Icons.request_page_rounded,
-            label: 'Request',
-            onTap: () {},
-          ),
-        ),
-        const SizedBox(width: AppSpace.lg),
-        Expanded(
-          child: _ActionTile(
-            icon: Icons.account_balance_wallet_rounded,
-            label: 'Add Fund',
-            onTap: () => context.push('/funding'),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ActionTile extends StatelessWidget {
+class _HeroActionPill extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
 
-  const _ActionTile({
+  const _HeroActionPill({
     required this.icon,
     required this.label,
     required this.onTap,
@@ -443,55 +709,53 @@ class _ActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.warmBase.withValues(alpha: 0.3),
-      borderRadius: BorderRadius.circular(AppRadius.xl),
+      color: AppColors.transparent,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        child: Container(
-          height: 96,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: Ink(
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.xxl),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.xl),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                AppColors.heroPillTop,
+                AppColors.heroPillBottom,
+              ],
+            ),
             border: Border.all(
-              color: AppColors.textOnDark.withValues(alpha: 0.12),
+              color: AppColors.authHeroLine.withValues(alpha: 0.20),
             ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.warmHighlight.withValues(alpha: 0.08),
-                blurRadius: 24,
-                offset: const Offset(0, 12),
+                color: AppColors.warmBase.withValues(alpha: 0.45),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: AppSpace.thirtysix,
-                height: AppSpace.thirtysix,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppColors.warmHighlight, AppColors.warmAura],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: AppColors.textOnDarkSoft, size: 17),
+                const SizedBox(width: AppSpace.sm),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.textOnDarkSoft,
+                    fontSize: AppFontSize.f15,
+                    fontWeight: FontWeight.w600,
                   ),
-                  shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: AppColors.textOnDark, size: 18),
-              ),
-              const SizedBox(height: AppSpace.md),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textOnDark,
-                  fontSize: AppFontSize.f14,
-                  fontWeight: FontWeight.w700,
-                  height: 1,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -499,154 +763,540 @@ class _ActionTile extends StatelessWidget {
   }
 }
 
-class _TransactionSection extends StatelessWidget {
-  const _TransactionSection();
+class _HeroCirclePlusButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _HeroCirclePlusButton({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Material(
+      color: AppColors.transparent,
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Ink(
+          width: 58,
+          height: 58,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                AppColors.heroPillTop,
+                AppColors.heroPillBottom,
+              ],
+            ),
+            border: Border.all(
+              color: AppColors.authHeroLine.withValues(alpha: 0.24),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.warmBase.withValues(alpha: 0.5),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: const Icon(
+            Icons.add_rounded,
+            color: AppColors.textOnDark,
+            size: 27,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final String actionLabel;
+  final bool showChevron;
+  final VoidCallback onActionTap;
+
+  const _SectionHeader({
+    required this.title,
+    required this.actionLabel,
+    this.showChevron = false,
+    required this.onActionTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
       children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Recent Activity',
-                style: TextStyle(
-                  color: AppColors.textOnDark,
-                  fontSize: AppFontSize.f18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: AppFontSize.f18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
             ),
-            GestureDetector(
-              onTap: () => context.go('/history'),
-              child: const Text(
-                'View All',
-                style: TextStyle(
-                  color: AppColors.textOnDarkMuted,
-                  fontSize: AppFontSize.f14,
-                  fontWeight: FontWeight.w700,
+          ),
+        ),
+        GestureDetector(
+          onTap: onActionTap,
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  actionLabel,
+                  style: const TextStyle(
+                    color: AppColors.textMutedLight,
+                    fontSize: AppFontSize.f13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
+                if (showChevron) ...[
+                  const SizedBox(width: AppSpace.xxs),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textMutedLight,
+                    size: 16,
+                  ),
+                ],
+              ],
             ),
-          ],
-        ),
-        const SizedBox(height: AppSpace.twentytwo),
-        const _TransactionItem(
-          icon: Icons.account_balance_rounded,
-          title: 'Aisha Bello',
-          subtitle: 'Bank transfer - May 29',
-          amount: '\$240.00',
-        ),
-        const _TransactionItem(
-          icon: Icons.phone_android_rounded,
-          title: 'Mobile top-up',
-          subtitle: 'Airtime - May 15',
-          amount: '\$19.99',
-        ),
-        const _TransactionItem(
-          icon: Icons.credit_card_rounded,
-          title: 'Card funding',
-          subtitle: 'Wallet - May 3',
-          amount: '\$120.00',
-        ),
-        const _TransactionItem(
-          icon: Icons.schedule_rounded,
-          title: 'Recurring send',
-          subtitle: 'Scheduled - May 1',
-          amount: '\$85.50',
+          ),
         ),
       ],
     );
   }
 }
 
-class _TransactionItem extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String amount;
+class _CorridorRateCard extends StatelessWidget {
+  final String liveRateLabel;
+  final String corridorPair;
+  final VoidCallback onTap;
 
-  const _TransactionItem({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.amount,
+  const _CorridorRateCard({
+    required this.liveRateLabel,
+    required this.corridorPair,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: AppSpace.twentytwo),
-      child: Container(
-        padding: EdgeInsets.all(AppSpace.lg),
-        decoration: BoxDecoration(
-          color: AppColors.warmBase.withValues(alpha: 0.25),
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          border: Border.all(
-            color: AppColors.textOnDark.withValues(alpha: 0.08),
+    return Material(
+      color: AppColors.surfaceSoft,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.lg,
+            vertical: AppSpace.fourteen,
           ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [AppColors.warmHighlight, AppColors.warmAura],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(color: AppColors.warmLineSoft),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      corridorPair,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textMutedLight,
+                        fontSize: AppFontSize.f12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.xs),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        liveRateLabel,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: AppFontSize.f18,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: AppColors.textOnDark, size: 20),
-            ),
-            const SizedBox(width: AppSpace.lg),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textOnDark,
-                      fontSize: AppFontSize.f15,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
-                    ),
+              const SizedBox(width: AppSpace.md),
+              Container(
+                width: 84,
+                height: 54,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppColors.warmMid,
+                      AppColors.warmDeep,
+                    ],
                   ),
-                  const SizedBox(height: AppSpace.five),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textOnDarkMuted,
-                      fontSize: AppFontSize.f13,
-                      fontWeight: FontWeight.w500,
-                      height: 1.1,
-                    ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  child: CustomPaint(
+                    painter: _MiniSparklinePainter(),
                   ),
-                ],
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpace.md),
-            Text(
-              amount,
-              style: const TextStyle(
-                color: AppColors.textOnDark,
-                fontSize: AppFontSize.f17,
-                fontWeight: FontWeight.w800,
-                height: 1,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _ActivityList extends StatelessWidget {
+  final bool loading;
+  final List<_ActivityRowData> items;
+  final ValueChanged<_ActivityRowData> onRowTap;
+
+  const _ActivityList({
+    required this.loading,
+    required this.items,
+    required this.onRowTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: AppSpace.xxl),
+        child: Center(
+          child: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.2,
+              color: AppColors.primary,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          _ActivityRowCard(
+            data: items[i],
+            onTap: () => onRowTap(items[i]),
+          ),
+          if (i != items.length - 1) const SizedBox(height: AppSpace.md),
+        ],
+      ],
+    );
+  }
+}
+
+class _ActivityRowCard extends StatelessWidget {
+  final _ActivityRowData data;
+  final VoidCallback onTap;
+
+  const _ActivityRowCard({
+    required this.data,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surfaceSoft,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.lg,
+            vertical: AppSpace.fourteen,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: data.badgeColor,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  data.icon,
+                  color: AppColors.textOnDark,
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: AppSpace.fourteen),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      data.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: AppFontSize.f15,
+                        fontWeight: FontWeight.w700,
+                        height: 1.15,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.xs),
+                    Text(
+                      data.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textMutedLight,
+                        fontSize: AppFontSize.f12,
+                        fontWeight: FontWeight.w500,
+                        height: 1.15,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpace.md),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    data.amount,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: AppFontSize.f15,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  if (data.secondaryAmount != null) ...[
+                    const SizedBox(height: AppSpace.xs),
+                    Text(
+                      data.secondaryAmount!,
+                      style: const TextStyle(
+                        color: AppColors.textMutedLight,
+                        fontSize: AppFontSize.f12,
+                        fontWeight: FontWeight.w500,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CopyDetailRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final VoidCallback onCopy;
+
+  const _CopyDetailRow({
+    required this.label,
+    required this.value,
+    required this.onCopy,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.fourteen,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSoft,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.textMutedLight,
+                    fontSize: AppFontSize.f12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: AppSpace.xxs),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onCopy,
+            icon: const Icon(
+              Icons.copy_rounded,
+              color: AppColors.textPrimary,
+              size: 19,
+            ),
+            tooltip: 'Copy',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickSheetAction extends StatelessWidget {
+  final IconData icon;
+  final Color badgeColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _QuickSheetAction({
+    required this.icon,
+    required this.badgeColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surfaceSoft,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.lg),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: AppColors.textOnDark, size: 20),
+              ),
+              const SizedBox(width: AppSpace.fourteen),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: AppFontSize.f15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.xxs),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppColors.textMutedLight,
+                        fontSize: AppFontSize.f12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textMutedLight,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Smooth area sparkline curve for the dark FX spotlight card.
+class _MiniSparklinePainter extends CustomPainter {
+  static const _points = [0.58, 0.44, 0.52, 0.38, 0.62, 0.48, 0.30, 0.36, 0.22];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final topPad = size.height * 0.22;
+    final chartH = size.height * 0.68;
+    final stepX = size.width / (_points.length - 1);
+
+    final linePath = Path();
+    for (var i = 0; i < _points.length; i++) {
+      final x = i * stepX;
+      final y = topPad + _points[i] * chartH;
+      if (i == 0) {
+        linePath.moveTo(x, y);
+      } else {
+        final prevX = (i - 1) * stepX;
+        final prevY = topPad + _points[i - 1] * chartH;
+        final midX = (prevX + x) / 2;
+        linePath.cubicTo(midX, prevY, midX, y, x, y);
+      }
+    }
+
+    final fillPath = Path.from(linePath)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+
+    final fillPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          AppColors.textOnDark.withValues(alpha: 0.20),
+          AppColors.textOnDark.withValues(alpha: 0.0),
+        ],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+
+    canvas.drawPath(fillPath, fillPaint);
+
+    final strokePaint = Paint()
+      ..color = AppColors.textOnDark.withValues(alpha: 0.72)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawPath(linePath, strokePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

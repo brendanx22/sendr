@@ -51,110 +51,56 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final transfers = _transfers ?? [];
     final groups = _groupByDate(transfers);
 
-    return Scaffold(
-      backgroundColor: AppColors.warmBase,
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Column(
-              children: [
-                // Header
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpace.xxl,
-                    AppSpace.xxl,
-                    AppSpace.xxl,
-                    AppSpace.lg,
-                  ),
-                  child: Row(
+    return AppScaffold(
+      title: 'History',
+      padding: EdgeInsets.zero,
+      body: _loading
+          ? const Center(
+              child: CircularProgressIndicator(
+                color: AppColors.primary,
+              ),
+            )
+          : transfers.isEmpty
+              ? const _EmptyHistory()
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  color: AppColors.primary,
+                  backgroundColor: AppColors.background,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.xl,
+                      AppSpace.lg,
+                      AppSpace.xl,
+                      AppSpace.bottomNavClearance,
+                    ),
                     children: [
-                      GestureDetector(
-                        onTap: () => context.pop(),
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: AppColors.warmBase.withValues(alpha: 0.3),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppColors.textOnDark.withValues(alpha: 0.12),
+                      for (final entry in groups.entries) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            top: AppSpace.md,
+                            bottom: AppSpace.sm,
+                          ),
+                          child: Text(
+                            entry.key,
+                            style: const TextStyle(
+                              color: AppColors.textMutedLight,
+                              fontSize: AppFontSize.f13,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                          child: const Icon(
-                            Icons.chevron_left_rounded,
-                            color: AppColors.textOnDark,
-                            size: 28,
+                        ),
+                        for (final t in entry.value)
+                          _TransferTile(
+                            transfer: t,
+                            onTap: () => context.push('/transfer-detail/${t.id}'),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpace.lg),
-                      const Text(
-                        'History',
-                        style: TextStyle(
-                          color: AppColors.textOnDark,
-                          fontSize: AppFontSize.f20,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
-                // Content
-                Expanded(
-                  child: _loading
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                            valueColor: AlwaysStoppedAnimation(AppColors.textOnDark),
-                          ),
-                        )
-                      : transfers.isEmpty
-                          ? const _EmptyHistory()
-                          : RefreshIndicator(
-                              onRefresh: _load,
-                              color: AppColors.textOnDark,
-                              backgroundColor: AppColors.warmBase,
-                              child: ListView(
-                                padding: const EdgeInsets.fromLTRB(
-                                  AppSpace.xxl,
-                                  AppSpace.sm,
-                                  AppSpace.xxl,
-                                  AppSpace.bottomNavClearance,
-                                ),
-                                children: [
-                                  for (final entry in groups.entries) ...[
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                        top: AppSpace.lg,
-                                        bottom: AppSpace.sm,
-                                      ),
-                                      child: Text(
-                                        entry.key,
-                                        style: const TextStyle(
-                                          color: AppColors.textOnDarkMuted,
-                                          fontSize: AppFontSize.f13,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                    for (final t in entry.value)
-                                      _TransferTile(
-                                        transfer: t,
-                                        onTap: () => context.push(
-                                          '/transfer-detail/${t.id}',
-                                        ),
-                                      ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -165,12 +111,27 @@ class _TransferTile extends StatelessWidget {
 
   const _TransferTile({required this.transfer, required this.onTap});
 
-  Color _statusColor(TransferStatus s) => switch (s) {
-        TransferStatus.paidOut => AppColors.success,
+  Color _badgeColor(TransferStatus s) => switch (s) {
+        TransferStatus.paidOut => AppColors.badgeTeal,
+        TransferStatus.failed || TransferStatus.cancelled => AppColors.badgeCoral,
+        TransferStatus.refunded => AppColors.badgeAmber,
+        _ => AppColors.badgeIndigo,
+      };
+
+  IconData _icon(TransferStatus s) => switch (s) {
+        TransferStatus.paidOut => Icons.check_rounded,
+        TransferStatus.failed || TransferStatus.cancelled => Icons.close_rounded,
+        TransferStatus.refunded => Icons.replay_rounded,
+        _ => Icons.north_east_rounded,
+      };
+
+  StatusTone _tone(TransferStatus s) => switch (s) {
+        TransferStatus.paidOut => StatusTone.success,
         TransferStatus.failed ||
-        TransferStatus.cancelled =>
-          AppColors.error,
-        _ => AppColors.warmHighlight,
+        TransferStatus.cancelled ||
+        TransferStatus.refunded =>
+          StatusTone.error,
+        _ => StatusTone.info,
       };
 
   String _statusLabel(TransferStatus s) => switch (s) {
@@ -187,25 +148,35 @@ class _TransferTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _statusColor(transfer.status);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.md),
       child: Material(
-        color: AppColors.warmBase.withValues(alpha: 0.25),
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        color: AppColors.surfaceSoft,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          child: Container(
-            padding: const EdgeInsets.all(AppSpace.lg),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.xl),
-              border: Border.all(
-                color: AppColors.textOnDark.withValues(alpha: 0.08),
-              ),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.fourteen,
             ),
             child: Row(
               children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: _badgeColor(transfer.status),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    _icon(transfer.status),
+                    color: AppColors.textOnDark,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: AppSpace.fourteen),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,40 +186,54 @@ class _TransferTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: AppFontSize.f16,
-                          color: AppColors.textOnDark,
+                          fontWeight: FontWeight.w700,
+                          fontSize: AppFontSize.f15,
+                          color: AppColors.textPrimary,
                         ),
                       ),
-                      const SizedBox(height: AppSpace.xxs),
+                      const SizedBox(height: AppSpace.xs),
                       Text(
-                        '${transfer.sendAmount.format()} → '
-                        '${transfer.receiveAmount.format()}',
+                        '${DateFormat('HH:mm').format(transfer.createdAt)} • ${transfer.payoutMethodLabel}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: AppColors.textOnDarkMuted,
-                          fontSize: AppFontSize.f13,
+                          color: AppColors.textMutedLight,
+                          fontSize: AppFontSize.f12,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       const SizedBox(height: AppSpace.xs),
                       StatusChip(
                         label: _statusLabel(transfer.status),
-                        tone: color == AppColors.success
-                            ? StatusTone.success
-                            : color == AppColors.error
-                                ? StatusTone.error
-                                : StatusTone.info,
+                        tone: _tone(transfer.status),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: AppSpace.md),
-                Text(
-                  DateFormat('HH:mm').format(transfer.createdAt),
-                  style: const TextStyle(
-                    color: AppColors.textOnDarkMuted,
-                    fontSize: AppFontSize.f12,
-                    fontWeight: FontWeight.w600,
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      transfer.sendAmount.formatSymbol(),
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: AppFontSize.f15,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.xs),
+                    Text(
+                      transfer.receiveAmount.formatSymbol(),
+                      style: const TextStyle(
+                        color: AppColors.textMutedLight,
+                        fontSize: AppFontSize.f12,
+                        fontWeight: FontWeight.w500,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -266,23 +251,25 @@ class _EmptyHistory extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpace.xxl),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.xxl,
+          AppSpace.xxl,
+          AppSpace.xxl,
+          AppSpace.bottomNavClearance,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               width: 72,
               height: 72,
-              decoration: BoxDecoration(
-                color: AppColors.warmHighlight.withValues(alpha: 0.15),
+              decoration: const BoxDecoration(
+                color: AppColors.surfaceSoft,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.textOnDark.withValues(alpha: 0.1),
-                ),
               ),
               child: const Icon(
                 Icons.receipt_long_rounded,
-                color: AppColors.textOnDark,
+                color: AppColors.primary,
                 size: 34,
               ),
             ),
@@ -291,8 +278,8 @@ class _EmptyHistory extends StatelessWidget {
               'No transfers yet',
               style: TextStyle(
                 fontSize: AppFontSize.f20,
-                fontWeight: FontWeight.w900,
-                color: AppColors.textOnDark,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: AppSpace.sm),
@@ -300,7 +287,7 @@ class _EmptyHistory extends StatelessWidget {
               'Your transfers will show up here.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.textOnDarkMuted,
+                color: AppColors.textMutedLight,
                 fontSize: AppFontSize.f14,
               ),
             ),

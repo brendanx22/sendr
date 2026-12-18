@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../recipients/recipient_service.dart';
 import '../recipients/recipient.dart';
 import 'recurring_service.dart';
+import '../../shared/ui/sendr_ui.dart';
 import '../../shared/widgets/app_widgets.dart';
 import 'recurring_transfer.dart';
 
@@ -55,16 +56,12 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
 
     return AppScaffold(
       title: 'Set Up Recurring',
-      titleStyle: const TextStyle(
-        color: AppColors.textPrimary,
-        fontSize: AppFontSize.f20,
-        fontWeight: FontWeight.w900,
-      ),
       scrollable: true,
-      padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxxl),
-      leading: IconButton(
-        icon: const Icon(Icons.close_rounded, color: AppColors.textPrimary, size: 28),
-        onPressed: () => context.pop(),
+      padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.xxxl),
+      leading: SendrHeroIconButton(
+        icon: Icons.close_rounded,
+        tooltip: 'Close',
+        onTap: () => context.pop(),
       ),
       body: Form(
             key: _formKey,
@@ -158,7 +155,7 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                           ),
                         ),
                         filled: true,
-                        fillColor: AppColors.surface,
+                        fillColor: AppColors.surfaceSoft,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: AppSpace.eighteen,
                           vertical: AppSpace.lg,
@@ -328,9 +325,9 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                       vertical: AppSpace.lg,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.card,
+                      color: AppColors.surfaceSoft,
                       borderRadius: BorderRadius.circular(AppRadius.xl),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: AppColors.warmLineSoft),
                     ),
                     child: Row(
                       children: [
@@ -451,18 +448,18 @@ class _FrequencyOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isSelected ? AppColors.primary : AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
+      color: isSelected ? AppColors.primary : AppColors.surfaceSoft,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         child: Container(
-          height: 56,
+          height: 54,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.xl),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
             border: Border.all(
-              color: isSelected ? Colors.transparent : AppColors.border,
+              color: isSelected ? Colors.transparent : AppColors.warmLineSoft,
             ),
           ),
           child: Row(
@@ -500,10 +497,10 @@ class _SubmitButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.primary,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
+      borderRadius: BorderRadius.circular(AppRadius.pill),
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         child: Container(
           height: 56,
           alignment: Alignment.center,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/tokens.dart';
+import '../../shared/ui/sendr_ui.dart';
 import '../../shared/widgets/app_widgets.dart';
 import 'funding_service.dart';
 import 'funding_source.dart';
@@ -15,11 +16,6 @@ class FundingScreen extends ConsumerWidget {
 
     return AppScaffold(
       title: 'Funding Sources',
-      titleStyle: const TextStyle(
-        color: AppColors.textPrimary,
-        fontSize: AppFontSize.f20,
-        fontWeight: FontWeight.w900,
-      ),
       padding: EdgeInsets.zero,
       body: fundingSources.isEmpty
           ? _buildEmptyState(context)
@@ -29,7 +25,9 @@ class FundingScreen extends ConsumerWidget {
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.textOnDark,
         elevation: 4,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
         icon: const Icon(Icons.add_rounded),
         label: const Text(
           'Add Source',
@@ -87,7 +85,7 @@ class FundingScreen extends ConsumerWidget {
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.textOnDark,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                   minimumSize: const Size.fromHeight(50),
                 ),
@@ -129,16 +127,9 @@ class FundingScreen extends ConsumerWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpace.fourteen),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        border: Border.all(color: AppColors.warmLineSoft),
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(
@@ -278,46 +269,34 @@ class FundingScreen extends ConsumerWidget {
     WidgetRef ref,
     BuildContext context,
   ) {
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
-        title: const Text(
-          'Remove Funding Source',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove Funding Source'),
         content: Text(
           'Are you sure you want to remove ${source.displayName}?',
-          style: const TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
-            onPressed: () => context.pop(),
+            onPressed: () => Navigator.of(dialogContext).pop(),
             style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
+            child: const Text('Cancel'),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () {
               ref
                   .read(fundingServiceProvider.notifier)
                   .removeFundingSource(source.id);
-              context.pop();
+              Navigator.of(dialogContext).pop();
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Funding source removed')),
               );
             },
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text(
-              'Remove',
-              style: TextStyle(fontWeight: FontWeight.w800),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: AppColors.textOnDark,
             ),
+            child: const Text('Remove'),
           ),
         ],
       ),
@@ -325,107 +304,119 @@ class FundingScreen extends ConsumerWidget {
   }
 
   void _showAddOptions(BuildContext context) {
-    showModalBottomSheet(
+    showSendrBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
+      builder: (sheetContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Add Funding Source',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: AppFontSize.f18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+          _FundingOptionTile(
+            icon: Icons.account_balance_rounded,
+            badgeColor: AppColors.badgeTeal,
+            title: 'Bank Account',
+            subtitle: 'Link via Plaid',
+            onTap: () {
+              Navigator.of(sheetContext).pop();
+              context.push('/add-bank');
+            },
+          ),
+          const SizedBox(height: AppSpace.md),
+          _FundingOptionTile(
+            icon: Icons.credit_card_rounded,
+            badgeColor: AppColors.badgeIndigo,
+            title: 'Debit Card',
+            subtitle: 'Add card details',
+            onTap: () {
+              Navigator.of(sheetContext).pop();
+              context.push('/add-card');
+            },
+          ),
+        ],
       ),
-      builder: (context) => Container(
-        padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.xxl, AppSpace.xxl, AppSpace.huge),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Add Funding Source',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: AppFontSize.f20,
-                fontWeight: FontWeight.w900,
+    );
+  }
+}
+
+class _FundingOptionTile extends StatelessWidget {
+  final IconData icon;
+  final Color badgeColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _FundingOptionTile({
+    required this.icon,
+    required this.badgeColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surfaceSoft,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        child: Container(
+          padding: const EdgeInsets.all(AppSpace.lg),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(color: AppColors.warmLineSoft),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: AppSpace.huge,
+                height: AppSpace.huge,
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: AppColors.textOnDark, size: 20),
               ),
-            ),
-            const SizedBox(height: AppSpace.xxl),
-            Material(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              child: ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
+              const SizedBox(width: AppSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: AppFontSize.f15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.xxs),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppColors.textMutedLight,
+                        fontSize: AppFontSize.f12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
-                leading: Container(
-                  width: AppSpace.huge,
-                  height: AppSpace.huge,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.account_balance_rounded,
-                    color: AppColors.primary,
-                  ),
-                ),
-                title: const Text(
-                  'Bank Account',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                subtitle: const Text(
-                  'Link via Plaid',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                onTap: () {
-                  context.pop();
-                  context.push('/add-bank');
-                },
               ),
-            ),
-            const SizedBox(height: AppSpace.md),
-            Material(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              child: ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                ),
-                leading: Container(
-                  width: AppSpace.huge,
-                  height: AppSpace.huge,
-                  decoration: BoxDecoration(
-                    color: AppColors.secondary.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.credit_card_rounded,
-                    color: AppColors.secondary,
-                  ),
-                ),
-                title: const Text(
-                  'Debit Card',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                subtitle: const Text(
-                  'Add card details',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                onTap: () {
-                  context.pop();
-                  context.push('/add-card');
-                },
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textMutedLight,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

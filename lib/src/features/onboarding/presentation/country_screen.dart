@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/config/country_config.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../shared/ui/sendr_ui.dart';
 import '../../../shared/widgets/app_widgets.dart';
 
 /// Country picker — first onboarding step. Live countries are selectable;
@@ -54,78 +55,65 @@ class _CountryScreenState extends ConsumerState<CountryScreen> {
     var submitted = false;
     var isSubmitting = false;
 
-    showModalBottomSheet<void>(
+    showSendrBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
-      ),
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                left: AppSpace.xxl,
-                right: AppSpace.xxl,
-                top: AppSpace.xxl,
-                bottom: MediaQuery.of(context).viewInsets.bottom + AppSpace.xxl,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    country.flagEmoji,
-                    style: const TextStyle(fontSize: AppFontSize.f32),
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  country.flagEmoji,
+                  style: const TextStyle(fontSize: AppFontSize.f32),
+                ),
+                const SizedBox(height: AppSpace.lg),
+                Text(
+                  AppStrings.countryWaitlistTitle.replaceAll(
+                    '{country}',
+                    country.name,
                   ),
-                  const SizedBox(height: AppSpace.lg),
-                  Text(
-                    AppStrings.countryWaitlistTitle.replaceAll(
-                      '{country}',
-                      country.name,
-                    ),
-                    style: AppText.heading,
+                  style: AppText.heading,
+                ),
+                const SizedBox(height: AppSpace.sm),
+                Text(
+                  submitted
+                      ? AppStrings.countryWaitlistSuccess
+                      : 'Send us your email and we\'ll let you know when SendR launches there.',
+                  style: AppText.body,
+                ),
+                if (!submitted) ...[
+                  const SizedBox(height: AppSpace.xl),
+                  AppTextField(
+                    controller: emailController,
+                    hintText: AppStrings.countryWaitlistEmailHint,
+                    keyboardType: TextInputType.emailAddress,
                   ),
-                  const SizedBox(height: AppSpace.sm),
-                  Text(
-                    submitted
-                        ? AppStrings.countryWaitlistSuccess
-                        : 'Send us your email and we\'ll let you know when SendR launches there.',
-                    style: AppText.body,
+                  const SizedBox(height: AppSpace.xl),
+                  AppButton(
+                    label: AppStrings.countryWaitlistSubmit,
+                    isLoading: isSubmitting,
+                    onPressed: () async {
+                      setSheetState(() => isSubmitting = true);
+                      // Mock waitlist submit.
+                      await Future.delayed(const Duration(milliseconds: 800));
+                      if (sheetContext.mounted) {
+                        setSheetState(() {
+                          isSubmitting = false;
+                          submitted = true;
+                        });
+                      }
+                    },
                   ),
-                  if (!submitted) ...[
-                    const SizedBox(height: AppSpace.xl),
-                    AppTextField(
-                      controller: emailController,
-                      hintText: AppStrings.countryWaitlistEmailHint,
-                      keyboardType: TextInputType.emailAddress,
-                    ),
-                    const SizedBox(height: AppSpace.xl),
-                    AppButton(
-                      label: AppStrings.countryWaitlistSubmit,
-                      isLoading: isSubmitting,
-                      onPressed: () async {
-                        setSheetState(() => isSubmitting = true);
-                        // Mock waitlist submit.
-                        await Future.delayed(const Duration(milliseconds: 800));
-                        if (sheetContext.mounted) {
-                          setSheetState(() {
-                            isSubmitting = false;
-                            submitted = true;
-                          });
-                        }
-                      },
-                    ),
-                  ] else ...[
-                    const SizedBox(height: AppSpace.xl),
-                    AppButton(
-                      label: 'Done',
-                      onPressed: () => Navigator.of(sheetContext).pop(),
-                    ),
-                  ],
+                ] else ...[
+                  const SizedBox(height: AppSpace.xl),
+                  AppButton(
+                    label: 'Done',
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                  ),
                 ],
-              ),
+              ],
             );
           },
         );
@@ -199,8 +187,8 @@ class _CountryTile extends StatelessWidget {
       opacity: country.isLive ? 1 : 0.55,
       child: Material(
         color: isSelected
-            ? AppColors.primary.withValues(alpha: 0.06)
-            : AppColors.card,
+            ? AppColors.warmHighlight.withValues(alpha: 0.08)
+            : AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(AppRadius.xl),
         child: InkWell(
           onTap: onTap,
@@ -213,7 +201,7 @@ class _CountryTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.xl),
               border: Border.all(
-                color: isSelected ? AppColors.primary : AppColors.border,
+                color: isSelected ? AppColors.primary : AppColors.warmLineSoft,
                 width: isSelected ? 1.5 : 1,
               ),
             ),

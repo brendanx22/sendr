@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/config/corridor_config.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/theme/tokens.dart';
+import '../../shared/ui/sendr_ui.dart';
 import '../../shared/widgets/app_widgets.dart';
 import 'data/transfer_models.dart';
 import 'send_flow_controller.dart';
@@ -87,14 +88,50 @@ class _SendReviewScreenState extends ConsumerState<SendReviewScreen> {
     return AppScaffold(
       title: AppStrings.sendReviewTitle,
       scrollable: true,
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(AppSpace.xxl),
-        child: AppButton(
-          label: AppStrings.sendConfirmButton(quote.totalToPay.format()),
-          isLoading: false,
-          onPressed: canConfirm
-              ? () => context.push('/send/confirm')
-              : null,
+      heroContent: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${quote.sendAmount.formatSymbol()} → ${quote.receiveAmount.formatSymbol()}',
+              style: const TextStyle(
+                color: AppColors.textOnDark,
+                fontSize: AppFontSize.f25,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.5,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpace.xs),
+          Text(
+            'To ${recipient.displayName} • ${method.displayName}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.textOnDarkMuted,
+              fontSize: AppFontSize.f13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.xxl,
+            AppSpace.sm,
+            AppSpace.xxl,
+            AppSpace.xl,
+          ),
+          child: AppButton(
+            label: AppStrings.sendConfirmButton(quote.totalToPay.formatSymbol()),
+            isLoading: false,
+            onPressed: canConfirm
+                ? () => context.push('/send/confirm')
+                : null,
+          ),
         ),
       ),
       body: Column(
@@ -187,43 +224,51 @@ class _SendReviewScreenState extends ConsumerState<SendReviewScreen> {
     final corridor = ref.read(corridorProvider);
     final amount = ref.read(sendFlowControllerProvider)?.sendAmount;
     if (corridor == null || amount == null) return;
-    showModalBottomSheet(
+    showSendrBottomSheet<void>(
       context: context,
       isDismissible: false,
       enableDrag: false,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(AppSpace.xxl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.schedule_rounded,
-                size: 48, color: AppColors.primary),
-            const SizedBox(height: AppSpace.lg),
-            const Text(
-              AppStrings.sendRateExpiredTitle,
-              style: TextStyle(fontSize: AppFontSize.f20, fontWeight: FontWeight.w800),
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceSoft,
+              shape: BoxShape.circle,
             ),
-            const SizedBox(height: AppSpace.sm),
-            const Text(
-              AppStrings.sendRateExpiredBody,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
+            child: const Icon(
+              Icons.schedule_rounded,
+              size: 28,
+              color: AppColors.primary,
             ),
-            const SizedBox(height: AppSpace.xxl),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                label: AppStrings.sendGetNewRate,
-                onPressed: () async {
-                  Navigator.of(ctx).pop();
-                  await ref
-                      .read(sendFlowControllerProvider.notifier)
-                      .setAmount(amount, corridor);
-                },
-              ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+          const Text(
+            AppStrings.sendRateExpiredTitle,
+            style: TextStyle(fontSize: AppFontSize.f20, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: AppSpace.sm),
+          const Text(
+            AppStrings.sendRateExpiredBody,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: AppSpace.xxl),
+          SizedBox(
+            width: double.infinity,
+            child: AppButton(
+              label: AppStrings.sendGetNewRate,
+              onPressed: () async {
+                Navigator.of(ctx).pop();
+                await ref
+                    .read(sendFlowControllerProvider.notifier)
+                    .setAmount(amount, corridor);
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

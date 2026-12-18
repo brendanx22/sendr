@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/tokens.dart';
 import 'package:intl/intl.dart';
+import '../../shared/ui/sendr_ui.dart';
 import '../../shared/widgets/app_widgets.dart';
 
 class FeeRecord {
@@ -72,16 +73,12 @@ class _BillingScreenState extends State<BillingScreen> {
 
     return AppScaffold(
       title: 'Billing & Fees',
-      titleStyle: const TextStyle(
-        color: AppColors.textPrimary,
-        fontSize: AppFontSize.f20,
-        fontWeight: FontWeight.w900,
-      ),
       padding: EdgeInsets.zero,
       actions: [
-        IconButton(
-          icon: const Icon(Icons.download_rounded, color: AppColors.primary),
-          onPressed: () {
+        SendrHeroIconButton(
+          icon: Icons.download_rounded,
+          tooltip: 'Export',
+          onTap: () {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Exporting fees history...')),
             );
@@ -97,18 +94,15 @@ class _BillingScreenState extends State<BillingScreen> {
                 padding: const EdgeInsets.all(AppSpace.xxl),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [AppColors.primary, AppColors.primaryDark],
+                    colors: [
+                      AppColors.warmMid,
+                      AppColors.warmTransition,
+                      AppColors.warmDeep,
+                    ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(AppRadius.card),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.15),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,9 +169,9 @@ class _FeeTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.warmLineSoft),
       ),
       child: Row(
         children: [

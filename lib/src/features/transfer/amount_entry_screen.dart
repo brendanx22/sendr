@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/app_widgets.dart';
 import 'fx_service.dart';
+import '../auth/auth_service.dart';
 
 class AmountEntryScreen extends ConsumerStatefulWidget {
   const AmountEntryScreen({super.key});
@@ -32,6 +33,52 @@ class _AmountEntryScreenState extends ConsumerState<AmountEntryScreen> {
   Widget build(BuildContext context) {
     final fxRateAsync = ref.watch(fxServiceProvider);
     final amountUsd = double.tryParse(_usdController.text) ?? 0;
+
+    // Explicit in-flow gate: unverified users must not reach the amount
+    // step. The router also restricts pending users, but this check lives
+    // inside the flow so it can't be bypassed by deep links or future
+    // routes.
+    final kycStatus = ref.watch(authServiceProvider).kycStatus;
+    if (kycStatus != KycStatus.approved) {
+      return AppScaffold(
+        title: 'Send',
+        scrollable: true,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: AppSpace.xxl),
+            const Icon(
+              Icons.verified_user_outlined,
+              size: 64,
+              color: AppColors.textHint,
+            ),
+            const SizedBox(height: AppSpace.xl),
+            Text(
+              'Verify your identity to send money',
+              style: Theme.of(context).textTheme.titleLarge,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpace.md),
+            Text(
+              kycStatus == KycStatus.pending
+                  ? "We're still checking your details. This usually doesn't take long."
+                  : 'Complete a quick ID check to unlock transfers.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.textHint,
+                  ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpace.xxl),
+            AppButton(
+              label: kycStatus == KycStatus.pending
+                  ? 'Check status'
+                  : 'Verify now',
+              onPressed: () => context.go('/kyc-status'),
+            ),
+          ],
+        ),
+      );
+    }
 
     return AppScaffold(
       title: 'Send',

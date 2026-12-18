@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Domain models for the onboarding flow.
@@ -183,12 +184,17 @@ class MockPinService implements PinService {
   static const _maxAttempts = 5;
   static const _lockoutDuration = Duration(seconds: 30);
 
-  // PBKDF2-HMAC-SHA256, 100k iterations. TODO(security): move PIN
-  // verification server-side; the client should never hold a verifiable
-  // secret in production.
+  // PBKDF2-HMAC-SHA256. Runs in a background isolate via compute() —
+  // pure-Dart KDF is slow enough that 200k+ iterations would jank the UI
+  // on low-end devices. OWASP currently recommends ~600k for
+  // PBKDF2-HMAC-SHA256, but a 6-digit PIN has only 1M possibilities, so
+  // iteration count is a speed bump, not the real defence.
+  // TODO(security): move PIN verification server-side; the client should
+  // never hold a verifiable secret in production.
+  static const _iterations = 210000;
   static final _kdf = Pbkdf2(
     macAlgorithm: Hmac.sha256(),
-    iterations: 100000,
+    iterations: _iterations,
     bits: 256,
   );
 
@@ -253,14 +259,9 @@ class MockPinService implements PinService {
     return List<int>.generate(16, (_) => random.nextInt(256));
   }
 
-  Future<String> _derive(String pin, List<int> salt) async {
-    final key = await _kdf.deriveKeyFromPassword(
-      password: pin,
-      nonce: salt,
-    );
-    final bytes = await key.extractBytes();
-    return base64Encode(bytes);
-  }
+  // Derivation is CPU-bound; keep it off the UI thread.
+  Future<String> _derive(String pin, List<int> salt) =>
+      compute(_derivePinHashIsolate, _PinHashJob(pin, salt));
 
   @override
   Future<void> setPin(String pin) async {
@@ -376,3 +377,20 @@ class MockProfileService implements ProfileService {
 final profileServiceProvider = Provider<ProfileService>(
   (ref) => MockProfileService(),
 );
+
+
+class _PinHashJob {
+  final String pin;
+  final List<int> salt;
+  const _PinHashJob(this.pin, this.salt);
+}
+
+@pragma('vm:entry-point')
+Future<String> _derivePinHashIsolate(_PinHashJob job) async {
+  final key = await MockPinService._kdf.deriveKeyFromPassword(
+    password: job.pin,
+    nonce: job.salt,
+  );
+  final bytes = await key.extractBytes();
+  return base64Encode(bytes);
+}

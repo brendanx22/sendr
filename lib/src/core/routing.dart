@@ -25,12 +25,14 @@ import '../features/auth/kyc_flow_screen.dart';
 import '../features/auth/kyc_screen.dart';
 import '../features/home/home_dashboard_screen.dart';
 import '../features/transfer/amount_entry_screen.dart';
-import '../features/transfer/confirmation_screen.dart';
-import '../features/transfer/transfer_success_screen.dart';
+import '../features/transfer/send_payment_screen.dart';
+import '../features/transfer/send_review_screen.dart';
+import '../features/transfer/send_confirm_screen.dart';
+import '../features/transfer/send_processing_screen.dart';
+import '../features/transfer/send_result_screen.dart';
+import '../features/transfer/send_flow_controller.dart';
 import '../features/recipients/recipient_select_screen.dart';
 import '../features/recipients/add_recipient_screen.dart';
-import '../features/recipients/edit_recipient_screen.dart';
-import '../features/recipients/recipient.dart';
 import '../features/history/history_screen.dart';
 import '../features/recurring/setup_recurring_screen.dart';
 import '../features/recurring/recurring_list_screen.dart';
@@ -46,8 +48,6 @@ import '../features/profile/audit_log_screen.dart';
 import '../features/profile/referral_screen.dart';
 import '../features/profile/demo_feature_screens.dart';
 import '../features/history/transfer_detail_screen.dart';
-import '../features/history/transaction.dart';
-import '../features/transfer/transfer_flow_screens.dart';
 import '../shared/widgets/app_widgets.dart';
 import '../core/config/demo_flags.dart';
 
@@ -175,7 +175,11 @@ GoRouter router(RouterRef ref) {
   return GoRouter(
     initialLocation: '/welcome',
     redirect: (context, state) {
-      return redirectForAuthState(authState, state.uri.path);
+      return redirectForAuthState(
+        authState,
+        state.uri.path,
+        flow: ref.read(sendFlowControllerProvider),
+      );
     },
     routes: [
       ShellRoute(
@@ -377,11 +381,64 @@ GoRouter router(RouterRef ref) {
         ),
       ),
       GoRoute(
-        path: '/select-recipient',
+        path: '/send/recipient',
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const RecipientSelectScreen(),
           transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/send/recipient/add',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const AddRecipientScreen(),
+          transitionType: SendrTransitionType.slideUp,
+        ),
+      ),
+      GoRoute(
+        path: '/send/payment',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const SendPaymentScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/send/review',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const SendReviewScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/send/confirm',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const SendConfirmScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/send/processing/:id',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: SendProcessingScreen(
+            transferId: state.pathParameters['id']!,
+          ),
+          transitionType: SendrTransitionType.fadeScale,
+        ),
+      ),
+      GoRoute(
+        path: '/send/result/:id',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: SendResultScreen(
+            transferId: state.pathParameters['id']!,
+            failed: state.uri.queryParameters['failed'] == '1',
+          ),
+          transitionType: SendrTransitionType.fadeScale,
         ),
       ),
       GoRoute(
@@ -393,136 +450,12 @@ GoRouter router(RouterRef ref) {
         ),
       ),
       GoRoute(
-        path: '/edit-recipient',
-        pageBuilder: (context, state) {
-          final recipient = state.extra as Recipient?;
-          return buildSendrTransitionPage(
-            state: state,
-            child: recipient == null
-                ? const _RouteError(message: 'No recipient selected')
-                : EditRecipientScreen(recipient: recipient),
-            transitionType: SendrTransitionType.slideUp,
-          );
-        },
-      ),
-      GoRoute(
-        path: '/payment-method',
-        pageBuilder: (context, state) {
-          final recipient = state.extra as Recipient?;
-          final amount =
-              double.tryParse(state.uri.queryParameters['amount'] ?? '0') ?? 0;
-          return buildSendrTransitionPage(
-            state: state,
-            child: recipient == null
-                ? const _RouteError(message: 'No recipient selected')
-                : PaymentMethodScreen(recipient: recipient, amountUsd: amount),
-            transitionType: SendrTransitionType.slideRight,
-          );
-        },
-      ),
-      GoRoute(
-        path: '/confirm',
-        pageBuilder: (context, state) {
-          final recipient = state.extra as Recipient?;
-          final amount =
-              double.tryParse(state.uri.queryParameters['amount'] ?? '0') ?? 0;
-          if (recipient == null) {
-            return buildSendrTransitionPage(
-              state: state,
-              child: const Scaffold(
-                body: Center(child: Text('Error: No recipient selected')),
-              ),
-              transitionType: SendrTransitionType.slideRight,
-            );
-          }
-          final method = state.uri.queryParameters['method'] ?? 'Bank transfer';
-          return buildSendrTransitionPage(
-            state: state,
-            child: ConfirmationScreen(
-              recipient: recipient,
-              amountUsd: amount,
-              paymentMethod: method,
-            ),
-            transitionType: SendrTransitionType.slideRight,
-          );
-        },
-      ),
-      GoRoute(
-        path: '/transfer-processing',
-        pageBuilder: (context, state) {
-          final payload = state.extra as Map<String, dynamic>?;
-          final recipient = payload?['recipient'] as Recipient?;
-          final transaction = payload?['transaction'] as Transaction?;
-          return buildSendrTransitionPage(
-            state: state,
-            child: recipient == null || transaction == null
-                ? const _RouteError(message: 'Missing transfer information')
-                : TransferProcessingScreen(
-                    recipient: recipient,
-                    transaction: transaction,
-                  ),
-            transitionType: SendrTransitionType.fadeScale,
-          );
-        },
-      ),
-      GoRoute(
-        path: '/transfer-failed',
-        pageBuilder: (context, state) {
-          final transaction = state.extra as Transaction?;
-          return buildSendrTransitionPage(
-            state: state,
-            child: transaction == null
-                ? const _RouteError(message: 'No transfer information')
-                : TransferFailedScreen(transaction: transaction),
-            transitionType: SendrTransitionType.fadeScale,
-          );
-        },
-      ),
-      GoRoute(
-        path: '/receipt',
-        pageBuilder: (context, state) {
-          final transaction = state.extra as Transaction?;
-          return buildSendrTransitionPage(
-            state: state,
-            child: transaction == null
-                ? const _RouteError(message: 'No receipt information')
-                : ReceiptScreen(transaction: transaction),
-            transitionType: SendrTransitionType.slideUp,
-          );
-        },
-      ),
-      GoRoute(
         path: '/setup-recurring',
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
           child: const SetupRecurringScreen(),
           transitionType: SendrTransitionType.slideUp,
         ),
-      ),
-      GoRoute(
-        path: '/transfer-success',
-        pageBuilder: (context, state) {
-          final payload = state.extra as Map<String, dynamic>?;
-          final recipient = payload?['recipient'] as Recipient?;
-          final transaction = payload?['transaction'] as Transaction?;
-          if (recipient == null || transaction == null) {
-            return buildSendrTransitionPage(
-              state: state,
-              child: const Scaffold(
-                body: Center(child: Text('Error: Missing transfer data')),
-              ),
-              transitionType: SendrTransitionType.fadeScale,
-            );
-          }
-          return buildSendrTransitionPage(
-            state: state,
-            child: TransferSuccessScreen(
-              recipient: recipient,
-              transaction: transaction,
-            ),
-            transitionType: SendrTransitionType.fadeScale,
-          );
-        },
       ),
       GoRoute(
         path: '/recurring',
@@ -731,40 +664,24 @@ GoRouter router(RouterRef ref) {
           ),
         ),
       GoRoute(
-        path: '/transfer-detail',
-        pageBuilder: (context, state) {
-          final transaction = state.extra as Transaction?;
-          if (transaction == null) {
-            return buildSendrTransitionPage(
-              state: state,
-              child: const Scaffold(
-                body: Center(child: Text('Error: No transaction data')),
-              ),
-              transitionType: SendrTransitionType.slideUp,
-            );
-          }
-          return buildSendrTransitionPage(
-            state: state,
-            child: TransferDetailScreen(transaction: transaction),
-            transitionType: SendrTransitionType.slideUp,
-          );
-        },
+        path: '/transfer-detail/:id',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: TransferDetailScreen(
+            transferId: state.pathParameters['id']!,
+          ),
+          transitionType: SendrTransitionType.slideUp,
+        ),
       ),
     ],
   );
 }
 
-class _RouteError extends StatelessWidget {
-  final String message;
-
-  const _RouteError({required this.message});
-
-  @override
-  Widget build(BuildContext context) =>
-      Scaffold(body: Center(child: Text(message)));
-}
-
-String? redirectForAuthState(AuthState authState, String path) {
+String? redirectForAuthState(
+  AuthState authState,
+  String path, {
+  SendFlowState? flow,
+}) {
   const publicAuthRoutes = [
     '/welcome',
     '/signup',
@@ -844,8 +761,37 @@ String? redirectForAuthState(AuthState authState, String path) {
     return isKycPath(path) ? null : '/kyc-status';
   }
 
+  // Send-flow step guards: each step requires the previous step's data.
+  // Processing/result are intentionally unguarded — after an app restart
+  // the flow state is empty but the transfer must still be viewable.
+  final sendRedirect = _sendFlowRedirect(path, flow);
+  if (sendRedirect != null) return sendRedirect;
+
   if (isPublicAuthRoute || isKycPath(path) || pinPaths.contains(path)) {
     return '/';
+  }
+  return null;
+}
+
+/// Redirect target when a send-flow step is missing its prerequisites,
+/// or null when the step may proceed.
+String? _sendFlowRedirect(String path, SendFlowState? flow) {
+  const needsAmount = [
+    '/send/recipient',
+    '/send/recipient/add',
+    '/send/payment',
+    '/send/review',
+    '/send/confirm',
+  ];
+  const needsRecipient = ['/send/payment', '/send/review', '/send/confirm'];
+  const needsPayment = ['/send/review', '/send/confirm'];
+  if (!needsAmount.contains(path)) return null;
+  if (flow?.quote == null || flow?.sendAmount == null) return '/send';
+  if (needsRecipient.contains(path) && flow?.recipient == null) {
+    return '/send/recipient';
+  }
+  if (needsPayment.contains(path) && flow?.paymentMethod == null) {
+    return '/send/payment';
   }
   return null;
 }

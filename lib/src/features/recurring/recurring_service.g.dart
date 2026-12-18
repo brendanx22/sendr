@@ -6,7 +6,7 @@ part of 'recurring_service.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$recurringServiceHash() => r'b7f374bec8046a5b4c8840afa0360f984c432afd';
+String _$recurringServiceHash() => r'4ad57d5df2069221e48c536c06b555bc935e5208';
 
 /// See also [RecurringService].
 @ProviderFor(RecurringService)

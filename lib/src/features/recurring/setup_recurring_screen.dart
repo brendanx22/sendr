@@ -51,7 +51,7 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final recipients = ref.watch(recipientServiceProvider);
+    final recipients = ref.watch(recipientsListProvider).valueOrNull ?? const <Recipient>[];
 
     return AppScaffold(
       title: 'Set Up Recurring',

@@ -88,4 +88,42 @@ abstract final class AppStrings {
   static const kycContactSupport = 'Contact support';
   static const kycSendMoney = 'Send money';
   static const kycGoHome = 'Go to home';
+
+  // Send flow
+  static const sendTitle = 'Send money';
+  static const sendYouSend = 'You send';
+  static const sendTheyReceive = 'They receive';
+  static const sendReceiveTo = 'Send to';
+  static const sendComingSoonCorridor = 'Coming soon';
+  static const sendRateLocked = 'Rate locked for {time}';
+  static const sendRateUpdated = 'Rate updated';
+  static const sendFee = 'Fee';
+  static const sendTotalToPay = 'Total to pay';
+  static const sendExchangeRate = 'Exchange rate';
+  static const sendEstimatedArrival = 'Estimated arrival';
+  static const sendContinue = 'Continue';
+  static const sendRecipientTitle = 'Who are you sending to?';
+  static const sendAddRecipient = 'Add new recipient';
+  static const sendEmptyRecipients = 'Add your first recipient';
+  static const sendPaymentTitle = 'Payment method';
+  static const sendReviewTitle = 'Review your transfer';
+  static const sendConfirmTitle = 'Confirm transfer';
+  static const sendProcessingTitle = 'Sending your money';
+  static const sendResultSuccessTitle = 'Money on its way';
+  static const sendResultFailureTitle = "We couldn't send this";
+  static const sendDone = 'Done';
+  static const sendTrackTransfer = 'Track transfer';
+  static const sendAgain = 'Send again';
+  static const sendPurposeLabel = 'Purpose of transfer';
+  static const sendSourceOfFunds = 'Source of funds';
+  static const sendRateExpiredTitle = 'The rate has expired';
+  static const sendRateExpiredBody = 'Get a new rate to continue.';
+  static const sendGetNewRate = 'Get new rate';
+  static const sendTerms = 'By continuing you accept our transfer terms';
+  static const sendEdit = 'Edit';
+  static const sendShareReceipt = 'Share receipt';
+  static const sendNeedHelp = 'Need help?';
+  static const sendVerifyToSend = 'Verify your identity to send money';
+  static const sendDailyLimitHint = 'Increase my limit';
+  static String sendConfirmButton(String total) => 'Confirm and send $total';
 }

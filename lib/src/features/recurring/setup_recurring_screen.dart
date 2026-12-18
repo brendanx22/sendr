@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../recipients/recipient_service.dart';
 import '../recipients/recipient.dart';
-import '../../shared/theme/app_theme.dart';
 import 'recurring_service.dart';
+import '../../shared/widgets/app_widgets.dart';
 import 'recurring_transfer.dart';
 
 class SetupRecurringScreen extends ConsumerStatefulWidget {
@@ -52,33 +53,20 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
   Widget build(BuildContext context) {
     final recipients = ref.watch(recipientServiceProvider);
 
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        backgroundColor: AppTheme.backgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.close_rounded,
-            color: AppTheme.textPrimary,
-            size: 28,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text(
-          'Set Up Recurring',
-          style: TextStyle(
-            color: AppTheme.textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        centerTitle: true,
+    return AppScaffold(
+      title: 'Set Up Recurring',
+      titleStyle: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: AppFontSize.f20,
+        fontWeight: FontWeight.w900,
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-          child: Form(
+      scrollable: true,
+      padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxxl),
+      leading: IconButton(
+        icon: const Icon(Icons.close_rounded, color: AppColors.textPrimary, size: 28),
+        onPressed: () => context.pop(),
+      ),
+      body: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -86,99 +74,99 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                 const Text(
                   'Recurring Transfer Details',
                   style: TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 22,
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f22,
                     fontWeight: FontWeight.w900,
                     height: 1.1,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 const Text(
                   'Set up automatic transfers to send money regularly.',
                   style: TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 14,
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f14,
                     fontWeight: FontWeight.w500,
                     height: 1.4,
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpace.xxxl),
 
                 // Recipient Selection
                 const Text(
                   'Recipient',
                   style: TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 16,
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f16,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.ten),
                 if (recipients.isEmpty)
                   Material(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                     child: ListTile(
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
                       ),
                       leading: const Icon(
                         Icons.person_add_outlined,
-                        color: AppTheme.primaryColor,
+                        color: AppColors.primary,
                       ),
                       title: const Text(
                         'Add a recipient first',
                         style: TextStyle(
-                          color: AppTheme.textPrimary,
+                          color: AppColors.textPrimary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       trailing: const Icon(
                         Icons.chevron_right_rounded,
-                        color: AppTheme.textSecondary,
+                        color: AppColors.textSecondary,
                       ),
                       onTap: () => context.push('/add-recipient'),
                     ),
                   )
                 else
                   Material(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                     child: DropdownButtonFormField<Recipient>(
-                      dropdownColor: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
+                      dropdownColor: AppColors.card,
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
                       initialValue: _selectedRecipient,
                       decoration: InputDecoration(
                         hintText: 'Select recipient',
                         prefixIcon: const Icon(
                           Icons.person_outline,
-                          color: AppTheme.primaryColor,
+                          color: AppColors.primary,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
                           borderSide: BorderSide.none,
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
                           borderSide: BorderSide.none,
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
                           borderSide: const BorderSide(
-                            color: AppTheme.primaryColor,
-                            width: 2,
+                            color: AppColors.primary,
+                            width: AppSpace.xxs,
                           ),
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: AppColors.surface,
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 16,
+                          horizontal: AppSpace.eighteen,
+                          vertical: AppSpace.lg,
                         ),
                       ),
                       style: const TextStyle(
-                        color: AppTheme.textPrimary,
-                        fontSize: 16,
+                        color: AppColors.textPrimary,
+                        fontSize: AppFontSize.f16,
                         fontWeight: FontWeight.w600,
                       ),
                       items: recipients.map((recipient) {
@@ -202,21 +190,21 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                       },
                     ),
                   ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpace.xxl),
 
                 // Amount
                 const Text(
                   'Amount',
                   style: TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 16,
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f16,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.ten),
                 Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
+                  color: AppColors.card,
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
                   child: TextFormField(
                     controller: _amountController,
                     keyboardType: TextInputType.number,
@@ -224,35 +212,35 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                       labelText: 'Amount (USD)',
                       prefixText: '\$ ',
                       prefixStyle: const TextStyle(
-                        color: AppTheme.textPrimary,
-                        fontSize: 16,
+                        color: AppColors.textPrimary,
+                        fontSize: AppFontSize.f16,
                         fontWeight: FontWeight.w700,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
                         borderSide: BorderSide.none,
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
                         borderSide: BorderSide.none,
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
                         borderSide: const BorderSide(
-                          color: AppTheme.primaryColor,
-                          width: 2,
+                          color: AppColors.primary,
+                          width: AppSpace.xxs,
                         ),
                       ),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: AppColors.surface,
                       contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 16,
+                        horizontal: AppSpace.eighteen,
+                        vertical: AppSpace.lg,
                       ),
                     ),
                     style: const TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontSize: 16,
+                      color: AppColors.textPrimary,
+                      fontSize: AppFontSize.f16,
                       fontWeight: FontWeight.w600,
                     ),
                     validator: (value) {
@@ -270,18 +258,18 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                     },
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpace.xxl),
 
                 // Frequency
                 const Text(
                   'Frequency',
                   style: TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 16,
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f16,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.ten),
                 Row(
                   children: [
                     Expanded(
@@ -294,7 +282,7 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: AppSpace.lg),
                     Expanded(
                       child: _FrequencyOption(
                         label: 'Monthly',
@@ -307,18 +295,18 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpace.xxl),
 
                 // Start Date
                 const Text(
                   'Start Date',
                   style: TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 16,
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f16,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.ten),
                 InkWell(
                   onTap: () async {
                     final date = await showDatePicker(
@@ -333,55 +321,55 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                       });
                     }
                   },
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 16,
+                      horizontal: AppSpace.eighteen,
+                      vertical: AppSpace.lg,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppTheme.dividerColor),
+                      color: AppColors.card,
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
+                      border: Border.all(color: AppColors.border),
                     ),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.calendar_today_outlined,
-                          color: AppTheme.primaryColor,
+                          color: AppColors.primary,
                           size: 20,
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpace.md),
                         Text(
                           DateFormat.yMMMd().format(_startDate),
                           style: const TextStyle(
-                            color: AppTheme.textPrimary,
-                            fontSize: 16,
+                            color: AppColors.textPrimary,
+                            fontSize: AppFontSize.f16,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         const Spacer(),
                         const Icon(
                           Icons.chevron_right_rounded,
-                          color: AppTheme.textSecondary,
+                          color: AppColors.textSecondary,
                         ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpace.xxxl),
 
                 // Info Card
                 Container(
                   decoration: BoxDecoration(
-                    color: AppTheme.kMint.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(20),
+                    color: AppColors.surfaceMuted.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                     border: Border.all(
-                      color: AppTheme.kTeal.withValues(alpha: 0.15),
+                      color: AppColors.primary.withValues(alpha: 0.15),
                     ),
                   ),
                   child: const Padding(
-                    padding: EdgeInsets.all(20.0),
+                    padding: EdgeInsets.all(AppSpace.xl),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -389,43 +377,43 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                           children: [
                             Icon(
                               Icons.info_outline_rounded,
-                              color: AppTheme.kTeal,
+                              color: AppColors.primary,
                             ),
-                            SizedBox(width: 10),
+                            SizedBox(width: AppSpace.ten),
                             Text(
                               'Important Information',
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
-                                color: AppTheme.kTeal,
-                                fontSize: 15,
+                                color: AppColors.primary,
+                                fontSize: AppFontSize.f15,
                               ),
                             ),
                           ],
                         ),
-                        SizedBox(height: 14),
+                        SizedBox(height: AppSpace.fourteen),
                         Text(
                           '• Exchange rates are locked at the time of each transfer',
                           style: TextStyle(
-                            fontSize: 13,
-                            color: AppTheme.textSecondary,
+                            fontSize: AppFontSize.f13,
+                            color: AppColors.textSecondary,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        SizedBox(height: 6),
+                        SizedBox(height: AppSpace.six),
                         Text(
                           '• You will be notified before each transfer is processed',
                           style: TextStyle(
-                            fontSize: 13,
-                            color: AppTheme.textSecondary,
+                            fontSize: AppFontSize.f13,
+                            color: AppColors.textSecondary,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        SizedBox(height: 6),
+                        SizedBox(height: AppSpace.six),
                         Text(
                           '• You can pause or cancel recurring transfers at any time',
                           style: TextStyle(
-                            fontSize: 13,
-                            color: AppTheme.textSecondary,
+                            fontSize: AppFontSize.f13,
+                            color: AppColors.textSecondary,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -433,7 +421,7 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpace.xxxl),
 
                 // Setup Button
                 _SubmitButton(
@@ -443,8 +431,6 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
               ],
             ),
           ),
-        ),
-      ),
     );
   }
 }
@@ -465,18 +451,18 @@ class _FrequencyOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isSelected ? AppTheme.kTeal : Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      color: isSelected ? AppColors.primary : AppColors.card,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: Container(
           height: 56,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(
-              color: isSelected ? Colors.transparent : AppTheme.dividerColor,
+              color: isSelected ? Colors.transparent : AppColors.border,
             ),
           ),
           child: Row(
@@ -484,15 +470,15 @@ class _FrequencyOption extends StatelessWidget {
             children: [
               Icon(
                 icon,
-                color: isSelected ? Colors.white : AppTheme.textPrimary,
+                color: isSelected ? AppColors.card : AppColors.textPrimary,
                 size: 20,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.ten),
               Text(
                 label,
                 style: TextStyle(
-                  color: isSelected ? Colors.white : AppTheme.textPrimary,
-                  fontSize: 15,
+                  color: isSelected ? AppColors.card : AppColors.textPrimary,
+                  fontSize: AppFontSize.f15,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -513,19 +499,19 @@ class _SubmitButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppTheme.primaryColor,
-      borderRadius: BorderRadius.circular(20),
+      color: AppColors.primary,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: Container(
           height: 56,
           alignment: Alignment.center,
           child: Text(
             label,
             style: const TextStyle(
-              color: Colors.white,
-              fontSize: 17,
+              color: AppColors.textOnDark,
+              fontSize: AppFontSize.f17,
               fontWeight: FontWeight.w800,
               height: 1,
             ),

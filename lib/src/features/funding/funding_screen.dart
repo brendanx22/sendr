@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../shared/theme/app_theme.dart';
+import '../../core/theme/tokens.dart';
+import '../../shared/widgets/app_widgets.dart';
 import 'funding_service.dart';
 import 'funding_source.dart';
 
@@ -12,44 +13,27 @@ class FundingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final fundingSources = ref.watch(fundingServiceProvider);
 
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        backgroundColor: AppTheme.backgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppTheme.textPrimary,
-            size: 28,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text(
-          'Funding Sources',
-          style: TextStyle(
-            color: AppTheme.textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        centerTitle: true,
+    return AppScaffold(
+      title: 'Funding Sources',
+      titleStyle: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: AppFontSize.f20,
+        fontWeight: FontWeight.w900,
       ),
-      body: SafeArea(
-        child: fundingSources.isEmpty
-            ? _buildEmptyState(context)
-            : _buildFundingList(fundingSources, ref, context),
-      ),
+      padding: EdgeInsets.zero,
+      body: fundingSources.isEmpty
+          ? _buildEmptyState(context)
+          : _buildFundingList(fundingSources, ref, context),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddOptions(context),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.textOnDark,
         elevation: 4,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         icon: const Icon(Icons.add_rounded),
         label: const Text(
           'Add Source',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f15),
         ),
       ),
     );
@@ -58,7 +42,7 @@ class FundingScreen extends ConsumerWidget {
   Widget _buildEmptyState(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32.0),
+        padding: const EdgeInsets.all(AppSpace.xxxl),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -66,51 +50,51 @@ class FundingScreen extends ConsumerWidget {
               width: 100,
               height: 100,
               decoration: BoxDecoration(
-                color: AppTheme.kTeal.withValues(alpha: 0.08),
+                color: AppColors.primary.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.account_balance_wallet_outlined,
                 size: 48,
-                color: AppTheme.kTeal,
+                color: AppColors.primary,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.xxl),
             const Text(
               'No Funding Sources',
               style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 20,
+                color: AppColors.textPrimary,
+                fontSize: AppFontSize.f20,
                 fontWeight: FontWeight.w900,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             const Text(
               'Add a bank account or card to start sending money.',
               style: TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 14,
+                color: AppColors.textSecondary,
+                fontSize: AppFontSize.f14,
                 fontWeight: FontWeight.w500,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: AppSpace.twentyeight),
             SizedBox(
               width: 220,
               child: ElevatedButton.icon(
                 onPressed: () => _showAddOptions(context),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.textOnDark,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                   ),
                   minimumSize: const Size.fromHeight(50),
                 ),
                 icon: const Icon(Icons.add_rounded, size: 20),
                 label: const Text(
                   'Add Source',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f15),
                 ),
               ),
             ),
@@ -126,7 +110,7 @@ class FundingScreen extends ConsumerWidget {
     BuildContext context,
   ) {
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+      padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.sm, AppSpace.xl, AppSpace.fabClearance),
       itemCount: sources.length,
       itemBuilder: (context, index) {
         final source = sources[index];
@@ -143,14 +127,14 @@ class FundingScreen extends ConsumerWidget {
     final isBank = source.type == FundingSourceType.bankAccount;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: AppSpace.fourteen),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.dividerColor),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.04),
+            color: AppColors.primary.withValues(alpha: 0.04),
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),
@@ -158,24 +142,24 @@ class FundingScreen extends ConsumerWidget {
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 10,
+          horizontal: AppSpace.lg,
+          vertical: AppSpace.ten,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
         leading: Container(
           width: 48,
           height: 48,
           decoration: BoxDecoration(
             color: isBank
-                ? AppTheme.kTeal.withValues(alpha: 0.08)
-                : AppTheme.kCoral.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(14),
+                ? AppColors.primary.withValues(alpha: 0.08)
+                : AppColors.secondary.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: Icon(
             isBank ? Icons.account_balance_rounded : Icons.credit_card_rounded,
-            color: isBank ? AppTheme.kTeal : AppTheme.kCoral,
+            color: isBank ? AppColors.primary : AppColors.secondary,
             size: 24,
           ),
         ),
@@ -187,28 +171,28 @@ class FundingScreen extends ConsumerWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: AppTheme.textPrimary,
+                  color: AppColors.textPrimary,
                   fontWeight: FontWeight.w800,
-                  fontSize: 16,
+                  fontSize: AppFontSize.f16,
                 ),
               ),
             ),
             if (source.isDefault) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
+                  horizontal: AppSpace.ten,
+                  vertical: AppSpace.xs,
                 ),
                 decoration: BoxDecoration(
-                  color: AppTheme.successColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  color: AppColors.success.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: const Text(
                   'Default',
                   style: TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.successColor,
+                    fontSize: AppFontSize.f11,
+                    color: AppColors.success,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -217,24 +201,24 @@ class FundingScreen extends ConsumerWidget {
           ],
         ),
         subtitle: Padding(
-          padding: const EdgeInsets.only(top: 4.0),
+          padding: const EdgeInsets.only(top: AppSpace.xs),
           child: Text(
             source.lastFour != null ? '•••• ${source.lastFour}' : 'Connected',
             style: const TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 13,
+              color: AppColors.textSecondary,
+              fontSize: AppFontSize.f13,
               fontWeight: FontWeight.w500,
             ),
           ),
         ),
         trailing: PopupMenuButton<String>(
-          color: Colors.white,
+          color: AppColors.card,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           icon: const Icon(
             Icons.more_vert_rounded,
-            color: AppTheme.textSecondary,
+            color: AppColors.textSecondary,
           ),
           onSelected: (value) {
             switch (value) {
@@ -254,14 +238,14 @@ class FundingScreen extends ConsumerWidget {
                   children: [
                     Icon(
                       Icons.star_border_rounded,
-                      color: AppTheme.textPrimary,
+                      color: AppColors.textPrimary,
                     ),
-                    SizedBox(width: 10),
+                    SizedBox(width: AppSpace.ten),
                     Text(
                       'Set as Default',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.textPrimary,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ],
@@ -271,12 +255,12 @@ class FundingScreen extends ConsumerWidget {
               value: 'delete',
               child: Row(
                 children: [
-                  Icon(Icons.delete_outline_rounded, color: AppTheme.errorColor),
-                  SizedBox(width: 10),
+                  Icon(Icons.delete_outline_rounded, color: AppColors.error),
+                  SizedBox(width: AppSpace.ten),
                   Text(
                     'Delete',
                     style: TextStyle(
-                      color: AppTheme.errorColor,
+                      color: AppColors.error,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -297,23 +281,23 @@ class FundingScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: AppColors.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
         title: const Text(
           'Remove Funding Source',
           style: TextStyle(
-            color: AppTheme.textPrimary,
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w900,
           ),
         ),
         content: Text(
           'Are you sure you want to remove ${source.displayName}?',
-          style: const TextStyle(color: AppTheme.textSecondary),
+          style: const TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => context.pop(),
-            style: TextButton.styleFrom(foregroundColor: AppTheme.textSecondary),
+            style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
             child: const Text(
               'Cancel',
               style: TextStyle(fontWeight: FontWeight.w800),
@@ -329,7 +313,7 @@ class FundingScreen extends ConsumerWidget {
                 const SnackBar(content: Text('Funding source removed')),
               );
             },
-            style: TextButton.styleFrom(foregroundColor: AppTheme.errorColor),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
             child: const Text(
               'Remove',
               style: TextStyle(fontWeight: FontWeight.w800),
@@ -343,12 +327,12 @@ class FundingScreen extends ConsumerWidget {
   void _showAddOptions(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.card,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
       ),
       builder: (context) => Container(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
+        padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.xxl, AppSpace.xxl, AppSpace.huge),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -356,42 +340,42 @@ class FundingScreen extends ConsumerWidget {
             const Text(
               'Add Funding Source',
               style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 20,
+                color: AppColors.textPrimary,
+                fontSize: AppFontSize.f20,
                 fontWeight: FontWeight.w900,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.xxl),
             Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               child: ListTile(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
                 leading: Container(
-                  width: 40,
-                  height: 40,
+                  width: AppSpace.huge,
+                  height: AppSpace.huge,
                   decoration: BoxDecoration(
-                    color: AppTheme.kTeal.withValues(alpha: 0.08),
+                    color: AppColors.primary.withValues(alpha: 0.08),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.account_balance_rounded,
-                    color: AppTheme.kTeal,
+                    color: AppColors.primary,
                   ),
                 ),
                 title: const Text(
                   'Bank Account',
                   style: TextStyle(
-                    color: AppTheme.textPrimary,
+                    color: AppColors.textPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 subtitle: const Text(
                   'Link via Plaid',
                   style: TextStyle(
-                    color: AppTheme.textSecondary,
+                    color: AppColors.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -401,37 +385,37 @@ class FundingScreen extends ConsumerWidget {
                 },
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               child: ListTile(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
                 leading: Container(
-                  width: 40,
-                  height: 40,
+                  width: AppSpace.huge,
+                  height: AppSpace.huge,
                   decoration: BoxDecoration(
-                    color: AppTheme.kCoral.withValues(alpha: 0.08),
+                    color: AppColors.secondary.withValues(alpha: 0.08),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.credit_card_rounded,
-                    color: AppTheme.kCoral,
+                    color: AppColors.secondary,
                   ),
                 ),
                 title: const Text(
                   'Debit Card',
                   style: TextStyle(
-                    color: AppTheme.textPrimary,
+                    color: AppColors.textPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 subtitle: const Text(
                   'Add card details',
                   style: TextStyle(
-                    color: AppTheme.textSecondary,
+                    color: AppColors.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),

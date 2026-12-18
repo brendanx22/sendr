@@ -1,8 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../core/l10n/strings.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/utils/validators.dart';
+import '../onboarding/data/onboarding_services.dart';
 import 'auth_service.dart';
 
+/// OTP verification. Correct mock code is `123456` (see MockAuthService).
+/// Auto-submits on the 6th digit; wrong codes count toward a 5-attempt
+/// lockout, codes expire after 2 minutes, resend has a 30s cooldown and a
+/// 5-resend session cap.
 class OtpVerificationScreen extends ConsumerStatefulWidget {
   const OtpVerificationScreen({super.key});
 
@@ -11,25 +24,50 @@ class OtpVerificationScreen extends ConsumerStatefulWidget {
       _OtpVerificationScreenState();
 }
 
-class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
+class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _otpController = TextEditingController();
   final FocusNode _otpFocusNode = FocusNode();
+
+  bool _isVerifying = false;
   bool _isResending = false;
+  bool _expired = false;
+  bool _locked = false;
+  String? _error;
   int _resendCountdown = 30;
+  int _resendsUsed = 0;
+  Timer? _ticker;
+  late final AnimationController _shakeController;
+
+  static const _maxResends = 5;
+
+  String get _phone {
+    final auth = ref.read(authServiceProvider);
+    return auth.phone?.isNotEmpty == true
+        ? auth.phone!
+        : (auth.email ?? '');
+  }
 
   @override
   void initState() {
     super.initState();
+    _shakeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
     _startResendCountdown();
     _otpController.addListener(_onOtpChanged);
-    // Auto-focus the OTP input
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _otpFocusNode.requestFocus();
+      // Start a fresh OTP session for this screen.
+      ref.read(authApiProvider).sendOtp(_phone);
     });
   }
 
   @override
   void dispose() {
+    _ticker?.cancel();
+    _shakeController.dispose();
     _otpController.removeListener(_onOtpChanged);
     _otpController.dispose();
     _otpFocusNode.dispose();
@@ -37,70 +75,133 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   }
 
   void _onOtpChanged() {
-    if (_otpController.text.length == 6) {
-      _handleVerify();
+    if (_error != null || _expired) {
+      setState(() {
+        _error = null;
+        _expired = false;
+      });
+    }
+    if (_otpController.text.length == 6 && !_isVerifying && !_locked) {
+      _verify();
     }
   }
 
   void _startResendCountdown() {
-    Future.doWhile(() async {
-      await Future.delayed(const Duration(seconds: 1));
-      if (!mounted) return false;
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
       setState(() {
-        if (_resendCountdown > 0) {
-          _resendCountdown--;
-        }
+        if (_resendCountdown > 0) _resendCountdown--;
+        if (_locked && _resendCountdown == 0) _locked = false;
       });
-      return _resendCountdown > 0;
     });
   }
 
-  Future<void> _handleVerify() async {
-    final otp = _otpController.text;
-    if (otp.length == 6) {
-      try {
-        await ref.read(authServiceProvider.notifier).verifyOtp(otp);
-        // Router will automatically redirect after OTP verification
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('OTP verification failed: ${e.toString()}'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
+  Future<void> _verify() async {
+    final code = _otpController.text;
+    if (!Validators.isValidOtp(code)) return;
+    setState(() => _isVerifying = true);
+    try {
+      await ref.read(authApiProvider).verifyOtp(_phone, code);
+      if (!mounted) return;
+      ref.read(authServiceProvider.notifier).markOtpVerified();
+      // Router redirect takes it from here (PIN → biometric → details).
+    } on OtpExpired {
+      if (mounted) {
+        setState(() {
+          _expired = true;
+          _isVerifying = false;
+          _otpController.clear();
+        });
       }
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter the full 6-digit code')),
-      );
+    } on OtpLocked catch (e) {
+      if (mounted) {
+        setState(() {
+          _locked = true;
+          _isVerifying = false;
+          _otpController.clear();
+          _resendCountdown = e.retryAfter.inSeconds.clamp(1, 60);
+          _error = AppStrings.otpLocked;
+        });
+        _startResendCountdown();
+      }
+    } on OtpInvalid catch (e) {
+      if (mounted) {
+        _shakeController.forward(from: 0);
+        setState(() {
+          _isVerifying = false;
+          _error =
+              '${AppStrings.otpWrongCode} ${AppStrings.otpAttemptsLeft(e.attemptsLeft)}';
+          _otpController.clear();
+        });
+        _otpFocusNode.requestFocus();
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isVerifying = false;
+          _error = 'Something went wrong. Check your connection and retry.';
+          _otpController.clear();
+        });
+      }
     }
   }
 
-  Future<void> _handleResend() async {
-    if (_resendCountdown == 0) {
-      setState(() {
-        _isResending = true;
-      });
-      // Mock resend OTP
-      await Future.delayed(const Duration(seconds: 1));
+  Future<void> _resend() async {
+    if (_resendCountdown > 0 || _isResending) return;
+    if (_resendsUsed >= _maxResends) {
+      setState(() => _error = AppStrings.otpTooManyResends);
+      return;
+    }
+    setState(() {
+      _isResending = true;
+      _error = null;
+      _expired = false;
+    });
+    try {
+      await ref.read(authApiProvider).resendOtp(_phone);
       if (!mounted) return;
       setState(() {
-        _isResending = false;
+        _resendsUsed++;
         _resendCountdown = 30;
-        _startResendCountdown();
+        _otpController.clear();
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Verification code resent successfully')),
-      );
+      _startResendCountdown();
+      _otpFocusNode.requestFocus();
+    } on OtpLocked catch (e) {
+      if (mounted) {
+        setState(() {
+          _resendCountdown = e.retryAfter.inSeconds.clamp(1, 60);
+          _error = AppStrings.otpTooManyResends;
+        });
+        _startResendCountdown();
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not resend. Try again.');
+    } finally {
+      if (mounted) setState(() => _isResending = false);
+    }
+  }
+
+  void _editNumber() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/welcome');
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final masked = Validators.maskPhone(_phone);
+    final canResend =
+        _resendCountdown == 0 && _resendsUsed < _maxResends && !_locked;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0806),
+      backgroundColor: AppColors.warmBase,
       body: SizedBox.expand(
         child: Container(
           decoration: const BoxDecoration(
@@ -108,18 +209,17 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0xFF3A2F28), // Warm dark top
-                Color(0xFF29201B), // Smooth transition
-                Color(0xFF1B1410), // Mid dark transition
-                Color(0xFF110D09), // Deep dark transition
-                Color(0xFF0A0806), // Pure dark bottom
+                AppColors.warmTop,
+                AppColors.warmMid,
+                AppColors.warmTransition,
+                AppColors.warmDeep,
+                AppColors.warmBase,
               ],
               stops: [0.0, 0.28, 0.55, 0.80, 1.0],
             ),
           ),
           child: Stack(
             children: [
-              // Top-right radial warm aura highlight
               Positioned.fill(
                 child: Container(
                   decoration: BoxDecoration(
@@ -127,135 +227,176 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                       center: const Alignment(0.85, -0.85),
                       radius: 1.35,
                       colors: [
-                        const Color(0xFF705646).withValues(alpha: 0.42),
-                        const Color(0xFF574235).withValues(alpha: 0.25),
-                        const Color(0xFF3D2C22).withValues(alpha: 0.10),
-                        const Color(0xFF241811).withValues(alpha: 0.03),
-                        Colors.transparent,
+                        AppColors.warmHighlight.withValues(alpha: 0.42),
+                        AppColors.warmAura.withValues(alpha: 0.25),
+                        AppColors.warmGlow.withValues(alpha: 0.10),
+                        AppColors.warmOuter.withValues(alpha: 0.03),
+                        AppColors.transparent,
                       ],
                       stops: const [0.0, 0.30, 0.60, 0.85, 1.0],
                     ),
                   ),
                 ),
               ),
-              // Main content
               SafeArea(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 24,
+                    horizontal: AppSpace.xxl,
+                    vertical: AppSpace.xxl,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Circular back button
                       Align(
                         alignment: Alignment.centerLeft,
                         child: Container(
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.06),
+                            color: AppColors.textOnDark.withValues(alpha: 0.06),
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.12),
-                              width: 1,
+                              color: AppColors.textOnDark.withValues(alpha: 0.12),
                             ),
                           ),
                           child: InkWell(
-                            onTap: () {
-                              ref.read(authServiceProvider.notifier).logout();
-                              if (context.canPop()) {
-                                context.pop();
-                              } else {
-                                context.go('/welcome');
-                              }
-                            },
+                            onTap: _editNumber,
                             customBorder: const CircleBorder(),
                             child: const Icon(
                               Icons.chevron_left_rounded,
-                              color: Color(0xFFf5f4f2),
+                              color: AppColors.textOnDarkSoft,
                               size: 24,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 32),
-
-                      // Headline
-                      const Text(
-                        'We sent you a\nverification code',
-                        style: TextStyle(
-                          color: Color(0xFFf5f4f2),
-                          fontSize: 32,
+                      const SizedBox(height: AppSpace.xxxl),
+                      Text(
+                        AppStrings.otpTitle,
+                        style: const TextStyle(
+                          color: AppColors.textOnDarkSoft,
+                          fontSize: AppFontSize.f32,
                           fontWeight: FontWeight.bold,
                           height: 1.2,
                         ),
                       ),
-                      const SizedBox(height: 36),
-
-                      // 6-digit OTP input boxes
-                      _OtpInputRow(
-                        controller: _otpController,
-                        focusNode: _otpFocusNode,
-                        length: 6,
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Helper text with target email
-                      Consumer(
-                        builder: (context, ref, child) {
-                          final authState = ref.watch(authServiceProvider);
-                          final email = authState.email ?? 'fortune@sendr.app';
-                          return Text(
-                            'Enter the 6-digit code sent to\n$email',
-                            style: const TextStyle(
-                              color: Color(0xFF888888),
-                              fontSize: 14,
-                              height: 1.4,
+                      const SizedBox(height: AppSpace.md),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              '${AppStrings.otpSentTo(masked)}  ',
+                              style: const TextStyle(
+                                color: AppColors.textOnDarkDim,
+                                fontSize: AppFontSize.f14,
+                              ),
                             ),
+                          ),
+                          GestureDetector(
+                            onTap: _editNumber,
+                            child: const Text(
+                              AppStrings.otpEditNumber,
+                              style: TextStyle(
+                                color: AppColors.textOnDarkSoft,
+                                fontSize: AppFontSize.f14,
+                                fontWeight: FontWeight.bold,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpace.thirtysix),
+                      AnimatedBuilder(
+                        animation: _shakeController,
+                        builder: (context, child) {
+                          final t = _shakeController.value;
+                          final dx = t < 0.2
+                              ? -8 * (t / 0.2)
+                              : t < 0.4
+                                  ? 8 * ((t - 0.2) / 0.2)
+                                  : t < 0.6
+                                      ? -5 * ((t - 0.4) / 0.2)
+                                      : t < 0.8
+                                          ? 5 * ((t - 0.6) / 0.2)
+                                          : 0.0;
+                          return Transform.translate(
+                            offset: Offset(dx, 0),
+                            child: child,
                           );
                         },
+                        child: _OtpInputRow(
+                          controller: _otpController,
+                          focusNode: _otpFocusNode,
+                          length: 6,
+                          hasError: _error != null || _expired,
+                          isVerifying: _isVerifying,
+                        ),
                       ),
-                      const SizedBox(height: 32),
-
-                      // Resend timer
+                      if (_expired) ...[
+                        const SizedBox(height: AppSpace.md),
+                        _ErrorLine(
+                          icon: Icons.timer_off_outlined,
+                          text: AppStrings.otpExpired,
+                        ),
+                      ] else if (_error != null) ...[
+                        const SizedBox(height: AppSpace.md),
+                        _ErrorLine(icon: Icons.error_outline_rounded, text: _error!),
+                      ],
+                      const SizedBox(height: AppSpace.xxl),
                       Center(
                         child: _isResending
                             ? const SizedBox(
-                                width: 20,
-                                height: 20,
+                                width: AppSpace.xl,
+                                height: AppSpace.xl,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                    Color(0xFFf5f4f2),
+                                    AppColors.textOnDarkSoft,
                                   ),
                                 ),
                               )
                             : GestureDetector(
-                                onTap: _resendCountdown == 0
-                                    ? _handleResend
-                                    : null,
+                                onTap: canResend ? _resend : null,
                                 child: Text(
                                   _resendCountdown > 0
-                                      ? 'Resend code in ${_resendCountdown}s'
-                                      : 'Resend code',
+                                      ? '${AppStrings.otpResend} ${Formatters.formatCountdown(Duration(seconds: _resendCountdown))}'
+                                      : AppStrings.otpResend,
                                   style: TextStyle(
-                                    color: _resendCountdown == 0
-                                        ? const Color(0xFFf5f4f2)
-                                        : const Color(0xFF888888),
-                                    fontSize: 14,
-                                    fontWeight: _resendCountdown == 0
+                                    color: canResend
+                                        ? AppColors.textOnDarkSoft
+                                        : AppColors.textOnDarkDim,
+                                    fontSize: AppFontSize.f14,
+                                    fontWeight: canResend
                                         ? FontWeight.bold
                                         : FontWeight.normal,
                                   ),
                                 ),
                               ),
                       ),
-                      const SizedBox(height: 32),
-
-                      // Verify button
-                      _SubmitButton(onPressed: _handleVerify, label: 'Verify'),
+                      const SizedBox(height: AppSpace.xxl),
+                      if (_isVerifying)
+                        const Center(
+                          child: SizedBox(
+                            width: AppSpace.xl,
+                            height: AppSpace.xl,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                AppColors.textOnDarkSoft,
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        Text(
+                          'Codes expire after 2 minutes.',
+                          style: TextStyle(
+                            color: AppColors.textOnDarkDim,
+                            fontSize: AppFontSize.f12,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
                     ],
                   ),
                 ),
@@ -268,15 +409,46 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   }
 }
 
+class _ErrorLine extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _ErrorLine({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, color: AppColors.danger, size: 16),
+        const SizedBox(width: AppSpace.xs),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: AppColors.danger,
+              fontSize: AppFontSize.f13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _OtpInputRow extends StatefulWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final int length;
+  final bool hasError;
+  final bool isVerifying;
 
   const _OtpInputRow({
     required this.controller,
     required this.focusNode,
     required this.length,
+    this.hasError = false,
+    this.isVerifying = false,
   });
 
   @override
@@ -298,13 +470,8 @@ class _OtpInputRowState extends State<_OtpInputRow> {
     super.dispose();
   }
 
-  void _onTextChanged() {
-    setState(() {});
-  }
-
-  void _onFocusChanged() {
-    setState(() {});
-  }
+  void _onTextChanged() => setState(() {});
+  void _onFocusChanged() => setState(() {});
 
   @override
   Widget build(BuildContext context) {
@@ -313,7 +480,6 @@ class _OtpInputRowState extends State<_OtpInputRow> {
 
     return Stack(
       children: [
-        // 1. Background 6 OTP boxes
         Row(
           children: List.generate(widget.length, (index) {
             final char = index < text.length ? text[index] : '';
@@ -324,57 +490,72 @@ class _OtpInputRowState extends State<_OtpInputRow> {
               child: Container(
                 height: 56,
                 margin: EdgeInsets.only(
-                  left: index == 0 ? 0 : 4,
-                  right: index == widget.length - 1 ? 0 : 4,
+                  left: index == 0 ? 0 : AppSpace.xs,
+                  right: index == widget.length - 1 ? 0 : AppSpace.xs,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.055),
-                  borderRadius: BorderRadius.circular(20),
+                  color: AppColors.textOnDark.withValues(alpha: 0.055),
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
                   border: Border.all(
-                    color: isCurrent
-                        ? Colors.white.withValues(alpha: 0.45)
-                        : isFilled
-                        ? Colors.white.withValues(alpha: 0.25)
-                        : Colors.white.withValues(alpha: 0.12),
+                    color: widget.hasError
+                        ? AppColors.danger
+                        : isCurrent
+                            ? AppColors.textOnDark.withValues(alpha: 0.45)
+                            : isFilled
+                                ? AppColors.textOnDark.withValues(alpha: 0.25)
+                                : AppColors.textOnDark.withValues(alpha: 0.12),
                     width: 1,
                   ),
                 ),
                 alignment: Alignment.center,
-                child: char.isNotEmpty
-                    ? Text(
-                        char,
-                        style: const TextStyle(
-                          color: Color(0xFFf5f4f2),
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                child: widget.isVerifying && isFilled
+                    ? const SizedBox(
+                        width: AppSpace.md,
+                        height: AppSpace.md,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            AppColors.textOnDarkSoft,
+                          ),
                         ),
                       )
-                    : (isCurrent
-                          ? Container(
-                              width: 1.5,
-                              height: 20,
-                              color: const Color(0xFFf5f4f2),
-                            )
-                          : const SizedBox.shrink()),
+                    : char.isNotEmpty
+                        ? Text(
+                            char,
+                            style: const TextStyle(
+                              color: AppColors.textOnDarkSoft,
+                              fontSize: AppFontSize.f20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          )
+                        : (isCurrent
+                            ? Container(
+                                width: 1.5,
+                                height: AppSpace.xl,
+                                color: AppColors.textOnDarkSoft,
+                              )
+                            : const SizedBox.shrink()),
               ),
             );
           }),
         ),
-
-        // 2. Transparent TextField on TOP of Stack to capture all tap and key events directly
         Positioned.fill(
           child: TextField(
             controller: widget.controller,
             focusNode: widget.focusNode,
             keyboardType: TextInputType.number,
             maxLength: widget.length,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             enableInteractiveSelection: false,
             showCursor: false,
-            cursorColor: Colors.transparent,
-            style: const TextStyle(color: Colors.transparent, fontSize: 1),
+            cursorColor: AppColors.transparent,
+            style: const TextStyle(
+              color: AppColors.transparent,
+              fontSize: AppFontSize.f1,
+            ),
             decoration: const InputDecoration(
               counterText: '',
-              fillColor: Colors.transparent,
+              fillColor: AppColors.transparent,
               filled: true,
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
@@ -384,73 +565,6 @@ class _OtpInputRowState extends State<_OtpInputRow> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _SubmitButton extends StatefulWidget {
-  final Future<void> Function()? onPressed;
-  final String label;
-
-  const _SubmitButton({required this.onPressed, required this.label});
-
-  @override
-  State<_SubmitButton> createState() => _SubmitButtonState();
-}
-
-class _SubmitButtonState extends State<_SubmitButton> {
-  bool _isLoading = false;
-
-  Future<void> _handlePress() async {
-    if (_isLoading) return;
-    setState(() {
-      _isLoading = true;
-    });
-    try {
-      await widget.onPressed?.call();
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 64,
-      child: ElevatedButton(
-        onPressed: widget.onPressed == null || _isLoading ? null : _handlePress,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFf5f4f2),
-          foregroundColor: const Color(0xFF0a0806),
-          disabledBackgroundColor: const Color(
-            0xFFf5f4f2,
-          ).withValues(alpha: 0.5),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(32),
-          ),
-          elevation: 0,
-        ),
-        child: _isLoading
-            ? const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0a0806)),
-                ),
-              )
-            : Text(
-                widget.label,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-      ),
     );
   }
 }

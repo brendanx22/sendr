@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../shared/theme/app_theme.dart';
 import '../transfer/corridor_config.dart';
 import 'recipient_service.dart';
 import 'recipient.dart';
@@ -77,7 +77,7 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         bottom: false,
         child: Center(
@@ -85,12 +85,12 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
             constraints: const BoxConstraints(maxWidth: 460),
             child: Column(
               children: [
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.lg),
                 const _AddRecipientHeader(),
-                const SizedBox(height: 26),
+                const SizedBox(height: AppSpace.twentysix),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 132),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.xxl, 0, AppSpace.xxl, AppSpace.bottomNavClearance),
                     child: Form(
                       key: _formKey,
                       child: Column(
@@ -99,23 +99,23 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
                           const Text(
                             'Recipient Details',
                             style: TextStyle(
-                              color: AppTheme.textPrimary,
-                              fontSize: 22,
+                              color: AppColors.textPrimary,
+                              fontSize: AppFontSize.f22,
                               fontWeight: FontWeight.w900,
                               height: 1,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpace.sm),
                           const Text(
                             'Add a new recipient to send money to.',
                             style: TextStyle(
-                              color: AppTheme.textSecondary,
-                              fontSize: 14,
+                              color: AppColors.textSecondary,
+                              fontSize: AppFontSize.f14,
                               fontWeight: FontWeight.w500,
                               height: 1.4,
                             ),
                           ),
-                          const SizedBox(height: 32),
+                          const SizedBox(height: AppSpace.xxxl),
                           _FormField(
                             controller: _nameController,
                             labelText: 'Recipient Name',
@@ -128,7 +128,7 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: AppSpace.eighteen),
                           _BankDropdown(
                             value: _selectedBank,
                             items: _nigerianBanks,
@@ -144,7 +144,7 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: AppSpace.eighteen),
                           _FormField(
                             controller: _accountNumberController,
                             labelText: 'Account Number',
@@ -162,7 +162,7 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: AppSpace.eighteen),
                           _FormField(
                             controller: _confirmAccountNumberController,
                             labelText: 'Confirm Account Number',
@@ -180,7 +180,7 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: AppSpace.eighteen),
                           _FormField(
                             controller: _bvnController,
                             labelText: 'BVN (Optional)',
@@ -197,24 +197,24 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: AppSpace.eighteen),
                           _FormField(
                             controller: _relationshipController,
                             labelText: 'Relationship (Optional)',
                             hintText: 'e.g. Family, friend',
                             icon: Icons.people_outline_rounded,
                           ),
-                          const SizedBox(height: 32),
+                          const SizedBox(height: AppSpace.xxxl),
                           const Text(
                             'Double-check the account details before saving. Transfers sent to the wrong account may not be recoverable.',
                             style: TextStyle(
-                              color: AppTheme.textSecondary,
-                              fontSize: 13,
+                              color: AppColors.textSecondary,
+                              fontSize: AppFontSize.f13,
                               fontWeight: FontWeight.w600,
                               height: 1.4,
                             ),
                           ),
-                          const SizedBox(height: 32),
+                          const SizedBox(height: AppSpace.xxxl),
                           _SubmitButton(onPressed: _handleAddRecipient),
                         ],
                       ),
@@ -236,14 +236,14 @@ class _AddRecipientHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.xxl),
       child: Stack(
         alignment: Alignment.center,
         children: [
           Align(
             alignment: Alignment.centerLeft,
             child: Material(
-              color: Colors.white,
+              color: AppColors.card,
               shape: const CircleBorder(),
               child: InkWell(
                 customBorder: const CircleBorder(),
@@ -253,7 +253,7 @@ class _AddRecipientHeader extends StatelessWidget {
                   height: 58,
                   child: Icon(
                     Icons.close_rounded,
-                    color: AppTheme.primaryColor,
+                    color: AppColors.primary,
                     size: 28,
                   ),
                 ),
@@ -263,8 +263,8 @@ class _AddRecipientHeader extends StatelessWidget {
           const Text(
             'Add Recipient',
             style: TextStyle(
-              color: AppTheme.textPrimary,
-              fontSize: 22,
+              color: AppColors.textPrimary,
+              fontSize: AppFontSize.f22,
               fontWeight: FontWeight.w900,
               height: 1,
             ),
@@ -297,8 +297,8 @@ class _FormField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: TextFormField(
         controller: controller,
         keyboardType: keyboardType,
@@ -306,30 +306,30 @@ class _FormField extends StatelessWidget {
         decoration: InputDecoration(
           labelText: labelText,
           hintText: hintText,
-          prefixIcon: Icon(icon, color: AppTheme.primaryColor),
+          prefixIcon: Icon(icon, color: AppColors.primary),
           counterText: '',
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(20),
-            borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            borderSide: BorderSide(color: AppColors.primary, width: AppSpace.xxs),
           ),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: AppColors.surface,
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 16,
+            horizontal: AppSpace.eighteen,
+            vertical: AppSpace.lg,
           ),
         ),
         style: const TextStyle(
-          color: AppTheme.textPrimary,
-          fontSize: 16,
+          color: AppColors.textPrimary,
+          fontSize: AppFontSize.f16,
           fontWeight: FontWeight.w600,
         ),
         validator: validator,
@@ -354,38 +354,38 @@ class _BankDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: DropdownButtonFormField<String>(
         initialValue: value,
         decoration: InputDecoration(
           labelText: 'Bank',
           prefixIcon: const Icon(
             Icons.account_balance_outlined,
-            color: AppTheme.primaryColor,
+            color: AppColors.primary,
           ),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(20),
-            borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            borderSide: BorderSide(color: AppColors.primary, width: AppSpace.xxs),
           ),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: AppColors.surface,
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 16,
+            horizontal: AppSpace.eighteen,
+            vertical: AppSpace.lg,
           ),
         ),
         style: const TextStyle(
-          color: AppTheme.textPrimary,
-          fontSize: 16,
+          color: AppColors.textPrimary,
+          fontSize: AppFontSize.f16,
           fontWeight: FontWeight.w600,
         ),
         items: items.map((bank) {
@@ -406,19 +406,19 @@ class _SubmitButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppTheme.primaryColor,
-      borderRadius: BorderRadius.circular(20),
+      color: AppColors.primary,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: Container(
           height: 56,
           alignment: Alignment.center,
           child: const Text(
             'Add Recipient',
             style: TextStyle(
-              color: Colors.white,
-              fontSize: 17,
+              color: AppColors.textOnDark,
+              fontSize: AppFontSize.f17,
               fontWeight: FontWeight.w800,
               height: 1,
             ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/theme/tokens.dart';
+import '../../shared/widgets/app_widgets.dart';
 import 'funding_service.dart';
 import 'funding_source.dart';
 
@@ -45,18 +47,10 @@ class _AddBankScreenState extends ConsumerState<AddBankScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text('Link Bank Account'),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Form(
+    return AppScaffold(
+      title: 'Link Bank Account',
+      scrollable: true,
+      body: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,50 +58,56 @@ class _AddBankScreenState extends ConsumerState<AddBankScreen> {
                 const Text(
                   'Bank Account Details',
                   style: TextStyle(
-                    fontSize: 24,
+                    fontSize: AppFontSize.f24,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 const Text(
                   'Securely link your bank account via Plaid to fund transfers.',
                   style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey,
+                    fontSize: AppFontSize.f14,
+                    color: AppColors.textHint,
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpace.xxxl),
                 
                 // Plaid Link Button (Mock)
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(AppSpace.xl),
                   decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.blue.shade200),
+                    color: AppColors.secondary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    border: Border.all(
+                      color: AppColors.secondary.withValues(alpha: 0.25),
+                    ),
                   ),
                   child: Column(
                     children: [
-                      const Icon(Icons.account_balance, size: 48, color: Colors.blue),
-                      const SizedBox(height: 12),
+                      const Icon(
+                        Icons.account_balance,
+                        size: 48,
+                        color: AppColors.secondary,
+                      ),
+                      const SizedBox(height: AppSpace.md),
                       const Text(
                         'Link with Plaid',
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: AppFontSize.f18,
                           fontWeight: FontWeight.bold,
-                          color: Colors.blue,
+                          color: AppColors.secondary,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpace.xs),
                       Text(
                         'Securely connect your bank account',
                         style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
+                          fontSize: AppFontSize.f12,
+                          color: AppColors.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpace.lg),
                       OutlinedButton.icon(
                         onPressed: () {
                           // Mock Plaid link - would integrate actual Plaid SDK
@@ -116,32 +116,30 @@ class _AddBankScreenState extends ConsumerState<AddBankScreen> {
                         icon: const Icon(Icons.link),
                         label: const Text('Connect Bank'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.blue,
+                          foregroundColor: AppColors.secondary,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpace.xxxl),
                 const Row(
                   children: [
                     Expanded(child: Divider()),
                     Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      child: Text('OR ENTER MANUALLY', style: TextStyle(color: Colors.grey)),
+                      padding: EdgeInsets.symmetric(horizontal: AppSpace.lg),
+                      child: Text('OR ENTER MANUALLY', style: TextStyle(color: AppColors.textHint)),
                     ),
                     Expanded(child: Divider()),
                   ],
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpace.xxxl),
                 
                 // Manual Entry
-                TextFormField(
+                AppTextField(
                   controller: _accountNameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Account Holder Name',
-                    prefixIcon: Icon(Icons.person_outline),
-                  ),
+                  labelText: 'Account Holder Name',
+                  prefixIcon: Icons.person_outline,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter account holder name';
@@ -149,16 +147,14 @@ class _AddBankScreenState extends ConsumerState<AddBankScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
+                const SizedBox(height: AppSpace.lg),
+                AppTextField(
                   controller: _routingNumberController,
                   keyboardType: TextInputType.number,
                   maxLength: 9,
-                  decoration: const InputDecoration(
-                    labelText: 'Routing Number',
-                    prefixIcon: Icon(Icons.numbers),
-                    counterText: '',
-                  ),
+                  counterText: '',
+                  labelText: 'Routing Number',
+                  prefixIcon: Icons.numbers,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter routing number';
@@ -169,14 +165,12 @@ class _AddBankScreenState extends ConsumerState<AddBankScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
+                const SizedBox(height: AppSpace.lg),
+                AppTextField(
                   controller: _accountNumberController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Account Number',
-                    prefixIcon: Icon(Icons.account_balance),
-                  ),
+                  labelText: 'Account Number',
+                  prefixIcon: Icons.account_balance,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter account number';
@@ -184,14 +178,12 @@ class _AddBankScreenState extends ConsumerState<AddBankScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
+                const SizedBox(height: AppSpace.lg),
+                AppTextField(
                   controller: _confirmAccountNumberController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Confirm Account Number',
-                    prefixIcon: Icon(Icons.account_balance),
-                  ),
+                  labelText: 'Confirm Account Number',
+                  prefixIcon: Icons.account_balance,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please confirm account number';
@@ -202,22 +194,14 @@ class _AddBankScreenState extends ConsumerState<AddBankScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 32),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _handleAddBank,
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: const Text('Link Bank Account'),
-                  ),
+                const SizedBox(height: AppSpace.xxxl),
+                AppButton(
+                  label: 'Link Bank Account',
+                  onPressed: _handleAddBank,
                 ),
               ],
             ),
           ),
-        ),
-      ),
     );
   }
 

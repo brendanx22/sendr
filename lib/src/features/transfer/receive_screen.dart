@@ -1,46 +1,29 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/tokens.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
-import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/app_widgets.dart';
 
 class ReceiveScreen extends StatelessWidget {
   const ReceiveScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        backgroundColor: AppTheme.backgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppTheme.textPrimary,
-            size: 24,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text(
-          'Receive',
-          style: TextStyle(
-            color: AppTheme.textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        centerTitle: true,
+    return AppScaffold(
+      title: 'Receive',
+      titleStyle: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: AppFontSize.f18,
+        fontWeight: FontWeight.w800,
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-          child: Column(
+      scrollable: true,
+      padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.lg, AppSpace.xxl, AppSpace.xxxl),
+      body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const _QrCodeCard(),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.xxl),
               const _WalletAddressCard(),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.xxl),
               _ActionButton(
                 icon: Icons.content_copy_rounded,
                 label: 'Copy address',
@@ -54,7 +37,7 @@ class ReceiveScreen extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               _ActionButton(
                 icon: Icons.share_rounded,
                 label: 'Share address',
@@ -64,8 +47,6 @@ class ReceiveScreen extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 }
@@ -77,51 +58,51 @@ class _QrCodeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppTheme.dividerColor),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.hero),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.05),
+            color: AppColors.primary.withValues(alpha: 0.05),
             blurRadius: 22,
             offset: const Offset(0, 10),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(AppSpace.xxxl),
         child: Column(
           children: [
             Container(
               width: 200,
               height: 200,
               decoration: BoxDecoration(
-                color: AppTheme.backgroundColor,
-                borderRadius: BorderRadius.circular(20),
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
               ),
               child: const Center(
                 child: Icon(
                   Icons.qr_code_2_rounded,
                   size: 120,
-                  color: AppTheme.textPrimary,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.xxl),
             const Text(
               'Scan to send money',
               style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 16,
+                color: AppColors.textPrimary,
+                fontSize: AppFontSize.f16,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             const Text(
               'Share this QR code to receive instant transfers',
               style: TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 14,
+                color: AppColors.textSecondary,
+                fontSize: AppFontSize.f14,
                 fontWeight: FontWeight.w500,
                 height: 1.4,
               ),
@@ -140,14 +121,14 @@ class _WalletAddressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppSpace.xxl),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppTheme.dividerColor),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.05),
+            color: AppColors.primary.withValues(alpha: 0.05),
             blurRadius: 22,
             offset: const Offset(0, 10),
           ),
@@ -159,17 +140,17 @@ class _WalletAddressCard extends StatelessWidget {
           const Text(
             'Your wallet address',
             style: TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 14,
+              color: AppColors.textSecondary,
+              fontSize: AppFontSize.f14,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.lg),
             decoration: BoxDecoration(
-              color: AppTheme.backgroundColor,
-              borderRadius: BorderRadius.circular(16),
+              color: AppColors.background,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
             child: Row(
               children: [
@@ -177,15 +158,15 @@ class _WalletAddressCard extends StatelessWidget {
                   child: Text(
                     '0x1234567890abcdef1234567890abcdef12345678',
                     style: const TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontSize: 15,
+                      color: AppColors.textPrimary,
+                      fontSize: AppFontSize.f15,
                       fontWeight: FontWeight.w600,
                       fontFamily: 'monospace',
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.md),
                 GestureDetector(
                   onTap: () {
                     Clipboard.setData(const ClipboardData(
@@ -199,14 +180,14 @@ class _WalletAddressCard extends StatelessWidget {
                     );
                   },
                   child: Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(AppSpace.sm),
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
+                      color: AppColors.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: const Icon(
                       Icons.content_copy_rounded,
-                      color: AppTheme.primaryColor,
+                      color: AppColors.primary,
                       size: 20,
                     ),
                   ),
@@ -237,10 +218,10 @@ class _ActionButton extends StatelessWidget {
       height: 56,
       child: OutlinedButton.icon(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppTheme.textPrimary,
-          side: BorderSide(color: AppTheme.dividerColor),
+          foregroundColor: AppColors.textPrimary,
+          side: BorderSide(color: AppColors.border),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
         ),
         onPressed: onTap,
@@ -248,7 +229,7 @@ class _ActionButton extends StatelessWidget {
         label: Text(
           label,
           style: const TextStyle(
-            fontSize: 16,
+            fontSize: AppFontSize.f16,
             fontWeight: FontWeight.w700,
           ),
         ),

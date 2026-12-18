@@ -10,7 +10,10 @@
 //
 // No external packages required — pure Flutter SDK.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import '../../core/theme/tokens.dart';
 
 class SendrSplashScreen extends StatefulWidget {
   /// Called once the full intro animation has finished playing.
@@ -49,6 +52,14 @@ class _SendrSplashScreenState extends State<SendrSplashScreen>
   late final Animation<double> _tagline;
   late final Animation<double> _spinner;
 
+  final List<Timer> _timers = [];
+
+  void _later(Duration delay, VoidCallback callback) {
+    _timers.add(Timer(delay, () {
+      if (mounted) callback();
+    }));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -84,19 +95,45 @@ class _SendrSplashScreenState extends State<SendrSplashScreen>
       curve: const Interval(0.90, 1.00, curve: Curves.easeOut),
     );
 
-    _controller.forward();
-
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
-        Future.delayed(widget.holdDuration, () {
-          if (mounted) widget.onComplete?.call();
-        });
+        _later(widget.holdDuration, () => widget.onComplete?.call());
       }
     });
+
+    // Start the animation only once frames are actually flowing. On cold
+    // start the engine spends several hundred ms getting to its first
+    // Flutter frame; starting the controller earlier eats the opening of
+    // the intro before the user ever sees it.
+    void start() {
+      if (mounted && _controller.status == AnimationStatus.dismissed) {
+        _controller.forward();
+      }
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _later(const Duration(milliseconds: 250), start);
+    });
+
+    // Fallbacks so the user can never get stuck on a frozen splash:
+    // retry the animation shortly after, and force-complete the intro if
+    // the ticker still hasn't finished within a generous window.
+    _later(const Duration(milliseconds: 900), start);
+    _later(
+      const Duration(seconds: 3) + widget.duration + widget.holdDuration,
+      () {
+        if (_controller.status != AnimationStatus.completed) {
+          widget.onComplete?.call();
+        }
+      },
+    );
   }
 
   @override
   void dispose() {
+    for (final timer in _timers) {
+      timer.cancel();
+    }
     _controller.dispose();
     super.dispose();
   }
@@ -109,16 +146,16 @@ class _SendrSplashScreenState extends State<SendrSplashScreen>
           // Base dark warm linear gradient (matching welcome screen)
           Positioned.fill(
             child: Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0xFF3A2F28), // Warm dark top
-                    Color(0xFF29201B), // Smooth transition
-                    Color(0xFF1B1410), // Mid dark transition
-                    Color(0xFF110D09), // Deep dark transition
-                    Color(0xFF0A0806), // Pure dark bottom
+                    AppColors.warmTop, // Warm dark top
+                    AppColors.warmMid, // Smooth transition
+                    AppColors.warmTransition, // Mid dark transition
+                    AppColors.warmDeep, // Deep dark transition
+                    AppColors.warmBase, // Pure dark bottom
                   ],
                   stops: [0.0, 0.28, 0.55, 0.80, 1.0],
                 ),
@@ -134,11 +171,11 @@ class _SendrSplashScreenState extends State<SendrSplashScreen>
                   center: const Alignment(0.85, -0.85), // Top-right corner
                   radius: 1.35,
                   colors: [
-                    const Color(0xFF705646).withValues(alpha: 0.42), // Warm highlight core
-                    const Color(0xFF574235).withValues(alpha: 0.25), // Soft aura
-                    const Color(0xFF3D2C22).withValues(alpha: 0.10), // Outer subtle glow
-                    const Color(0xFF241811).withValues(alpha: 0.03), // Fading transition
-                    Colors.transparent,                             // Seamless blend
+                    AppColors.warmHighlight.withValues(alpha: 0.42), // Warm highlight core
+                    AppColors.warmAura.withValues(alpha: 0.25), // Soft aura
+                    AppColors.warmGlow.withValues(alpha: 0.10), // Outer subtle glow
+                    AppColors.warmOuter.withValues(alpha: 0.03), // Fading transition
+                    AppColors.transparent,                             // Seamless blend
                   ],
                   stops: const [0.0, 0.30, 0.60, 0.85, 1.0],
                 ),
@@ -163,11 +200,11 @@ class _SendrSplashScreenState extends State<SendrSplashScreen>
                           lineProgress: _line.value,
                           destProgress: _destDot.value,
                           orbitProgress: _orbit.value,
-                          color: Colors.white,
+                          color: AppColors.textOnDark,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.sm),
                     Opacity(
                       opacity: _wordmark.value,
                       child: Transform.translate(
@@ -175,22 +212,22 @@ class _SendrSplashScreenState extends State<SendrSplashScreen>
                         child: const Text(
                           'SendR',
                           style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 32,
+                            color: AppColors.textOnDark,
+                            fontSize: AppFontSize.f32,
                             fontWeight: FontWeight.w600,
                             letterSpacing: -1,
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.sm),
                     Opacity(
                       opacity: _tagline.value,
                       child: const Text(
                         'SEND MONEY, NOT TIME',
                         style: TextStyle(
-                          color: Color(0xFFB0A8A0),
-                          fontSize: 12,
+                          color: AppColors.warmMuted,
+                          fontSize: AppFontSize.f12,
                           letterSpacing: 2.5,
                           fontWeight: FontWeight.w500,
                         ),
@@ -210,12 +247,12 @@ class _SendrSplashScreenState extends State<SendrSplashScreen>
               opacity: _spinner.value,
               child: const Center(
                 child: SizedBox(
-                  width: 26,
-                  height: 26,
+                  width: AppSpace.twentysix,
+                  height: AppSpace.twentysix,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.4,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    backgroundColor: Color(0xFF262626),
+                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.textOnDark),
+                    backgroundColor: AppColors.darkTrack,
                   ),
                 ),
               ),

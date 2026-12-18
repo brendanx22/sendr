@@ -1,133 +1,114 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import '../../shared/theme/app_theme.dart';
+import '../../core/theme/tokens.dart';
+import '../../shared/widgets/app_widgets.dart';
 
 class LimitsScreen extends StatelessWidget {
   const LimitsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        backgroundColor: AppTheme.backgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppTheme.textPrimary,
-            size: 28,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text(
-          'Limits & Verification',
-          style: TextStyle(
-            color: AppTheme.textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        centerTitle: true,
+    return AppScaffold(
+      title: 'Limits & Verification',
+      titleStyle: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: AppFontSize.f20,
+        fontWeight: FontWeight.w900,
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-          child: Column(
+      scrollable: true,
+      padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxxl),
+      body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Current Tier Card
               _CurrentTierCard(),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.xxl),
 
               // Limits Progress
               const Text(
                 'Your Limits',
                 style: TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 18,
+                  color: AppColors.textPrimary,
+                  fontSize: AppFontSize.f18,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               _LimitProgressTile(
                 label: 'Daily sending limit',
                 current: 2500,
                 max: 5000,
                 currency: '\$',
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.fourteen),
               _LimitProgressTile(
                 label: 'Monthly sending limit',
                 current: 8500,
                 max: 15000,
                 currency: '\$',
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.fourteen),
               _LimitProgressTile(
                 label: 'Single transfer limit',
                 current: 0,
                 max: 2500,
                 currency: '\$',
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: AppSpace.xxxl),
 
               // Verification Tiers
               const Text(
                 'Verification Tiers',
                 style: TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 18,
+                  color: AppColors.textPrimary,
+                  fontSize: AppFontSize.f18,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               _VerificationTierCard(
                 tier: 'Tier 1',
                 title: 'Basic',
                 status: 'Completed',
                 limits: ['\$5,000 daily', '\$15,000 monthly', '\$2,500 per transfer'],
                 icon: Icons.check_circle_rounded,
-                iconColor: AppTheme.successColor,
+                iconColor: AppColors.success,
                 isCurrent: true,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.fourteen),
               _VerificationTierCard(
                 tier: 'Tier 2',
                 title: 'Enhanced',
                 status: 'Not verified',
                 limits: ['\$25,000 daily', '\$75,000 monthly', '\$10,000 per transfer'],
                 icon: Icons.lock_rounded,
-                iconColor: AppTheme.textSecondary,
+                iconColor: AppColors.textSecondary,
                 isCurrent: false,
                 onTap: () => _showUpgradeDialog(context),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.fourteen),
               _VerificationTierCard(
                 tier: 'Tier 3',
                 title: 'Premium',
                 status: 'Not verified',
                 limits: ['\$100,000 daily', '\$300,000 monthly', '\$50,000 per transfer'],
                 icon: Icons.lock_rounded,
-                iconColor: AppTheme.textSecondary,
+                iconColor: AppColors.textSecondary,
                 isCurrent: false,
                 onTap: () => _showUpgradeDialog(context),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: AppSpace.xxxl),
 
               const Text(
                 'Limits depend on your verification tier and regulatory checks. Higher tiers unlock larger send amounts after review.',
                 style: TextStyle(
-                  fontSize: 13,
-                  color: AppTheme.textSecondary,
+                  fontSize: AppFontSize.f13,
+                  color: AppColors.textSecondary,
                   fontWeight: FontWeight.w600,
                   height: 1.4,
                 ),
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 
@@ -135,19 +116,19 @@ class LimitsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
         title: const Text(
           'Upgrade Verification',
           style: TextStyle(
-            color: AppTheme.textPrimary,
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w800,
           ),
         ),
         content: const Text(
           'To upgrade your verification level, you\'ll need to provide additional documentation. This process typically takes 1-2 business days.',
           style: TextStyle(
-            color: AppTheme.textSecondary,
-            fontSize: 14,
+            color: AppColors.textSecondary,
+            fontSize: AppFontSize.f14,
           ),
         ),
         actions: [
@@ -156,7 +137,7 @@ class LimitsScreen extends StatelessWidget {
             child: const Text(
               'Cancel',
               style: TextStyle(
-                color: AppTheme.textSecondary,
+                color: AppColors.textSecondary,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -170,15 +151,15 @@ class LimitsScreen extends StatelessWidget {
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primaryColor,
+              backgroundColor: AppColors.primary,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
             ),
             child: const Text(
               'Start Upgrade',
               style: TextStyle(
-                color: Colors.white,
+                color: AppColors.textOnDark,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -194,17 +175,17 @@ class _CurrentTierCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppSpace.xxl),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppTheme.primaryColor, AppTheme.primaryDark],
+          colors: [AppColors.primary, AppColors.primaryDark],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.15),
+            color: AppColors.primary.withValues(alpha: 0.15),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -216,16 +197,16 @@ class _CurrentTierCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.six),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(999),
+                  color: AppColors.textOnDark.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: const Text(
                   'Current Tier',
                   style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
+                    color: AppColors.textOnDark,
+                    fontSize: AppFontSize.f12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -233,26 +214,26 @@ class _CurrentTierCard extends StatelessWidget {
               const Spacer(),
               const Icon(
                 Icons.verified_rounded,
-                color: Colors.white,
+                color: AppColors.textOnDark,
                 size: 24,
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           const Text(
             'Tier 1 - Basic',
             style: TextStyle(
-              color: Colors.white,
-              fontSize: 24,
+              color: AppColors.textOnDark,
+              fontSize: AppFontSize.f24,
               fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           const Text(
             'You have completed basic verification',
             style: TextStyle(
-              color: Color(0xD9FFFFFF),
-              fontSize: 14,
+              color: AppColors.textOnDarkBright,
+              fontSize: AppFontSize.f14,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -281,11 +262,11 @@ class _LimitProgressTile extends StatelessWidget {
     final percentage = (progress * 100).toInt();
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.dividerColor),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -296,39 +277,39 @@ class _LimitProgressTile extends StatelessWidget {
               Text(
                 label,
                 style: const TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 15,
+                  color: AppColors.textPrimary,
+                  fontSize: AppFontSize.f15,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               Text(
                 '$currency${current.toStringAsFixed(0)} / $currency${max.toStringAsFixed(0)}',
                 style: const TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                  fontSize: AppFontSize.f13,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           ClipRRect(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
             child: LinearProgressIndicator(
               value: progress,
-              backgroundColor: AppTheme.dividerColor,
+              backgroundColor: AppColors.border,
               valueColor: AlwaysStoppedAnimation<Color>(
-                progress > 0.8 ? AppTheme.secondaryColor : AppTheme.primaryColor,
+                progress > 0.8 ? AppColors.secondary : AppColors.primary,
               ),
               minHeight: 8,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           Text(
             '$percentage% used',
             style: TextStyle(
-              color: progress > 0.8 ? AppTheme.secondaryColor : AppTheme.textSecondary,
-              fontSize: 12,
+              color: progress > 0.8 ? AppColors.secondary : AppColors.textSecondary,
+              fontSize: AppFontSize.f12,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -362,17 +343,17 @@ class _VerificationTierCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isCurrent ? AppTheme.primaryColor.withValues(alpha: 0.05) : Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      color: isCurrent ? AppColors.primary.withValues(alpha: 0.05) : AppColors.textOnDark,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(AppSpace.xl),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(
-              color: isCurrent ? AppTheme.primaryColor : Colors.white,
+              color: isCurrent ? AppColors.primary : AppColors.textOnDark,
               width: isCurrent ? 2 : 1,
             ),
           ),
@@ -382,7 +363,7 @@ class _VerificationTierCard extends StatelessWidget {
               Row(
                 children: [
                   Icon(icon, color: iconColor, size: 24),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpace.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,17 +371,17 @@ class _VerificationTierCard extends StatelessWidget {
                         Text(
                           '$tier - $title',
                           style: const TextStyle(
-                            color: AppTheme.textPrimary,
-                            fontSize: 16,
+                            color: AppColors.textPrimary,
+                            fontSize: AppFontSize.f16,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppSpace.xs),
                         Text(
                           status,
                           style: TextStyle(
                             color: iconColor,
-                            fontSize: 13,
+                            fontSize: AppFontSize.f13,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -410,29 +391,29 @@ class _VerificationTierCard extends StatelessWidget {
                   if (!isCurrent)
                     const Icon(
                       Icons.chevron_right_rounded,
-                      color: AppTheme.textSecondary,
+                      color: AppColors.textSecondary,
                     ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               ...limits.map((limit) => Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.only(bottom: AppSpace.six),
                     child: Row(
                       children: [
                         Container(
-                          width: 4,
-                          height: 4,
+                          width: AppSpace.xs,
+                          height: AppSpace.xs,
                           decoration: BoxDecoration(
-                            color: AppTheme.textSecondary,
+                            color: AppColors.textSecondary,
                             shape: BoxShape.circle,
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: AppSpace.ten),
                         Text(
                           limit,
                           style: const TextStyle(
-                            color: AppTheme.textSecondary,
-                            fontSize: 13,
+                            color: AppColors.textSecondary,
+                            fontSize: AppFontSize.f13,
                             fontWeight: FontWeight.w500,
                           ),
                         ),

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../../core/theme/tokens.dart';
 
 class SendrLogoBadge extends StatelessWidget {
   final double size;
@@ -10,8 +10,8 @@ class SendrLogoBadge extends StatelessWidget {
   const SendrLogoBadge({
     super.key,
     this.size = 56,
-    this.backgroundColor = AppTheme.primaryColor,
-    this.strokeColor = Colors.white,
+    this.backgroundColor = AppColors.primary,
+    this.strokeColor = AppColors.textOnDark,
     this.showWordmark = false,
   });
 
@@ -23,13 +23,7 @@ class SendrLogoBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(size * 0.32),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1407294D),
-            blurRadius: 24,
-            offset: Offset(0, 12),
-          ),
-        ],
+        boxShadow: AppShadows.card,
       ),
       child: CustomPaint(
         painter: _SendrLogoPainter(strokeColor: strokeColor),
@@ -44,7 +38,7 @@ class SendrLogoBadge extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         badge,
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.md),
         const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -52,18 +46,18 @@ class SendrLogoBadge extends StatelessWidget {
             Text(
               'sendr',
               style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 22,
+                color: AppColors.textPrimary,
+                fontSize: AppFontSize.f22,
                 fontWeight: FontWeight.w900,
                 letterSpacing: -0.4,
               ),
             ),
-            SizedBox(height: 2),
+            SizedBox(height: AppSpace.xxs),
             Text(
               'FAST CROSS-BORDER PAYMENTS',
               style: TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 10,
+                color: AppColors.textSecondary,
+                fontSize: AppFontSize.f10,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.1,
               ),
@@ -84,7 +78,7 @@ class SendrSurfaceCard extends StatelessWidget {
   const SendrSurfaceCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(20),
+    this.padding = const EdgeInsets.all(AppSpace.xl),
     this.color,
     this.borderRadius,
   });
@@ -93,16 +87,10 @@ class SendrSurfaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: color ?? Colors.white,
-        borderRadius: borderRadius ?? BorderRadius.circular(24),
-        border: Border.all(color: AppTheme.borderColor),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x120B2E59),
-            blurRadius: 28,
-            offset: Offset(0, 14),
-          ),
-        ],
+        color: color ?? AppColors.card,
+        borderRadius: borderRadius ?? BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.borderStrong),
+        boxShadow: AppShadows.cardSoft,
       ),
       child: Padding(padding: padding, child: child),
     );
@@ -159,7 +147,7 @@ class SendrInfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final valueStyle = Theme.of(context).textTheme.titleMedium?.copyWith(
       fontWeight: emphasize ? FontWeight.w800 : FontWeight.w700,
-      color: valueColor ?? AppTheme.textPrimary,
+      color: valueColor ?? AppColors.textPrimary,
     );
 
     return Row(
@@ -168,11 +156,11 @@ class SendrInfoRow extends StatelessWidget {
           child: Text(
             label,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppTheme.textSecondary,
+              color: AppColors.textSecondary,
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.md),
         Flexible(
           child: Text(
             value,
@@ -205,7 +193,7 @@ class SendrEmptyState extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: SendrSurfaceCard(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.all(AppSpace.twentyeight),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -213,28 +201,28 @@ class SendrEmptyState extends StatelessWidget {
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: AppTheme.primarySoft,
-                  borderRadius: BorderRadius.circular(22),
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
                 ),
-                child: Icon(icon, color: AppTheme.primaryColor, size: 34),
+                child: Icon(icon, color: AppColors.primary, size: 34),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpace.eighteen),
               Text(
                 title,
                 style: Theme.of(context).textTheme.headlineSmall,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.sm),
               Text(
                 message,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.textSecondary,
+                  color: AppColors.textSecondary,
                   height: 1.5,
                 ),
                 textAlign: TextAlign.center,
               ),
               if (action != null) ...[
-                const SizedBox(height: 22),
+                const SizedBox(height: AppSpace.twentytwo),
                 action!,
               ],
             ],
@@ -262,23 +250,23 @@ class SendrPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
             Icon(icon, size: 14, color: textColor),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpace.six),
           ],
           Text(
             label,
             style: TextStyle(
               color: textColor,
-              fontSize: 12,
+              fontSize: AppFontSize.f12,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -316,7 +304,7 @@ class _SendrLogoPainter extends CustomPainter {
     canvas.drawCircle(
       Offset(size.width * 0.24, size.height * 0.69),
       size.width * 0.045,
-      Paint()..color = AppTheme.backgroundColor,
+      Paint()..color = AppColors.background,
     );
     canvas.drawCircle(
       Offset(size.width * 0.79, size.height * 0.4),

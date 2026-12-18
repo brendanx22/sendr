@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../core/theme/tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../shared/widgets/app_widgets.dart';
 import 'package:intl/intl.dart';
-import '../../shared/theme/app_theme.dart';
 import '../history/history_service.dart';
 import '../history/transaction.dart';
 import '../recipients/recipient.dart';
@@ -42,26 +43,22 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
         Icons.lock_outline_rounded,
       ),
     ];
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        title: const Text('Payment method'),
-        backgroundColor: AppTheme.backgroundColor,
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
+    return AppScaffold(
+      title: 'Payment method',
+      padding: EdgeInsets.zero,
+      body: ListView(
+          padding: const EdgeInsets.all(AppSpace.xxl),
           children: [
             const Text(
               'How would you like to pay?',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: AppFontSize.f24, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Text(
               'Sending to ${widget.recipient.name}',
-              style: const TextStyle(color: AppTheme.textSecondary),
+              style: const TextStyle(color: AppColors.textSecondary),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.xxl),
             for (final method in methods) ...[
               _MethodTile(
                 title: method.$1,
@@ -70,28 +67,24 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                 selected: _selectedMethod == method.$1,
                 onTap: () => setState(() => _selectedMethod = method.$1),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
             ],
-            OutlinedButton.icon(
+            AppButton(
+              label: 'Manage saved payment methods',
+              icon: Icons.add_rounded,
+              variant: AppButtonVariant.outline,
               onPressed: () => context.push('/funding'),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Manage saved payment methods'),
             ),
-            const SizedBox(height: 24),
-            FilledButton(
+            const SizedBox(height: AppSpace.xxl),
+            AppButton(
+              label: 'Continue to review',
               onPressed: () => context.push(
                 '/confirm?amount=${widget.amountUsd}&method=${Uri.encodeComponent(_selectedMethod)}',
                 extra: widget.recipient,
               ),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.primaryColor,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              child: const Text('Continue to review'),
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -113,24 +106,24 @@ class _MethodTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(18),
+    color: AppColors.card,
+    borderRadius: BorderRadius.circular(AppRadius.xl),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(AppSpace.eighteen),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           border: Border.all(
-            color: selected ? AppTheme.primaryColor : AppTheme.dividerColor,
+            color: selected ? AppColors.primary : AppColors.border,
             width: selected ? 2 : 1,
           ),
         ),
         child: Row(
           children: [
-            Icon(icon, color: AppTheme.primaryColor),
-            const SizedBox(width: 14),
+            Icon(icon, color: AppColors.primary),
+            const SizedBox(width: AppSpace.fourteen),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,12 +132,12 @@ class _MethodTile extends StatelessWidget {
                     title,
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.xs),
                   Text(
                     subtitle,
                     style: const TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                      fontSize: AppFontSize.f13,
                     ),
                   ),
                 ],
@@ -154,7 +147,7 @@ class _MethodTile extends StatelessWidget {
               selected
                   ? Icons.radio_button_checked_rounded
                   : Icons.radio_button_off_rounded,
-              color: selected ? AppTheme.primaryColor : AppTheme.textSecondary,
+              color: selected ? AppColors.primary : AppColors.textSecondary,
             ),
           ],
         ),
@@ -216,12 +209,12 @@ class _TransferProcessingScreenState
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppTheme.backgroundColor,
-    body: SafeArea(
-      child: Center(
+  Widget build(BuildContext context) => AppScaffold(
+    showAppBar: false,
+    padding: EdgeInsets.zero,
+    body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.all(AppSpace.twentyeight),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -230,22 +223,22 @@ class _TransferProcessingScreenState
                 height: 68,
                 child: CircularProgressIndicator(strokeWidth: 4),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: AppSpace.twentyeight),
               const Text(
                 'Sending your transfer',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                style: TextStyle(fontSize: AppFontSize.f24, fontWeight: FontWeight.w800),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.ten),
               Text(
                 'We’re processing your payment to ${widget.recipient.name}. Please keep this screen open.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: AppTheme.textSecondary,
+                  color: AppColors.textSecondary,
                   height: 1.45,
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: AppSpace.twentyeight),
               TextButton(
                 onPressed: () => _complete(TransactionStatus.failed),
                 child: const Text('Show demo failure state'),
@@ -253,7 +246,6 @@ class _TransferProcessingScreenState
             ],
           ),
         ),
-      ),
     ),
   );
 }
@@ -264,39 +256,33 @@ class TransferFailedScreen extends StatelessWidget {
   const TransferFailedScreen({super.key, required this.transaction});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppTheme.backgroundColor,
-    appBar: AppBar(
-      title: const Text('Transfer failed'),
-      backgroundColor: AppTheme.backgroundColor,
-    ),
-    body: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
+  Widget build(BuildContext context) => AppScaffold(
+    title: 'Transfer failed',
+    padding: const EdgeInsets.all(AppSpace.xxl),
+    body: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(
               Icons.error_outline_rounded,
               size: 76,
-              color: AppTheme.errorColor,
+              color: AppColors.error,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpace.xl),
             const Text(
               'We couldn’t complete this transfer',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: AppFontSize.f24, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.ten),
             Text(
               'Your payment has not been sent. Reference ${transaction.id}. You can try again or contact support.',
               textAlign: TextAlign.center,
               style: const TextStyle(
-                color: AppTheme.textSecondary,
+                color: AppColors.textSecondary,
                 height: 1.5,
               ),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: AppSpace.twentyeight),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
@@ -314,8 +300,6 @@ class TransferFailedScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    ),
   );
 }
 
@@ -337,37 +321,33 @@ class ReceiptScreen extends StatelessWidget {
     final date = DateFormat('MMM d, y • HH:mm').format(transaction.timestamp);
     final receipt =
         'SendR transfer receipt\nReference: ${transaction.id}\nRecipient: ${transaction.recipientName}\nSent: $usd\nReceived: $ngn\nStatus: ${transaction.status.name}\nDate: $date';
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        title: const Text('Transfer receipt'),
-        backgroundColor: AppTheme.backgroundColor,
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
+    return AppScaffold(
+      title: 'Transfer receipt',
+      padding: EdgeInsets.zero,
+      body: ListView(
+          padding: const EdgeInsets.all(AppSpace.xxl),
           children: [
             Container(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(AppSpace.xxl),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: AppTheme.dividerColor),
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Icon(
                     Icons.receipt_long_rounded,
-                    color: AppTheme.primaryColor,
+                    color: AppColors.primary,
                     size: 34,
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpace.xl),
                   const Text(
                     'Transfer receipt',
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+                    style: TextStyle(fontSize: AppFontSize.f21, fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpace.xl),
                   _ReceiptRow('Reference', transaction.id),
                   _ReceiptRow('Recipient', transaction.recipientName),
                   _ReceiptRow('Amount sent', usd),
@@ -377,8 +357,10 @@ class ReceiptScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
-            FilledButton.icon(
+            const SizedBox(height: AppSpace.xl),
+            AppButton(
+              icon: Icons.copy_rounded,
+              label: 'Copy receipt details',
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: receipt));
                 if (context.mounted) {
@@ -387,12 +369,9 @@ class ReceiptScreen extends StatelessWidget {
                   );
                 }
               },
-              icon: const Icon(Icons.copy_rounded),
-              label: const Text('Copy receipt details'),
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -405,16 +384,16 @@ class _ReceiptRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 10),
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.ten),
     child: Row(
       children: [
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(color: AppTheme.textSecondary),
+            style: const TextStyle(color: AppColors.textSecondary),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.md),
         Flexible(
           child: Text(
             value,

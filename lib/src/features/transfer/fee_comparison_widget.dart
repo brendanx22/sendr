@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../shared/theme/app_theme.dart';
+import '../../core/theme/tokens.dart';
 import '../../shared/ui/sendr_ui.dart';
 
 class FeeComparisonWidget extends StatelessWidget {
@@ -10,7 +10,7 @@ class FeeComparisonWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SendrSurfaceCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(AppSpace.eighteen),
       child: Padding(
         padding: EdgeInsets.zero,
         child: Column(
@@ -18,36 +18,36 @@ class FeeComparisonWidget extends StatelessWidget {
           children: [
             const Row(
               children: [
-                Icon(Icons.receipt_long_outlined, color: AppTheme.kTeal),
-                SizedBox(width: 10),
+                Icon(Icons.receipt_long_outlined, color: AppColors.primary),
+                SizedBox(width: AppSpace.ten),
                 Text(
                   'Fee comparison',
                   style: TextStyle(
-                    color: AppTheme.textPrimary,
+                    color: AppColors.textPrimary,
                     fontWeight: FontWeight.w800,
-                    fontSize: 16,
+                    fontSize: AppFontSize.f16,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.fourteen),
             _ComparisonRow(
               provider: 'Sendr',
               fee: '\$0.00',
-              color: AppTheme.primaryColor,
+              color: AppColors.primary,
               highlighted: true,
             ),
-            const Divider(height: 22),
+            const Divider(height: AppSpace.twentytwo),
             const _ComparisonRow(
               provider: 'Western Union',
               fee: '\$4.99',
-              color: AppTheme.textSecondary,
+              color: AppColors.textSecondary,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.ten),
             const _ComparisonRow(
               provider: 'Typical bank',
               fee: '\$25.00',
-              color: AppTheme.textSecondary,
+              color: AppColors.textSecondary,
             ),
           ],
         ),
@@ -80,26 +80,26 @@ class _ComparisonRow extends StatelessWidget {
                 provider,
                 style: TextStyle(
                   color: color,
-                  fontSize: 14,
+                  fontSize: AppFontSize.f14,
                   fontWeight: highlighted ? FontWeight.w800 : FontWeight.w600,
                 ),
               ),
               if (highlighted) ...[
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
+                    horizontal: AppSpace.sm,
+                    vertical: AppSpace.xs,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTheme.kCoral.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
+                    color: AppColors.secondary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
                   child: const Text(
                     'BEST',
                     style: TextStyle(
-                      color: AppTheme.kCoral,
-                      fontSize: 10,
+                      color: AppColors.secondary,
+                      fontSize: AppFontSize.f10,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -112,7 +112,7 @@ class _ComparisonRow extends StatelessWidget {
           fee,
           style: TextStyle(
             color: color,
-            fontSize: 14,
+            fontSize: AppFontSize.f14,
             fontWeight: highlighted ? FontWeight.w800 : FontWeight.w600,
           ),
         ),

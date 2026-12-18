@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../shared/theme/app_theme.dart';
+import '../../core/theme/tokens.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -8,7 +8,7 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0806),
+      backgroundColor: AppColors.warmBase,
       body: Stack(
         children: [
           // 1. Base dark warm linear gradient with smooth multi-stop transition
@@ -19,11 +19,11 @@ class WelcomeScreen extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0xFF3A2F28), // Warm dark top
-                    Color(0xFF29201B), // Smooth transition
-                    Color(0xFF1B1410), // Mid dark transition
-                    Color(0xFF110D09), // Deep dark transition
-                    Color(0xFF0A0806), // Pure dark bottom
+                    AppColors.warmTop, // Warm dark top
+                    AppColors.warmMid, // Smooth transition
+                    AppColors.warmTransition, // Mid dark transition
+                    AppColors.warmDeep, // Deep dark transition
+                    AppColors.warmBase, // Pure dark bottom
                   ],
                   stops: [0.0, 0.28, 0.55, 0.80, 1.0],
                 ),
@@ -39,19 +39,19 @@ class WelcomeScreen extends StatelessWidget {
                   center: const Alignment(0.85, -0.85), // Top-right corner
                   radius: 1.35,
                   colors: [
-                    const Color(
-                      0xFF705646,
-                    ).withValues(alpha: 0.42), // Warm highlight core
-                    const Color(
-                      0xFF574235,
-                    ).withValues(alpha: 0.25), // Soft aura
-                    const Color(
-                      0xFF3D2C22,
-                    ).withValues(alpha: 0.10), // Outer subtle glow
-                    const Color(
-                      0xFF241811,
-                    ).withValues(alpha: 0.03), // Fading transition
-                    Colors.transparent, // Seamless blend
+                    AppColors.warmHighlight.withValues(
+                      alpha: 0.42,
+                    ), // Warm highlight core
+                    AppColors.warmAura.withValues(
+                      alpha: 0.25,
+                    ), // Soft aura
+                    AppColors.warmGlow.withValues(
+                      alpha: 0.10,
+                    ), // Outer subtle glow
+                    AppColors.warmOuter.withValues(
+                      alpha: 0.03,
+                    ), // Fading transition
+                    AppColors.transparent, // Seamless blend
                   ],
                   stops: const [0.0, 0.30, 0.60, 0.85, 1.0],
                 ),
@@ -79,17 +79,17 @@ class WelcomeScreen extends StatelessWidget {
                           return const Icon(
                             Icons.send_rounded,
                             size: 100,
-                            color: Colors.white,
+                            color: AppColors.textOnDark,
                           );
                         },
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.md),
                       // "SendR" Brand Text
                       const Text(
                         'SendR',
                         style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 38,
+                          color: AppColors.textOnDark,
+                          fontSize: AppFontSize.f38,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 2.0,
                           fontFamily: 'Plus Jakarta Sans',
@@ -104,15 +104,15 @@ class WelcomeScreen extends StatelessWidget {
                 // Bottom Content Section with Gradient Overlay
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.xxl, AppSpace.xxl, AppSpace.xxl),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.transparent,
-                        const Color(0xFF0A0806).withValues(alpha: 0.8),
-                        const Color(0xFF0A0806),
+                        AppColors.transparent,
+                        AppColors.warmBase.withValues(alpha: 0.8),
+                        AppColors.warmBase,
                       ],
                       stops: const [0.0, 0.3, 1.0],
                     ),
@@ -125,22 +125,22 @@ class WelcomeScreen extends StatelessWidget {
                       const Text(
                         'Send money home.\nNot weeks. Minutes.',
                         style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 32,
+                          color: AppColors.textOnDark,
+                          fontSize: AppFontSize.f32,
                           fontWeight: FontWeight.w800,
                           height: 1.15,
                           letterSpacing: -0.5,
                           fontFamily: 'Plus Jakarta Sans',
                         ),
                       ),
-                      const SizedBox(height: 36),
+                      const SizedBox(height: AppSpace.thirtysix),
 
                       // Full-width black pill button: "Open an account"
                       _WelcomePillButton(
                         label: 'Open an account',
                         onPressed: () => context.push('/signup'),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: AppSpace.fourteen),
 
                       // Full-width outline pill button: "Sign in"
                       _WelcomePillButton(
@@ -148,17 +148,17 @@ class WelcomeScreen extends StatelessWidget {
                         isOutlined: true,
                         onPressed: () => context.push('/login'),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       Center(
                         child: TextButton(
                           onPressed: () => context.push('/intro'),
                           style: TextButton.styleFrom(
-                            foregroundColor: Colors.white70,
+                            foregroundColor: AppColors.textOnDarkMuted,
                           ),
                           child: const Text('See how SendR works'),
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpace.xxl),
 
                       // Small centered underlined text link: "Have a referral code?"
                       Center(
@@ -169,17 +169,17 @@ class WelcomeScreen extends StatelessWidget {
                           child: const Text(
                             'Have a referral code?',
                             style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 13,
+                              color: AppColors.textOnDarkMuted,
+                              fontSize: AppFontSize.f13,
                               fontWeight: FontWeight.w500,
                               decoration: TextDecoration.underline,
-                              decorationColor: Colors.white70,
+                              decorationColor: AppColors.textOnDarkMuted,
                               fontFamily: 'Plus Jakarta Sans',
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                     ],
                   ),
                 ),
@@ -196,28 +196,31 @@ class WelcomeScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E1915),
+        backgroundColor: AppColors.warmDialog,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          side: BorderSide(color: AppColors.textOnDark.withValues(alpha: 0.15)),
         ),
         title: const Text(
           'Enter Referral Code',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: AppColors.textOnDark,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         content: TextField(
           controller: controller,
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: AppColors.textOnDark),
           decoration: InputDecoration(
             hintText: 'e.g. SENDR2026',
-            hintStyle: const TextStyle(color: Colors.white38),
+            hintStyle: const TextStyle(color: AppColors.textOnDarkFaint),
             enabledBorder: UnderlineInputBorder(
               borderSide: BorderSide(
-                color: Colors.white.withValues(alpha: 0.3),
+                color: AppColors.textOnDark.withValues(alpha: 0.3),
               ),
             ),
             focusedBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: AppTheme.kMint),
+              borderSide: BorderSide(color: AppColors.surfaceMuted),
             ),
           ),
         ),
@@ -226,7 +229,7 @@ class WelcomeScreen extends StatelessWidget {
             onPressed: () => Navigator.pop(context),
             child: const Text(
               'Cancel',
-              style: TextStyle(color: Colors.white54),
+              style: TextStyle(color: AppColors.textOnDarkMuted),
             ),
           ),
           ElevatedButton(
@@ -235,14 +238,14 @@ class WelcomeScreen extends StatelessWidget {
               context.push('/signup');
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primaryColor,
+              backgroundColor: AppColors.primary,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
             ),
             child: const Text(
               'Apply & Sign Up',
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: AppColors.textOnDark),
             ),
           ),
         ],
@@ -271,21 +274,21 @@ class _WelcomePillButton extends StatelessWidget {
           ? OutlinedButton(
               onPressed: onPressed,
               style: OutlinedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.transparent,
+                foregroundColor: AppColors.textOnDark,
                 elevation: 0,
                 side: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.25),
+                  color: AppColors.textOnDark.withValues(alpha: 0.25),
                   width: 1.2,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
+                  borderRadius: BorderRadius.circular(AppRadius.hero),
                 ),
               ),
               child: Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: AppFontSize.f16,
                   fontWeight: FontWeight.w700,
                   fontFamily: 'Plus Jakarta Sans',
                 ),
@@ -294,13 +297,13 @@ class _WelcomePillButton extends StatelessWidget {
           : ElevatedButton(
               onPressed: onPressed,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF141210),
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.warmButtonDark,
+                foregroundColor: AppColors.textOnDark,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
+                  borderRadius: BorderRadius.circular(AppRadius.hero),
                   side: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.15),
+                    color: AppColors.textOnDark.withValues(alpha: 0.15),
                     width: 1,
                   ),
                 ),
@@ -308,7 +311,7 @@ class _WelcomePillButton extends StatelessWidget {
               child: Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: AppFontSize.f16,
                   fontWeight: FontWeight.w700,
                   fontFamily: 'Plus Jakarta Sans',
                 ),

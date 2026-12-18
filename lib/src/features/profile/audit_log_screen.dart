@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/tokens.dart';
 import 'package:intl/intl.dart';
-import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/app_widgets.dart';
 
 enum ActivityType {
   login,
@@ -99,51 +100,31 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        backgroundColor: AppTheme.backgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppTheme.textPrimary,
-            size: 28,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Activity Log',
-          style: TextStyle(
-            color: AppTheme.textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.filter_list_rounded,
-              color: AppTheme.primaryColor,
-            ),
-            onPressed: () {
-              _showFilterDialog(context);
-            },
-          ),
-        ],
+    return AppScaffold(
+      title: 'Activity Log',
+      titleStyle: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: AppFontSize.f20,
+        fontWeight: FontWeight.w900,
       ),
-      body: SafeArea(
-        child: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+      padding: EdgeInsets.zero,
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.filter_list_rounded, color: AppColors.primary),
+          onPressed: () {
+            _showFilterDialog(context);
+          },
+        ),
+      ],
+      body: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxxl),
           itemCount: _activityLogs.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),
           itemBuilder: (context, index) {
             final log = _activityLogs[index];
             return _ActivityLogTile(log: log);
           },
         ),
-      ),
     );
   }
 
@@ -151,11 +132,11 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
         title: const Text(
           'Filter Activity',
           style: TextStyle(
-            color: AppTheme.textPrimary,
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -193,17 +174,17 @@ class _ActivityLogTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.dividerColor),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _ActivityIcon(type: log.type),
-          const SizedBox(width: 16),
+          const SizedBox(width: AppSpace.lg),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,38 +192,38 @@ class _ActivityLogTile extends StatelessWidget {
                 Text(
                   log.description,
                   style: const TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 15,
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f15,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   _formatTimestamp(log.timestamp),
                   style: const TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 if (log.device != null) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.xs),
                   Text(
                     log.device!,
                     style: const TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                      fontSize: AppFontSize.f11,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
                 if (log.ipAddress != null) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.xs),
                   Text(
                     'IP: ${log.ipAddress}',
                     style: const TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                      fontSize: AppFontSize.f11,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -284,31 +265,31 @@ class _ActivityIcon extends StatelessWidget {
     switch (type) {
       case ActivityType.login:
         icon = Icons.login_rounded;
-        color = AppTheme.successColor;
+        color = AppColors.success;
         break;
       case ActivityType.logout:
         icon = Icons.logout_rounded;
-        color = AppTheme.textSecondary;
+        color = AppColors.textSecondary;
         break;
       case ActivityType.transferInitiated:
         icon = Icons.north_east_rounded;
-        color = AppTheme.primaryColor;
+        color = AppColors.primary;
         break;
       case ActivityType.settingsChanged:
         icon = Icons.settings_rounded;
-        color = Colors.orange;
+        color = AppColors.warning;
         break;
       case ActivityType.recipientAdded:
         icon = Icons.person_add_rounded;
-        color = AppTheme.secondaryColor;
+        color = AppColors.secondary;
         break;
       case ActivityType.fundingSourceAdded:
         icon = Icons.account_balance_wallet_rounded;
-        color = AppTheme.kTeal;
+        color = AppColors.primary;
         break;
       case ActivityType.securityAlert:
         icon = Icons.security_rounded;
-        color = AppTheme.errorColor;
+        color = AppColors.error;
         break;
     }
 
@@ -336,20 +317,20 @@ class _FilterOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppTheme.backgroundColor,
-      borderRadius: BorderRadius.circular(12),
+      color: AppColors.background,
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         child: Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpace.lg),
           child: Row(
             children: [
               Text(
                 label,
                 style: const TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 15,
+                  color: AppColors.textPrimary,
+                  fontSize: AppFontSize.f15,
                   fontWeight: FontWeight.w600,
                 ),
               ),

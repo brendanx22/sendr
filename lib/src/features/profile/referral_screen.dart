@@ -1,44 +1,28 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/tokens.dart';
 import 'package:flutter/services.dart';
-import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/app_widgets.dart';
 
 class ReferralScreen extends StatelessWidget {
   const ReferralScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        backgroundColor: AppTheme.backgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppTheme.textPrimary,
-            size: 28,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Refer & Earn',
-          style: TextStyle(
-            color: AppTheme.textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        centerTitle: true,
+    return AppScaffold(
+      title: 'Refer & Earn',
+      titleStyle: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: AppFontSize.f20,
+        fontWeight: FontWeight.w900,
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-          child: Column(
+      scrollable: true,
+      padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxxl),
+      body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Hero Card
               _ReferralHeroCard(),
-              const SizedBox(height: 32),
+              const SizedBox(height: AppSpace.xxxl),
 
               // Stats Row
               Row(
@@ -50,7 +34,7 @@ class ReferralScreen extends StatelessWidget {
                       value: '12',
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: AppSpace.lg),
                   Expanded(
                     child: _StatCard(
                       icon: Icons.card_giftcard_rounded,
@@ -60,18 +44,18 @@ class ReferralScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: AppSpace.xxxl),
 
               // Referral Code Section
               const Text(
                 'Your Referral Code',
                 style: TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 18,
+                  color: AppColors.textPrimary,
+                  fontSize: AppFontSize.f18,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               _ReferralCodeCard(
                 code: 'SENDR2024',
                 onCopy: () {
@@ -81,22 +65,22 @@ class ReferralScreen extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: AppSpace.xxxl),
 
               // Share Options
               const Text(
                 'Share Your Link',
                 style: TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 18,
+                  color: AppColors.textPrimary,
+                  fontSize: AppFontSize.f18,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               _ShareOption(
                 icon: Icons.message_rounded,
                 label: 'Share via Message',
-                color: Colors.green,
+                color: AppColors.success,
                 onTap: () {
                   Clipboard.setData(
                     const ClipboardData(
@@ -113,11 +97,11 @@ class ReferralScreen extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               _ShareOption(
                 icon: Icons.email_rounded,
                 label: 'Share via Email',
-                color: Colors.blue,
+                color: AppColors.primary,
                 onTap: () {
                   Clipboard.setData(
                     const ClipboardData(
@@ -134,11 +118,11 @@ class ReferralScreen extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               _ShareOption(
                 icon: Icons.link_rounded,
                 label: 'Copy Link',
-                color: AppTheme.primaryColor,
+                color: AppColors.primary,
                 onTap: () {
                   Clipboard.setData(
                     const ClipboardData(
@@ -150,50 +134,48 @@ class ReferralScreen extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: AppSpace.xxxl),
 
               // How It Works
               const Text(
                 'How It Works',
                 style: TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 18,
+                  color: AppColors.textPrimary,
+                  fontSize: AppFontSize.f18,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               _HowItWorksStep(
                 stepNumber: '1',
                 title: 'Share your code',
                 description: 'Send your referral code to friends and family',
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               _HowItWorksStep(
                 stepNumber: '2',
                 title: 'They sign up',
                 description: 'Your referrals create an account and verify',
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.md),
               _HowItWorksStep(
                 stepNumber: '3',
                 title: 'You both earn',
                 description: 'Get \$10 for every successful referral',
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: AppSpace.xxxl),
 
               const Text(
                 'Rewards are credited after a referral completes their first transfer. Up to 20 referrals qualify each month.',
                 style: TextStyle(
-                  fontSize: 13,
-                  color: AppTheme.textSecondary,
+                  fontSize: AppFontSize.f13,
+                  color: AppColors.textSecondary,
                   fontWeight: FontWeight.w600,
                   height: 1.4,
                 ),
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 }
@@ -202,17 +184,17 @@ class _ReferralHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppSpace.xxl),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppTheme.primaryColor, AppTheme.primaryDark],
+          colors: [AppColors.primary, AppColors.primaryDark],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.15),
+            color: AppColors.primary.withValues(alpha: 0.15),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -222,36 +204,36 @@ class _ReferralHeroCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.six),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(999),
+              color: AppColors.textOnDark.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: const Text(
               'Earn \$10 per referral',
               style: TextStyle(
-                color: Colors.white,
-                fontSize: 12,
+                color: AppColors.textOnDark,
+                fontSize: AppFontSize.f12,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.lg),
           const Text(
             'Invite Friends,\nEarn Rewards',
             style: TextStyle(
-              color: Colors.white,
-              fontSize: 28,
+              color: AppColors.textOnDark,
+              fontSize: AppFontSize.f28,
               fontWeight: FontWeight.w900,
               height: 1.2,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           const Text(
             'Share Sendr with friends and family and earn \$10 for every successful referral.',
             style: TextStyle(
-              color: Color(0xD9FFFFFF),
-              fontSize: 14,
+              color: AppColors.textOnDarkBright,
+              fontSize: AppFontSize.f14,
               fontWeight: FontWeight.w500,
               height: 1.4,
             ),
@@ -276,14 +258,14 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.dividerColor),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.04),
+            color: AppColors.primary.withValues(alpha: 0.04),
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),
@@ -291,23 +273,23 @@ class _StatCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(icon, color: AppTheme.primaryColor, size: 32),
-          const SizedBox(height: 12),
+          Icon(icon, color: AppColors.primary, size: 32),
+          const SizedBox(height: AppSpace.md),
           Text(
             value,
             style: const TextStyle(
-              color: AppTheme.textPrimary,
-              fontSize: 24,
+              color: AppColors.textPrimary,
+              fontSize: AppFontSize.f24,
               fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xs),
           Text(
             label,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 12,
+              color: AppColors.textSecondary,
+              fontSize: AppFontSize.f12,
               fontWeight: FontWeight.w600,
               height: 1.2,
             ),
@@ -327,11 +309,11 @@ class _ReferralCodeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.dividerColor),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
@@ -342,17 +324,17 @@ class _ReferralCodeCard extends StatelessWidget {
                 const Text(
                   'Referral Code',
                   style: TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   code,
                   style: const TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 24,
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f24,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 2,
                   ),
@@ -360,27 +342,27 @@ class _ReferralCodeCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: AppSpace.lg),
           Material(
-            color: AppTheme.primaryColor,
-            borderRadius: BorderRadius.circular(12),
+            color: AppColors.primary,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             child: InkWell(
               onTap: onCopy,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
               child: Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
+                  horizontal: AppSpace.lg,
+                  vertical: AppSpace.md,
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.copy_rounded, color: Colors.white, size: 18),
-                    SizedBox(width: 8),
+                    Icon(Icons.copy_rounded, color: AppColors.textOnDark, size: 18),
+                    SizedBox(width: AppSpace.sm),
                     Text(
                       'Copy',
                       style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
+                        color: AppColors.textOnDark,
+                        fontSize: AppFontSize.f14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -411,16 +393,16 @@ class _ShareOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(AppSpace.xl),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppTheme.dividerColor),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(color: AppColors.border),
           ),
           child: Row(
             children: [
@@ -433,20 +415,20 @@ class _ShareOption extends StatelessWidget {
                 ),
                 child: Icon(icon, color: color, size: 24),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: AppSpace.lg),
               Expanded(
                 child: Text(
                   label,
                   style: const TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 16,
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f16,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
               const Icon(
                 Icons.chevron_right_rounded,
-                color: AppTheme.textSecondary,
+                color: AppColors.textSecondary,
               ),
             ],
           ),
@@ -473,24 +455,24 @@ class _HowItWorksStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 32,
-          height: 32,
+          width: AppSpace.xxxl,
+          height: AppSpace.xxxl,
           decoration: BoxDecoration(
-            color: AppTheme.primaryColor,
+            color: AppColors.primary,
             shape: BoxShape.circle,
           ),
           child: Center(
             child: Text(
               stepNumber,
               style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
+                color: AppColors.textOnDark,
+                fontSize: AppFontSize.f14,
                 fontWeight: FontWeight.w900,
               ),
             ),
           ),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: AppSpace.lg),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -498,17 +480,17 @@ class _HowItWorksStep extends StatelessWidget {
               Text(
                 title,
                 style: const TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 15,
+                  color: AppColors.textPrimary,
+                  fontSize: AppFontSize.f15,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpace.xs),
               Text(
                 description,
                 style: const TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                  fontSize: AppFontSize.f13,
                   fontWeight: FontWeight.w500,
                 ),
               ),

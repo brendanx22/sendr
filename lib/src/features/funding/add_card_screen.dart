@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/theme/tokens.dart';
+import '../../shared/widgets/app_widgets.dart';
 import 'funding_service.dart';
 import 'funding_source.dart';
 
@@ -51,32 +53,24 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text('Add Debit Card'),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Form(
+    return AppScaffold(
+      title: 'Add Debit Card',
+      scrollable: true,
+      body: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
                   'Card Details',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: AppFontSize.f24, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.sm),
                 const Text(
                   'Add your debit card to fund transfers instantly.',
-                  style: TextStyle(fontSize: 14, color: Colors.grey),
+                  style: TextStyle(fontSize: AppFontSize.f14, color: AppColors.textHint),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpace.xxxl),
 
                 // Card Preview
                 Container(
@@ -85,24 +79,22 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        Theme.of(context).colorScheme.primary,
-                        Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.7),
+                        AppColors.primary,
+                        AppColors.primaryDark.withValues(alpha: 0.7),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(AppSpace.xl),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Icon(
                         Icons.credit_card,
-                        color: Colors.white,
+                        color: AppColors.textOnDark,
                         size: 32,
                       ),
                       Text(
@@ -110,8 +102,8 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                             ? _formatCardNumber(_cardNumberController.text)
                             : '•••• •••• •••• ••••',
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
+                          color: AppColors.textOnDark,
+                          fontSize: AppFontSize.f22,
                           letterSpacing: 2,
                           fontWeight: FontWeight.bold,
                         ),
@@ -125,16 +117,16 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                               const Text(
                                 'Card Holder',
                                 style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 10,
+                                  color: AppColors.textOnDark,
+                                  fontSize: AppFontSize.f10,
                                 ),
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: AppSpace.xs),
                               Text(
                                 _cardNameController.text.toUpperCase(),
                                 style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
+                                  color: AppColors.textOnDark,
+                                  fontSize: AppFontSize.f14,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -146,18 +138,18 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                               const Text(
                                 'Expires',
                                 style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 10,
+                                  color: AppColors.textOnDark,
+                                  fontSize: AppFontSize.f10,
                                 ),
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: AppSpace.xs),
                               Text(
                                 _expiryController.text.isNotEmpty
                                     ? _expiryController.text
                                     : 'MM/YY',
                                 style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
+                                  color: AppColors.textOnDark,
+                                  fontSize: AppFontSize.f14,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -168,24 +160,19 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpace.xxxl),
 
-                TextFormField(
+                AppTextField(
                   controller: _cardNumberController,
                   keyboardType: TextInputType.number,
                   maxLength: 19,
-                  decoration: const InputDecoration(
-                    labelText: 'Card Number',
-                    prefixIcon: Icon(Icons.credit_card),
-                    hintText: '1234 5678 9012 3456',
-                    counterText: '',
-                  ),
+                  counterText: '',
+                  labelText: 'Card Number',
+                  prefixIcon: Icons.credit_card,
+                  hintText: '1234 5678 9012 3456',
                   onChanged: (value) {
                     setState(() {});
                   },
-                  inputFormatters: [
-                    // Card number formatter would go here
-                  ],
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter card number';
@@ -196,19 +183,17 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.lg),
                 Row(
                   children: [
                     Expanded(
-                      child: TextFormField(
+                      child: AppTextField(
                         controller: _expiryController,
                         keyboardType: TextInputType.number,
                         maxLength: 5,
-                        decoration: const InputDecoration(
-                          labelText: 'MM/YY',
-                          hintText: '12/25',
-                          counterText: '',
-                        ),
+                        counterText: '',
+                        labelText: 'MM/YY',
+                        hintText: '12/25',
                         validator: (value) {
                           if (value == null || value.isEmpty) {
                             return 'Required';
@@ -217,18 +202,16 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                         },
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: AppSpace.lg),
                     Expanded(
-                      child: TextFormField(
+                      child: AppTextField(
                         controller: _cvvController,
                         keyboardType: TextInputType.number,
                         maxLength: 4,
                         obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'CVV',
-                          hintText: '123',
-                          counterText: '',
-                        ),
+                        counterText: '',
+                        labelText: 'CVV',
+                        hintText: '123',
                         validator: (value) {
                           if (value == null || value.isEmpty) {
                             return 'Required';
@@ -242,13 +225,11 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
+                const SizedBox(height: AppSpace.lg),
+                AppTextField(
                   controller: _cardNameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Cardholder Name',
-                    prefixIcon: Icon(Icons.person_outline),
-                  ),
+                  labelText: 'Cardholder Name',
+                  prefixIcon: Icons.person_outline,
                   textCapitalization: TextCapitalization.characters,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
@@ -257,16 +238,14 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
+                const SizedBox(height: AppSpace.lg),
+                AppTextField(
                   controller: _zipController,
                   keyboardType: TextInputType.number,
                   maxLength: 5,
-                  decoration: const InputDecoration(
-                    labelText: 'ZIP Code',
-                    prefixIcon: Icon(Icons.location_on_outlined),
-                    counterText: '',
-                  ),
+                  counterText: '',
+                  labelText: 'ZIP Code',
+                  prefixIcon: Icons.location_on_outlined,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter ZIP code';
@@ -274,7 +253,7 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.lg),
                 Row(
                   children: [
                     Checkbox(
@@ -297,29 +276,27 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 32),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _handleAddCard,
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: const Text('Add Card'),
-                  ),
+                const SizedBox(height: AppSpace.xxxl),
+                AppButton(
+                  label: 'Add Card',
+                  onPressed: _handleAddCard,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.lg),
                 Center(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.lock, size: 16, color: Colors.grey),
-                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.lock,
+                        size: 16,
+                        color: AppColors.textHint,
+                      ),
+                      const SizedBox(width: AppSpace.sm),
                       Text(
                         'Secured by 256-bit encryption',
                         style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
+                          fontSize: AppFontSize.f12,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                     ],
@@ -328,8 +305,6 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
               ],
             ),
           ),
-        ),
-      ),
     );
   }
 

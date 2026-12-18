@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
-import '../../shared/theme/app_theme.dart';
 import 'recurring_service.dart';
 import 'recurring_transfer.dart';
+import '../../shared/widgets/app_widgets.dart';
 
 class RecurringListScreen extends ConsumerWidget {
   const RecurringListScreen({super.key});
@@ -13,57 +14,37 @@ class RecurringListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final transfers = ref.watch(recurringServiceProvider);
 
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        backgroundColor: AppTheme.backgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppTheme.textPrimary,
-            size: 28,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text(
-          'Recurring Transfers',
-          style: TextStyle(
-            color: AppTheme.textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.info_outline_rounded,
-              color: AppTheme.primaryColor,
-            ),
-            onPressed: () {
-              _showInfoDialog(context);
-            },
-          ),
-        ],
+    return AppScaffold(
+      title: 'Recurring Transfers',
+      titleStyle: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: AppFontSize.f20,
+        fontWeight: FontWeight.w900,
       ),
-      body: SafeArea(
-        child: transfers.isEmpty
-            ? _buildEmptyState(context)
-            : _buildTransferList(transfers, ref, context),
-      ),
+      padding: EdgeInsets.zero,
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.info_outline_rounded, color: AppColors.primary),
+          onPressed: () {
+            _showInfoDialog(context);
+          },
+        ),
+      ],
+      body: transfers.isEmpty
+          ? _buildEmptyState(context)
+          : _buildTransferList(transfers, ref, context),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           context.push('/setup-recurring');
         },
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.textOnDark,
         elevation: 4,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         icon: const Icon(Icons.add_rounded),
         label: const Text(
           'New Recurring',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f15),
         ),
       ),
     );
@@ -72,7 +53,7 @@ class RecurringListScreen extends ConsumerWidget {
   Widget _buildEmptyState(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32.0),
+        padding: const EdgeInsets.all(AppSpace.xxxl),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -80,51 +61,51 @@ class RecurringListScreen extends ConsumerWidget {
               width: 100,
               height: 100,
               decoration: BoxDecoration(
-                color: AppTheme.kTeal.withValues(alpha: 0.08),
+                color: AppColors.primary.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.autorenew_rounded,
                 size: 48,
-                color: AppTheme.kTeal,
+                color: AppColors.primary,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.xxl),
             const Text(
               'No Recurring Transfers',
               style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 20,
+                color: AppColors.textPrimary,
+                fontSize: AppFontSize.f20,
                 fontWeight: FontWeight.w900,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             const Text(
               'Set up automatic transfers to send money regularly.',
               style: TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 14,
+                color: AppColors.textSecondary,
+                fontSize: AppFontSize.f14,
                 fontWeight: FontWeight.w500,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: AppSpace.twentyeight),
             SizedBox(
               width: 220,
               child: ElevatedButton.icon(
                 onPressed: () => context.push('/setup-recurring'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.textOnDark,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                   ),
                   minimumSize: const Size.fromHeight(50),
                 ),
                 icon: const Icon(Icons.add_rounded, size: 20),
                 label: const Text(
                   'Set Up Recurring',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f15),
                 ),
               ),
             ),
@@ -140,7 +121,7 @@ class RecurringListScreen extends ConsumerWidget {
     BuildContext context,
   ) {
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+      padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.sm, AppSpace.xl, AppSpace.fabClearance),
       itemCount: transfers.length,
       itemBuilder: (context, index) {
         final t = transfers[index];
@@ -155,21 +136,21 @@ class RecurringListScreen extends ConsumerWidget {
     BuildContext context,
   ) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: AppSpace.lg),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.dividerColor),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.04),
+            color: AppColors.primary.withValues(alpha: 0.04),
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(18.0),
+        padding: const EdgeInsets.all(AppSpace.eighteen),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -179,21 +160,21 @@ class RecurringListScreen extends ConsumerWidget {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: AppTheme.kTeal.withValues(alpha: 0.08),
+                    color: AppColors.primary.withValues(alpha: 0.08),
                     shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: Text(
                       transfer.recipient.name[0].toUpperCase(),
                       style: const TextStyle(
-                        color: AppTheme.kTeal,
-                        fontSize: 18,
+                        color: AppColors.primary,
+                        fontSize: AppFontSize.f18,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: AppSpace.fourteen),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -201,17 +182,17 @@ class RecurringListScreen extends ConsumerWidget {
                       Text(
                         transfer.recipient.name,
                         style: const TextStyle(
-                          color: AppTheme.textPrimary,
+                          color: AppColors.textPrimary,
                           fontWeight: FontWeight.w800,
-                          fontSize: 16,
+                          fontSize: AppFontSize.f16,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpace.xs),
                       Text(
                         transfer.recipient.bankName,
                         style: const TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.textSecondary,
+                          fontSize: AppFontSize.f12,
+                          color: AppColors.textSecondary,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -220,10 +201,10 @@ class RecurringListScreen extends ConsumerWidget {
                 ),
                 Switch(
                   value: transfer.isActive,
-                  activeThumbColor: AppTheme.primaryColor,
-                  activeTrackColor: AppTheme.kTeal.withValues(alpha: 0.2),
-                  inactiveThumbColor: Colors.grey.shade400,
-                  inactiveTrackColor: Colors.grey.shade200,
+                  activeThumbColor: AppColors.primary,
+                  activeTrackColor: AppColors.primary.withValues(alpha: 0.2),
+                  inactiveThumbColor: AppColors.textHint,
+                  inactiveTrackColor: AppColors.border,
                   onChanged: (value) {
                     ref
                         .read(recurringServiceProvider.notifier)
@@ -232,7 +213,7 @@ class RecurringListScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            const Divider(height: 28),
+            const Divider(height: AppSpace.twentyeight),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -253,7 +234,7 @@ class RecurringListScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.md),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
@@ -262,7 +243,7 @@ class RecurringListScreen extends ConsumerWidget {
                     // Edit recurring transfer
                   },
                   style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.primaryColor,
+                    foregroundColor: AppColors.primary,
                   ),
                   icon: const Icon(Icons.edit_outlined, size: 18),
                   label: const Text(
@@ -270,7 +251,7 @@ class RecurringListScreen extends ConsumerWidget {
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 TextButton.icon(
                   onPressed: () {
                     _showDeleteDialog(transfer, ref, context);
@@ -281,7 +262,7 @@ class RecurringListScreen extends ConsumerWidget {
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.errorColor,
+                    foregroundColor: AppColors.error,
                   ),
                 ),
               ],
@@ -295,13 +276,13 @@ class RecurringListScreen extends ConsumerWidget {
   Widget _buildInfoItem(IconData icon, String label, String value) {
     return Column(
       children: [
-        Icon(icon, size: 20, color: AppTheme.textSecondary),
-        const SizedBox(height: 5),
+        Icon(icon, size: 20, color: AppColors.textSecondary),
+        const SizedBox(height: AppSpace.five),
         Text(
           label,
           style: const TextStyle(
-            fontSize: 10,
-            color: AppTheme.textSecondary,
+            fontSize: AppFontSize.f10,
+            color: AppColors.textSecondary,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -309,9 +290,9 @@ class RecurringListScreen extends ConsumerWidget {
         Text(
           value,
           style: const TextStyle(
-            color: AppTheme.textPrimary,
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w800,
-            fontSize: 13,
+            fontSize: AppFontSize.f13,
           ),
         ),
       ],
@@ -322,23 +303,23 @@ class RecurringListScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: AppColors.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
         title: const Text(
           'Recurring Transfers',
           style: TextStyle(
-            color: AppTheme.textPrimary,
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w900,
           ),
         ),
         content: const Text(
           'With recurring transfers, Sendr will automatically send money to your selected recipient at the scheduled intervals.\n\nYou can pause, edit, or cancel these transfers at any time.',
-          style: TextStyle(color: AppTheme.textSecondary, height: 1.4),
+          style: TextStyle(color: AppColors.textSecondary, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => context.pop(),
-            style: TextButton.styleFrom(foregroundColor: AppTheme.primaryColor),
+            style: TextButton.styleFrom(foregroundColor: AppColors.primary),
             child: const Text(
               'Got it',
               style: TextStyle(fontWeight: FontWeight.w800),
@@ -357,24 +338,24 @@ class RecurringListScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: AppColors.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
         title: const Text(
           'Delete Recurring Transfer',
           style: TextStyle(
-            color: AppTheme.textPrimary,
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w900,
           ),
         ),
         content: Text(
           'Are you sure you want to stop sending \$${transfer.amount.toStringAsFixed(2)} to ${transfer.recipient.name}?',
-          style: const TextStyle(color: AppTheme.textSecondary),
+          style: const TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => context.pop(),
             style: TextButton.styleFrom(
-              foregroundColor: AppTheme.textSecondary,
+              foregroundColor: AppColors.textSecondary,
             ),
             child: const Text(
               'Cancel',
@@ -391,7 +372,7 @@ class RecurringListScreen extends ConsumerWidget {
                 const SnackBar(content: Text('Recurring transfer deleted')),
               );
             },
-            style: TextButton.styleFrom(foregroundColor: AppTheme.errorColor),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
             child: const Text(
               'Delete',
               style: TextStyle(fontWeight: FontWeight.w800),

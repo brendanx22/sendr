@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import '../../shared/theme/app_theme.dart';
+import '../../core/theme/tokens.dart';
+import '../../shared/widgets/app_widgets.dart';
 import 'fx_service.dart';
 
 class AmountEntryScreen extends ConsumerStatefulWidget {
@@ -32,47 +33,29 @@ class _AmountEntryScreenState extends ConsumerState<AmountEntryScreen> {
     final fxRateAsync = ref.watch(fxServiceProvider);
     final amountUsd = double.tryParse(_usdController.text) ?? 0;
 
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        backgroundColor: AppTheme.backgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppTheme.textPrimary,
-            size: 24,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text(
-          'Send',
-          style: TextStyle(
-            color: AppTheme.textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        centerTitle: true,
+    return AppScaffold(
+      title: 'Send',
+      titleStyle: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: AppFontSize.f18,
+        fontWeight: FontWeight.w800,
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-          child: Column(
+      scrollable: true,
+      body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const _HeaderSection(),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.xxl),
               _AmountCard(
                 controller: _usdController,
                 onChanged: () => setState(() {}),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpace.xl),
               _QuickAmountButtons(
                 controller: _usdController,
                 onChanged: () => setState(() {}),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.xxl),
               fxRateAsync.when(
                 data: (fx) {
                   final amountNgn = amountUsd * fx.rate;
@@ -80,16 +63,17 @@ class _AmountEntryScreenState extends ConsumerState<AmountEntryScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _RateInfoCard(rate: fx.rate),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpace.lg),
                       _RecipientAmountCard(
                         amount: _ngnFormat.format(amountNgn),
                       ),
-                      const SizedBox(height: 24),
-                      _SubmitButton(
+                      const SizedBox(height: AppSpace.xxl),
+                      AppButton(
                         onPressed: amountUsd > 0
                             ? () => context.push('/select-recipient', extra: amountUsd)
                             : null,
                         label: 'Continue',
+                        height: 56,
                       ),
                     ],
                   );
@@ -99,8 +83,6 @@ class _AmountEntryScreenState extends ConsumerState<AmountEntryScreen> {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 }
@@ -118,31 +100,31 @@ class _HeaderSection extends StatelessWidget {
             const Text(
               'Send money instantly',
               style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 28,
+                color: AppColors.textPrimary,
+                fontSize: AppFontSize.f28,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.ten, vertical: AppSpace.xs),
               decoration: BoxDecoration(
-                color: AppTheme.kTeal.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
+                color: AppColors.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(AppRadius.xs),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
                     '🇳🇬',
-                    style: TextStyle(fontSize: 14),
+                    style: TextStyle(fontSize: AppFontSize.f14),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppSpace.xs),
                   const Text(
                     'NGN',
                     style: TextStyle(
-                      color: AppTheme.kTeal,
-                      fontSize: 12,
+                      color: AppColors.primary,
+                      fontSize: AppFontSize.f12,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -151,12 +133,12 @@ class _HeaderSection extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         const Text(
           'Best rates, fast transfers to Nigeria',
           style: TextStyle(
-            color: AppTheme.textSecondary,
-            fontSize: 15,
+            color: AppColors.textSecondary,
+            fontSize: AppFontSize.f15,
             fontWeight: FontWeight.w500,
             height: 1.4,
           ),
@@ -183,7 +165,7 @@ class _QuickAmountButtons extends StatelessWidget {
       children: amounts.map((amount) {
         return Expanded(
           child: Padding(
-            padding: EdgeInsets.only(right: amount != amounts.last ? 12 : 0),
+            padding: EdgeInsets.only(right: amount != amounts.last ? AppSpace.md : 0),
             child: _AmountButton(
               label: '\$$amount',
               onTap: () {
@@ -214,12 +196,12 @@ class _AmountButton extends StatelessWidget {
       child: Container(
         height: 48,
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppTheme.dividerColor),
+          color: AppColors.textOnDark,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.border),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.primaryColor.withValues(alpha: 0.04),
+              color: AppColors.primary.withValues(alpha: 0.04),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -229,8 +211,8 @@ class _AmountButton extends StatelessWidget {
           child: Text(
             label,
             style: const TextStyle(
-              color: AppTheme.textPrimary,
-              fontSize: 15,
+              color: AppColors.textPrimary,
+              fontSize: AppFontSize.f15,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -248,28 +230,28 @@ class _RateInfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.lg),
       decoration: BoxDecoration(
-        color: AppTheme.kTeal.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.kTeal.withValues(alpha: 0.2)),
+        color: AppColors.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: AppSpace.huge,
+            height: AppSpace.huge,
             decoration: BoxDecoration(
-              color: AppTheme.kTeal.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
+              color: AppColors.primary.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: const Icon(
               Icons.trending_up_rounded,
-              color: AppTheme.kTeal,
+              color: AppColors.primary,
               size: 20,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,17 +259,17 @@ class _RateInfoCard extends StatelessWidget {
                 const Text(
                   'Live exchange rate',
                   style: TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpace.xxs),
                 Text(
                   '1 USD = ${rate.toStringAsFixed(2)} NGN',
                   style: const TextStyle(
-                    color: AppTheme.kTeal,
-                    fontSize: 16,
+                    color: AppColors.primary,
+                    fontSize: AppFontSize.f16,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -311,46 +293,46 @@ class _AmountCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppTheme.primaryColor, AppTheme.primaryDark],
+          colors: [AppColors.primary, AppColors.primaryDark],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(AppRadius.hero),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.22),
+            color: AppColors.primary.withValues(alpha: 0.22),
             blurRadius: 30,
             offset: const Offset(0, 18),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(AppSpace.xxxl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
               'You send',
               style: TextStyle(
-                color: Colors.white70,
-                fontSize: 14,
+                color: AppColors.textOnDarkMuted,
+                fontSize: AppFontSize.f14,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.5,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.lg),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
                   '\$',
                   style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 48,
+                    color: AppColors.textOnDarkMuted,
+                    fontSize: AppFontSize.f48,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: TextField(
                     controller: controller,
@@ -359,8 +341,8 @@ class _AmountCard extends StatelessWidget {
                     ),
                     onChanged: (_) => onChanged(),
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 48,
+                      color: AppColors.textOnDark,
+                      fontSize: AppFontSize.f48,
                       fontWeight: FontWeight.w800,
                       height: 1,
                     ),
@@ -372,8 +354,8 @@ class _AmountCard extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       hintText: '0',
                       hintStyle: TextStyle(
-                        color: Colors.white38,
-                        fontSize: 48,
+                        color: AppColors.textOnDarkFaint,
+                        fontSize: AppFontSize.f48,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -397,16 +379,16 @@ class _RecipientAmountCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppSpace.xxl),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(
-          color: AppTheme.dividerColor,
+          color: AppColors.border,
         ),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.05),
+            color: AppColors.primary.withValues(alpha: 0.05),
             blurRadius: 22,
             offset: const Offset(0, 10),
           ),
@@ -420,24 +402,24 @@ class _RecipientAmountCard extends StatelessWidget {
               const Text(
                 'Recipient receives',
                 style: TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 14,
+                  color: AppColors.textSecondary,
+                  fontSize: AppFontSize.f14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.sm),
               const Text(
                 '🇳🇬',
-                style: TextStyle(fontSize: 14),
+                style: TextStyle(fontSize: AppFontSize.f14),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           Text(
             amount,
             style: const TextStyle(
-              color: AppTheme.textPrimary,
-              fontSize: 32,
+              color: AppColors.textPrimary,
+              fontSize: AppFontSize.f32,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -455,7 +437,7 @@ class _LoadingRatesCard extends StatelessWidget {
     return const Center(
       child: CircularProgressIndicator(
         strokeWidth: 2.5,
-        valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
+        valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
       ),
     );
   }
@@ -469,16 +451,16 @@ class _ErrorRatesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
-        color: AppTheme.errorColor.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.errorColor.withValues(alpha: 0.2)),
+        color: AppColors.error.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.2)),
       ),
       child: Text(
         'Could not load rates',
         style: const TextStyle(
-          color: AppTheme.errorColor,
+          color: AppColors.error,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -486,37 +468,4 @@ class _ErrorRatesCard extends StatelessWidget {
   }
 }
 
-class _SubmitButton extends StatelessWidget {
-  final VoidCallback? onPressed;
-  final String label;
 
-  const _SubmitButton({required this.onPressed, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 56,
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: onPressed == null
-              ? AppTheme.primaryColor.withValues(alpha: 0.6)
-              : AppTheme.primaryColor,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shadowColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        onPressed: onPressed,
-        child: Text(
-          label,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-    );
-  }
-}

@@ -1,11 +1,26 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../features/auth/auth_service.dart';
+import '../core/theme/tokens.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/auth/signup_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/otp_verification_screen.dart';
+import '../features/auth/create_pin_screen.dart';
+import '../features/onboarding/presentation/country_screen.dart';
+import '../features/onboarding/presentation/biometric_screen.dart';
+import '../features/onboarding/presentation/personal_details_screen.dart';
+import '../features/kyc/presentation/document_select_screen.dart';
+import '../features/kyc/presentation/capture_screen.dart';
+import '../features/kyc/presentation/selfie_screen.dart';
+import '../features/kyc/presentation/review_screen.dart';
+import '../features/kyc/presentation/uploading_screen.dart';
+import '../features/kyc/presentation/kyc_pending_screen.dart';
+import '../features/kyc/presentation/kyc_result_screen.dart';
+import '../features/kyc/data/kyc_service.dart' show DocSide;
 import '../features/auth/kyc_flow_screen.dart';
 import '../features/auth/kyc_screen.dart';
 import '../features/home/home_dashboard_screen.dart';
@@ -33,7 +48,8 @@ import '../features/profile/demo_feature_screens.dart';
 import '../features/history/transfer_detail_screen.dart';
 import '../features/history/transaction.dart';
 import '../features/transfer/transfer_flow_screens.dart';
-import '../shared/theme/app_theme.dart';
+import '../shared/widgets/app_widgets.dart';
+import '../core/config/demo_flags.dart';
 
 part 'routing.g.dart';
 
@@ -329,6 +345,14 @@ GoRouter router(RouterRef ref) {
         ),
       ),
       GoRoute(
+        path: '/create-pin',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const CreatePinScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
         path: '/login',
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
@@ -581,6 +605,132 @@ GoRouter router(RouterRef ref) {
         ),
       ),
       GoRoute(
+        path: '/onboarding/country',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const CountryScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/onboarding/otp',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const OtpVerificationScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/onboarding/pin',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const CreatePinScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/onboarding/biometric',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const BiometricScreen(),
+          transitionType: SendrTransitionType.slideUp,
+        ),
+      ),
+      GoRoute(
+        path: '/onboarding/details/identity',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const PersonalDetailsScreen(step: 1),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/onboarding/details/address',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const PersonalDetailsScreen(step: 2),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/onboarding/details/confirm',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const PersonalDetailsScreen(step: 3),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/kyc/document',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const DocumentSelectScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/kyc/capture/:side',
+        pageBuilder: (context, state) {
+          final side = state.pathParameters['side'] == 'back'
+              ? DocSide.back
+              : DocSide.front;
+          return buildSendrTransitionPage(
+            state: state,
+            child: CaptureScreen(side: side),
+            transitionType: SendrTransitionType.fadeScale,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/kyc/selfie',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const SelfieScreen(),
+          transitionType: SendrTransitionType.fadeScale,
+        ),
+      ),
+      GoRoute(
+        path: '/kyc/review',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const ReviewScreen(),
+          transitionType: SendrTransitionType.slideRight,
+        ),
+      ),
+      GoRoute(
+        path: '/kyc/uploading',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const UploadingScreen(),
+          transitionType: SendrTransitionType.fadeScale,
+        ),
+      ),
+      GoRoute(
+        path: '/kyc/pending',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const KycPendingScreen(),
+          transitionType: SendrTransitionType.fadeScale,
+        ),
+      ),
+      GoRoute(
+        path: '/kyc/result',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const KycResultScreen(),
+          transitionType: SendrTransitionType.fadeScale,
+        ),
+      ),
+      if (kDebugMode)
+        GoRoute(
+          path: '/debug/routes',
+          pageBuilder: (context, state) => buildSendrTransitionPage(
+            state: state,
+            child: const _DebugRoutesScreen(),
+            transitionType: SendrTransitionType.slideUp,
+          ),
+        ),
+      GoRoute(
         path: '/transfer-detail',
         pageBuilder: (context, state) {
           final transaction = state.extra as Transaction?;
@@ -623,31 +773,79 @@ String? redirectForAuthState(AuthState authState, String path) {
     '/terms',
     '/privacy',
   ];
+  const otpPaths = ['/otp', '/onboarding/otp'];
+  const pinPaths = ['/create-pin', '/onboarding/pin'];
+  const detailsPaths = [
+    '/onboarding/details/identity',
+    '/onboarding/details/address',
+    '/onboarding/details/confirm',
+  ];
+  bool isKycPath(String p) =>
+      p == '/kyc' || p == '/kyc-status' || p.startsWith('/kyc/');
+
   final isPublicAuthRoute = publicAuthRoutes.contains(path);
 
   if (!authState.isAuthenticated) {
     return isPublicAuthRoute ? null : '/welcome';
   }
 
+  // Debug route list is reachable from any authenticated state.
+  if (path == '/debug/routes') return null;
+
   if (!authState.isOtpVerified) {
-    return path == '/otp' ? null : '/otp';
+    // Country selection happens before OTP in the signup flow.
+    const preOtp = ['/onboarding/country'];
+    return otpPaths.contains(path) || preOtp.contains(path) ? null : '/otp';
   }
 
-  // After OTP verification, check KYC status
-  if (path == '/otp') {
-    // If KYC already approved (returning user), go to dashboard
-    // Otherwise go to KYC flow (new user)
-    return authState.kycStatus == KycStatus.approved ? '/' : '/kyc';
+  // OTP verified — enforce step order: PIN → biometric → details → KYC.
+  if (otpPaths.contains(path)) {
+    if (authState.kycStatus == KycStatus.approved) return '/';
+    if (!authState.pinConfigured) return '/create-pin';
+    if (!authState.biometricCompleted) return '/onboarding/biometric';
+    if (!authState.detailsCompleted) return '/onboarding/details/identity';
+    return '/kyc/document';
   }
 
-  if (authState.kycStatus != KycStatus.approved) {
-    return path == '/kyc' || path == '/kyc-status' ? null : '/kyc';
+  if (!authState.pinConfigured) {
+    return pinPaths.contains(path) ? null : '/create-pin';
   }
 
-  if (isPublicAuthRoute || path == '/kyc') {
+  if (!authState.biometricCompleted) {
+    const allowed = [...pinPaths, '/onboarding/biometric'];
+    return allowed.contains(path) ? null : '/onboarding/biometric';
+  }
+
+  if (!authState.detailsCompleted) {
+    return detailsPaths.contains(path) ? null : '/onboarding/details/identity';
+  }
+
+  // Details complete — KYC phase.
+  if (authState.kycStatus == KycStatus.none) {
+    return isKycPath(path) ? null : '/kyc/document';
+  }
+  if (authState.kycStatus == KycStatus.pending) {
+    // Pending users can explore the app tabs; sending stays gated by KYC
+    // status in the transfer flow.
+    const allowed = [
+      '/kyc-status',
+      '/kyc/pending',
+      '/kyc/result',
+      '/',
+      '/send',
+      '/history',
+      '/recipients',
+      '/profile',
+    ];
+    return allowed.contains(path) ? null : '/kyc-status';
+  }
+  if (authState.kycStatus == KycStatus.rejected) {
+    return isKycPath(path) ? null : '/kyc-status';
+  }
+
+  if (isPublicAuthRoute || isKycPath(path) || pinPaths.contains(path)) {
     return '/';
   }
-
   return null;
 }
 
@@ -700,15 +898,15 @@ class _SendrShellNav extends StatelessWidget {
         child: Container(
           width: 300,
           height: 66,
-          margin: const EdgeInsets.only(bottom: 16),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          margin: const EdgeInsets.only(bottom: AppSpace.lg),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: AppTheme.dividerColor),
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: Border.all(color: AppColors.border),
             boxShadow: [
               BoxShadow(
-                color: AppTheme.primaryColor.withValues(alpha: 0.10),
+                color: AppColors.primary.withValues(alpha: 0.10),
                 blurRadius: 28,
                 offset: const Offset(0, 14),
               ),
@@ -751,12 +949,12 @@ class _SendrShellNavButton extends StatelessWidget {
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.primaryColor : Colors.transparent,
+          color: isSelected ? AppColors.primary : AppColors.transparent,
           shape: BoxShape.circle,
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.30),
+                    color: AppColors.primary.withValues(alpha: 0.30),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -764,25 +962,101 @@ class _SendrShellNavButton extends StatelessWidget {
               : null,
         ),
         child: Material(
-          color: Colors.transparent,
+          color: AppColors.transparent,
           shape: const CircleBorder(),
           child: InkWell(
             onTap: onTap,
             customBorder: const CircleBorder(),
-            splashColor: AppTheme.primaryColor.withValues(alpha: 0.20),
-            highlightColor: AppTheme.primaryColor.withValues(alpha: 0.10),
+            splashColor: AppColors.primary.withValues(alpha: 0.20),
+            highlightColor: AppColors.primary.withValues(alpha: 0.10),
             child: AnimatedScale(
               scale: isSelected ? 1.15 : 1.0,
               duration: const Duration(milliseconds: 300),
               curve: Curves.easeOutBack,
               child: Icon(
                 icon,
-                color: isSelected ? Colors.white : AppTheme.textSecondary,
+                color: isSelected ? AppColors.card : AppColors.textSecondary,
                 size: 23,
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Debug-only screen listing every route for manual flow testing.
+class _DebugRoutesScreen extends ConsumerWidget {
+  const _DebugRoutesScreen();
+
+  static const _routes = [
+    '/welcome',
+    '/signup',
+    '/login',
+    '/otp',
+    '/onboarding/country',
+    '/onboarding/otp',
+    '/create-pin',
+    '/onboarding/pin',
+    '/onboarding/biometric',
+    '/onboarding/details/identity',
+    '/onboarding/details/address',
+    '/onboarding/details/confirm',
+    '/kyc',
+    '/kyc-status',
+    '/kyc/document',
+    '/kyc/capture/front',
+    '/kyc/capture/back',
+    '/kyc/selfie',
+    '/kyc/review',
+    '/kyc/uploading',
+    '/kyc/pending',
+    '/kyc/result',
+    '/account-created',
+    '/',
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final captureFails = ref.watch(simulateCaptureFailuresProvider);
+    final uploadFails = ref.watch(simulateUploadFailuresProvider);
+    final allCountries = ref.watch(allCountriesSelectableProvider);
+
+    return AppScaffold(
+      title: 'Debug routes',
+      scrollable: true,
+      body: Column(
+        children: [
+          for (final route in _routes)
+            ListTile(
+              title: Text(route),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => context.go(route),
+            ),
+          const Divider(height: AppSpace.xxl),
+          SwitchListTile(
+            title: const Text('Fail capture quality checks'),
+            subtitle: const Text('Random retake prompts (~80%)'),
+            value: captureFails,
+            onChanged: (v) =>
+                ref.read(simulateCaptureFailuresProvider.notifier).state = v,
+          ),
+          SwitchListTile(
+            title: const Text('Fail document uploads'),
+            subtitle: const Text('Random upload errors (~25%)'),
+            value: uploadFails,
+            onChanged: (v) =>
+                ref.read(simulateUploadFailuresProvider.notifier).state = v,
+          ),
+          SwitchListTile(
+            title: const Text('All countries selectable'),
+            subtitle: const Text('Unlock coming-soon corridors'),
+            value: allCountries,
+            onChanged: (v) =>
+                ref.read(allCountriesSelectableProvider.notifier).state = v,
+          ),
+        ],
       ),
     );
   }

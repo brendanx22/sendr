@@ -2,12 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
-const _authAccent = Color(0xFF705646);
-const _authPanel = Color(0xFFF3F1ED);
-const _authFieldBorder = Color(0xFFBEB6AF);
-const _authText = Color(0xFF2A211C);
-const _authMutedText = Color(0xFF766E67);
+import '../../core/theme/tokens.dart';
 
 class AuthPageFrame extends StatelessWidget {
   final Widget child;
@@ -28,14 +23,14 @@ class AuthPageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
+      statusBarColor: AppColors.transparent,
       statusBarIconBrightness: Brightness.light,
       statusBarBrightness: Brightness.dark,
-      systemNavigationBarColor: Color(0xFF0A0806),
+      systemNavigationBarColor: AppColors.warmBase,
       systemNavigationBarIconBrightness: Brightness.light,
     ),
     child: Scaffold(
-      backgroundColor: const Color(0xFF0A0806),
+      backgroundColor: AppColors.warmBase,
       body: LayoutBuilder(
         builder: (context, viewport) {
           final headerHeight = (viewport.maxHeight * .58)
@@ -44,7 +39,7 @@ class AuthPageFrame extends StatelessWidget {
           final bottomPadding = MediaQuery.viewPaddingOf(context).bottom + 24;
 
           return ClipRRect(
-            borderRadius: BorderRadius.circular(42),
+            borderRadius: BorderRadius.circular(AppRadius.jumbo),
             clipBehavior: Clip.antiAlias,
             child: Stack(
               fit: StackFit.expand,
@@ -60,7 +55,7 @@ class AuthPageFrame extends StatelessWidget {
                   child: ClipPath(
                     clipper: _WavePanelClipper(headerHeight),
                     child: ColoredBox(
-                      color: _authPanel,
+                      color: AppColors.authPanel,
                       child: SingleChildScrollView(
                         physics: const ClampingScrollPhysics(),
                         keyboardDismissBehavior:
@@ -71,9 +66,9 @@ class AuthPageFrame extends StatelessWidget {
                             constraints: const BoxConstraints(maxWidth: 540),
                             child: Padding(
                               padding: EdgeInsets.fromLTRB(
-                                24,
+                                AppSpace.xxl,
                                 headerHeight * 0.74,
-                                24,
+                                AppSpace.xxl,
                                 bottomPadding,
                               ),
                               child: Column(
@@ -147,22 +142,22 @@ class _AuthMotionHeroState extends State<AuthMotionHero>
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color(0xFF3A2F28),
-                  Color(0xFF29201B),
-                  Color(0xFF1B1410),
+                  AppColors.warmTop,
+                  AppColors.warmMid,
+                  AppColors.warmTransition,
                 ],
               ),
             ),
           ),
-          const DecoratedBox(
+          DecoratedBox(
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 center: Alignment(0.85, -0.85),
                 radius: 1.25,
                 colors: [
-                  Color(0x66705646),
-                  Color(0x22574235),
-                  Colors.transparent,
+                  AppColors.secondary.withValues(alpha: .4),
+                  AppColors.warmAura.withValues(alpha: .13),
+                  AppColors.transparent,
                 ],
                 stops: [0, .48, 1],
               ),
@@ -178,8 +173,8 @@ class _AuthMotionHeroState extends State<AuthMotionHero>
               tooltip: 'Go back',
               onPressed: widget.onBack,
               style: IconButton.styleFrom(
-                backgroundColor: Colors.white.withValues(alpha: .10),
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.textOnDark.withValues(alpha: .10),
+                foregroundColor: AppColors.textOnDark,
                 fixedSize: const Size(44, 44),
               ),
               icon: const Icon(Icons.arrow_back_rounded, size: 21),
@@ -191,8 +186,8 @@ class _AuthMotionHeroState extends State<AuthMotionHero>
             child: const Text(
               'sendr',
               style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
+                color: AppColors.textOnDark,
+                fontSize: AppFontSize.f20,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -.4,
               ),
@@ -212,7 +207,7 @@ class _AuthHeaderPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final contourPaint = Paint()
-      ..color = const Color(0xFFD8C2AB).withValues(alpha: .15)
+      ..color = AppColors.authHeroLine.withValues(alpha: .15)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     final centers = [
@@ -259,7 +254,7 @@ class _AuthHeaderPainter extends CustomPainter {
     canvas.drawPath(
       route,
       Paint()
-        ..color = const Color(0xFFE1CBB4).withValues(alpha: .18)
+        ..color = AppColors.authHeroRoute.withValues(alpha: .18)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2,
     );
@@ -269,12 +264,12 @@ class _AuthHeaderPainter extends CustomPainter {
       canvas.drawCircle(
         position.position,
         3,
-        Paint()..color = const Color(0xFFE1CBB4).withValues(alpha: .9),
+        Paint()..color = AppColors.authHeroRoute.withValues(alpha: .9),
       );
       canvas.drawCircle(
         position.position,
         8,
-        Paint()..color = const Color(0xFFE1CBB4).withValues(alpha: .16),
+        Paint()..color = AppColors.authHeroRoute.withValues(alpha: .16),
       );
     }
   }
@@ -355,29 +350,29 @@ class AuthSectionHeading extends StatelessWidget {
       Text(
         title,
         style: const TextStyle(
-          color: _authText,
-          fontSize: 27,
+          color: AppColors.authText,
+          fontSize: AppFontSize.f27,
           height: 1.15,
           fontWeight: FontWeight.w800,
           letterSpacing: -.5,
         ),
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: AppSpace.six),
       Container(
         width: 42,
-        height: 2,
+        height: AppSpace.xxs,
         decoration: BoxDecoration(
-          color: _authAccent,
-          borderRadius: BorderRadius.circular(2),
+          color: AppColors.secondary,
+          borderRadius: BorderRadius.circular(AppRadius.xxs),
         ),
       ),
       if (subtitle.isNotEmpty) ...[
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         Text(
           subtitle,
           style: const TextStyle(
-            color: _authMutedText,
-            fontSize: 14,
+            color: AppColors.authMutedText,
+            fontSize: AppFontSize.f14,
             height: 1.4,
           ),
         ),
@@ -430,12 +425,12 @@ class AuthTextField extends StatelessWidget {
       Text(
         label,
         style: const TextStyle(
-          color: _authText,
-          fontSize: 12,
+          color: AppColors.authText,
+          fontSize: AppFontSize.f12,
           fontWeight: FontWeight.w600,
         ),
       ),
-      const SizedBox(height: 2),
+      const SizedBox(height: AppSpace.xxs),
       TextFormField(
         controller: controller,
         keyboardType: keyboardType,
@@ -444,16 +439,16 @@ class AuthTextField extends StatelessWidget {
         validator: validator,
         obscureText: obscureText,
         maxLength: maxLength,
-        cursorColor: _authAccent,
+        cursorColor: AppColors.secondary,
         style: const TextStyle(
-          color: _authText,
-          fontSize: 13,
+          color: AppColors.authText,
+          fontSize: AppFontSize.f13,
           fontWeight: FontWeight.w500,
         ),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: Color(0xFF928A83), fontSize: 12),
-          prefixIcon: Icon(icon, color: const Color(0xFF8A8179), size: 15),
+          hintStyle: const TextStyle(color: AppColors.authHint, fontSize: AppFontSize.f12),
+          prefixIcon: Icon(icon, color: AppColors.authIcon, size: 15),
           prefixIconConstraints: const BoxConstraints(
             minWidth: 22,
             minHeight: 34,
@@ -472,30 +467,30 @@ class AuthTextField extends StatelessWidget {
                     obscureText
                         ? Icons.visibility_outlined
                         : Icons.visibility_off_outlined,
-                    color: const Color(0xFF8A8179),
+                    color: AppColors.authIcon,
                     size: 17,
                   ),
                 ),
           counterText: '',
           isDense: true,
           filled: false,
-          contentPadding: const EdgeInsets.symmetric(vertical: 7),
+          contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.seven),
           border: UnderlineInputBorder(
-            borderSide: const BorderSide(color: _authFieldBorder),
+            borderSide: const BorderSide(color: AppColors.authFieldBorder),
           ),
           enabledBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: _authFieldBorder),
+            borderSide: BorderSide(color: AppColors.authFieldBorder),
           ),
           focusedBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: _authAccent, width: 1.5),
+            borderSide: BorderSide(color: AppColors.secondary, width: 1.5),
           ),
           errorBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: Color(0xFFB34943)),
+            borderSide: BorderSide(color: AppColors.authError),
           ),
           focusedErrorBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: Color(0xFFB34943), width: 1.5),
+            borderSide: BorderSide(color: AppColors.authError, width: 1.5),
           ),
-          errorStyle: const TextStyle(color: Color(0xFFB34943), fontSize: 11),
+          errorStyle: const TextStyle(color: AppColors.authError, fontSize: AppFontSize.f11),
         ),
       ),
     ],
@@ -519,35 +514,35 @@ class AuthPrimaryButton extends StatelessWidget {
     width: double.infinity,
     height: 54,
     child: Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(11),
+      color: AppColors.transparent,
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       child: InkWell(
         onTap: isLoading ? null : onPressed,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             gradient: const LinearGradient(
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
-              colors: [Color(0xFF705646), Color(0xFF3A2F28)],
+              colors: [AppColors.secondary, AppColors.warmTop],
             ),
           ),
           child: Center(
             child: isLoading
                 ? const SizedBox(
-                    width: 22,
-                    height: 22,
+                    width: AppSpace.twentytwo,
+                    height: AppSpace.twentytwo,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: AppColors.textOnDark,
                     ),
                   )
                 : Text(
                     label,
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
+                      color: AppColors.textOnDark,
+                      fontSize: AppFontSize.f15,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -558,6 +553,6 @@ class AuthPrimaryButton extends StatelessWidget {
   );
 }
 
-Color get authAccentColor => _authAccent;
-Color get authTextColor => _authText;
-Color get authMutedTextColor => _authMutedText;
+Color get authAccentColor => AppColors.secondary;
+Color get authTextColor => AppColors.authText;
+Color get authMutedTextColor => AppColors.authMutedText;

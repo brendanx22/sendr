@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/tokens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import '../../shared/theme/app_theme.dart';
 import '../history/transaction.dart';
 import '../recipients/recipient.dart';
+import '../../shared/widgets/app_widgets.dart';
 
 class TransferSuccessScreen extends StatelessWidget {
   final Recipient recipient;
@@ -20,14 +21,14 @@ class TransferSuccessScreen extends StatelessWidget {
     final currencyFormat = NumberFormat.currency(symbol: '₦', decimalDigits: 2);
     final usdFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
 
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      body: SafeArea(
-        child: Center(
+    return AppScaffold(
+      showAppBar: false,
+      padding: EdgeInsets.zero,
+      body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 40, 24, 32),
+              padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.huge, AppSpace.xxl, AppSpace.xxxl),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -36,51 +37,51 @@ class TransferSuccessScreen extends StatelessWidget {
                     width: 100,
                     height: 100,
                     decoration: BoxDecoration(
-                      color: AppTheme.successColor.withValues(alpha: 0.15),
+                      color: AppColors.success.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.check_rounded,
-                      color: AppTheme.successColor,
+                      color: AppColors.success,
                       size: 56,
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: AppSpace.xxxl),
 
                   // Success Message
                   const Text(
                     'Transfer Sent!',
                     style: TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontSize: 28,
+                      color: AppColors.textPrimary,
+                      fontSize: AppFontSize.f28,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.md),
                   Text(
                     transaction.status == TransactionStatus.delivered
                         ? 'Your transfer to ${recipient.name} has been delivered.'
                         : 'Your transfer to ${recipient.name} is being processed.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: 15,
+                      color: AppColors.textSecondary,
+                      fontSize: AppFontSize.f15,
                       fontWeight: FontWeight.w500,
                       height: 1.4,
                     ),
                   ),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: AppSpace.huge),
 
                   // Transfer Details Card
                   Container(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(AppSpace.xxl),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: AppTheme.dividerColor),
+                      color: AppColors.card,
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                      border: Border.all(color: AppColors.border),
                       boxShadow: [
                         BoxShadow(
-                          color: AppTheme.primaryColor.withValues(alpha: 0.04),
+                          color: AppColors.primary.withValues(alpha: 0.04),
                           blurRadius: 16,
                           offset: const Offset(0, 8),
                         ),
@@ -90,90 +91,80 @@ class TransferSuccessScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _DetailRow(label: 'Recipient', value: recipient.name),
-                        const Divider(height: 24),
+                        const Divider(height: AppSpace.xxl),
                         _DetailRow(
                           label: 'Amount sent',
                           value: usdFormat.format(transaction.amountUsd),
                         ),
-                        const Divider(height: 24),
+                        const Divider(height: AppSpace.xxl),
                         _DetailRow(
                           label: 'Recipient receives',
                           value: currencyFormat.format(transaction.amountNgn),
                         ),
-                        const Divider(height: 24),
+                        const Divider(height: AppSpace.xxl),
                         _DetailRow(
                           label: 'Exchange rate',
                           value:
                               '1 USD = ${transaction.rate.toStringAsFixed(2)} NGN',
                         ),
-                        const Divider(height: 24),
+                        const Divider(height: AppSpace.xxl),
                         _DetailRow(
                           label: 'Transaction ID',
                           value: transaction.id,
                         ),
-                        const Divider(height: 24),
+                        const Divider(height: AppSpace.xxl),
                         _DetailRow(
                           label: 'Status',
                           value: transaction.status.name.toUpperCase(),
                           valueColor:
                               transaction.status == TransactionStatus.delivered
-                              ? AppTheme.successColor
-                              : AppTheme.primaryColor,
+                              ? AppColors.success
+                              : AppColors.primary,
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: AppSpace.xxxl),
 
                   // Action Buttons
-                  _ActionButton(
+                  AppButton(
                     icon: Icons.receipt_long_rounded,
                     label: 'View receipt',
+                    variant: AppButtonVariant.outline,
+                    height: 56,
                     onPressed: () =>
                         context.push('/receipt', extra: transaction),
                   ),
-                  const SizedBox(height: 16),
-                  _ActionButton(
+                  const SizedBox(height: AppSpace.lg),
+                  AppButton(
                     icon: Icons.track_changes_rounded,
                     label: 'Track transfer',
+                    variant: AppButtonVariant.outline,
+                    height: 56,
                     onPressed: () =>
                         context.push('/transfer-detail', extra: transaction),
                   ),
-                  const SizedBox(height: 16),
-                  _ActionButton(
+                  const SizedBox(height: AppSpace.lg),
+                  AppButton(
                     icon: Icons.replay_rounded,
                     label: 'Send another',
+                    variant: AppButtonVariant.outline,
+                    height: 56,
                     onPressed: () => context.go('/send'),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpace.xxl),
 
                   // Home Button
-                  Material(
-                    color: AppTheme.primaryColor,
-                    borderRadius: BorderRadius.circular(20),
-                    child: InkWell(
-                      onTap: () => context.go('/'),
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        height: 56,
-                        alignment: Alignment.center,
-                        child: const Text(
-                          'Back to Home',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ),
+                  AppButton(
+                    label: 'Back to Home',
+                    height: 56,
+                    onPressed: () => context.go('/'),
                   ),
                 ],
               ),
             ),
           ),
         ),
-      ),
     );
   }
 }
@@ -193,72 +184,25 @@ class _DetailRow extends StatelessWidget {
           child: Text(
             label,
             style: const TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 14,
+              color: AppColors.textSecondary,
+              fontSize: AppFontSize.f14,
               fontWeight: FontWeight.w600,
             ),
           ),
         ),
-        const SizedBox(width: 18),
+        const SizedBox(width: AppSpace.eighteen),
         Flexible(
           child: Text(
             value,
             textAlign: TextAlign.right,
             style: TextStyle(
-              color: valueColor ?? AppTheme.textPrimary,
-              fontSize: 15,
+              color: valueColor ?? AppColors.textPrimary,
+              fontSize: AppFontSize.f15,
               fontWeight: FontWeight.w800,
             ),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-
-  const _ActionButton({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppTheme.dividerColor),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: AppTheme.primaryColor, size: 20),
-              const SizedBox(width: 12),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

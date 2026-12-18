@@ -8,6 +8,9 @@ class AuthState {
   final bool isAuthenticated;
   final KycStatus kycStatus;
   final bool isOtpVerified;
+  final bool pinConfigured;
+  final bool biometricCompleted;
+  final bool detailsCompleted;
   final String? email;
   final String? phone;
   final String? fullName;
@@ -16,6 +19,9 @@ class AuthState {
     this.isAuthenticated = false,
     this.kycStatus = KycStatus.none,
     this.isOtpVerified = false,
+    this.pinConfigured = false,
+    this.biometricCompleted = false,
+    this.detailsCompleted = false,
     this.email,
     this.phone,
     this.fullName,
@@ -25,6 +31,9 @@ class AuthState {
     bool? isAuthenticated,
     KycStatus? kycStatus,
     bool? isOtpVerified,
+    bool? pinConfigured,
+    bool? biometricCompleted,
+    bool? detailsCompleted,
     String? email,
     String? phone,
     String? fullName,
@@ -33,6 +42,9 @@ class AuthState {
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
       kycStatus: kycStatus ?? this.kycStatus,
       isOtpVerified: isOtpVerified ?? this.isOtpVerified,
+      pinConfigured: pinConfigured ?? this.pinConfigured,
+      biometricCompleted: biometricCompleted ?? this.biometricCompleted,
+      detailsCompleted: detailsCompleted ?? this.detailsCompleted,
       email: email ?? this.email,
       phone: phone ?? this.phone,
       fullName: fullName ?? this.fullName,
@@ -54,6 +66,9 @@ class AuthService extends _$AuthService {
       isAuthenticated: true,
       isOtpVerified: false, // Require OTP verification for security
       kycStatus: KycStatus.approved, // Returning user already completed KYC
+      pinConfigured: true,
+      biometricCompleted: true,
+      detailsCompleted: true,
       email: email, // Store email for OTP verification display
       phone: state.phone,
     );
@@ -72,6 +87,9 @@ class AuthService extends _$AuthService {
       isAuthenticated: true,
       kycStatus: KycStatus.none,
       isOtpVerified: false,
+      pinConfigured: false,
+      biometricCompleted: false,
+      detailsCompleted: false,
       email: email, // Store email for OTP verification display
       phone: phone,
       fullName: name,
@@ -79,9 +97,43 @@ class AuthService extends _$AuthService {
   }
 
   Future<void> verifyOtp(String otp) async {
-    // Mock OTP verification
+    // Mock OTP verification — '000000' simulates an invalid code so the
+    // error state can be exercised in the demo.
     await Future.delayed(const Duration(milliseconds: 500));
+    if (otp == '000000') {
+      throw StateError('Invalid verification code');
+    }
     state = state.copyWith(isOtpVerified: true);
+  }
+
+  void markOtpVerified() {
+    state = state.copyWith(isOtpVerified: true);
+  }
+
+  void markPinConfigured() {
+    state = state.copyWith(pinConfigured: true);
+  }
+
+  void completeBiometric() {
+    state = state.copyWith(biometricCompleted: true);
+  }
+
+  void completeDetails() {
+    state = state.copyWith(detailsCompleted: true);
+  }
+
+  void setKycStatus(KycStatus status) {
+    state = state.copyWith(kycStatus: status);
+  }
+
+  Future<void> restartKyc() async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    state = state.copyWith(kycStatus: KycStatus.none);
+  }
+
+  Future<void> rejectDemoKyc() async {
+    await Future.delayed(const Duration(milliseconds: 600));
+    state = state.copyWith(kycStatus: KycStatus.rejected);
   }
 
   Future<void> startKyc() async {

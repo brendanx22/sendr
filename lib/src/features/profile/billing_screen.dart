@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/tokens.dart';
 import 'package:intl/intl.dart';
-import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/app_widgets.dart';
 
 class FeeRecord {
   final String id;
@@ -69,60 +70,41 @@ class _BillingScreenState extends State<BillingScreen> {
     final totalFees = _feeRecords.fold<double>(0, (sum, record) => sum + record.feeAmount);
     final currencyFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
 
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        backgroundColor: AppTheme.backgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppTheme.textPrimary,
-            size: 28,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Billing & Fees',
-          style: TextStyle(
-            color: AppTheme.textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.download_rounded,
-              color: AppTheme.primaryColor,
-            ),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Exporting fees history...')),
-              );
-            },
-          ),
-        ],
+    return AppScaffold(
+      title: 'Billing & Fees',
+      titleStyle: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: AppFontSize.f20,
+        fontWeight: FontWeight.w900,
       ),
-      body: SafeArea(
-        child: Column(
+      padding: EdgeInsets.zero,
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.download_rounded, color: AppColors.primary),
+          onPressed: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Exporting fees history...')),
+            );
+          },
+        ),
+      ],
+      body: Column(
           children: [
             // Summary Card
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+              padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxl),
               child: Container(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(AppSpace.xxl),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [AppTheme.primaryColor, AppTheme.primaryDark],
+                    colors: [AppColors.primary, AppColors.primaryDark],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.15),
+                      color: AppColors.primary.withValues(alpha: 0.15),
                       blurRadius: 20,
                       offset: const Offset(0, 10),
                     ),
@@ -134,26 +116,26 @@ class _BillingScreenState extends State<BillingScreen> {
                     const Text(
                       'Total Fees (This Month)',
                       style: TextStyle(
-                        color: Color(0xD9FFFFFF),
-                        fontSize: 14,
+                        color: AppColors.textOnDarkBright,
+                        fontSize: AppFontSize.f14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     Text(
                       currencyFormat.format(totalFees),
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 36,
+                        color: AppColors.textOnDark,
+                        fontSize: AppFontSize.f36,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.sm),
                     Text(
                       '${_feeRecords.length} transactions',
                       style: const TextStyle(
-                        color: Color(0xC7FFFFFF),
-                        fontSize: 13,
+                        color: AppColors.textOnDarkLight,
+                        fontSize: AppFontSize.f13,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -165,9 +147,9 @@ class _BillingScreenState extends State<BillingScreen> {
             // Fee History List
             Expanded(
               child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+                padding: const EdgeInsets.fromLTRB(AppSpace.xxl, 0, AppSpace.xxl, AppSpace.xxxl),
                 itemCount: _feeRecords.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),
                 itemBuilder: (context, index) {
                   final record = _feeRecords[index];
                   return _FeeTile(record: record);
@@ -176,7 +158,6 @@ class _BillingScreenState extends State<BillingScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -192,11 +173,11 @@ class _FeeTile extends StatelessWidget {
     final dateFormat = DateFormat('MMM d, yyyy');
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.xl),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.dividerColor),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
@@ -204,16 +185,16 @@ class _FeeTile extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: AppTheme.errorColor.withValues(alpha: 0.10),
+              color: AppColors.error.withValues(alpha: 0.10),
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.receipt_long_rounded,
-              color: AppTheme.errorColor,
+              color: AppColors.error,
               size: 24,
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: AppSpace.lg),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,38 +202,38 @@ class _FeeTile extends StatelessWidget {
                 Text(
                   record.description,
                   style: const TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 15,
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f15,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   dateFormat.format(record.date),
                   style: const TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   'ID: ${record.transferId}',
                   style: const TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f11,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.md),
           Text(
             currencyFormat.format(record.feeAmount),
             style: const TextStyle(
-              color: AppTheme.textPrimary,
-              fontSize: 18,
+              color: AppColors.textPrimary,
+              fontSize: AppFontSize.f18,
               fontWeight: FontWeight.w900,
             ),
           ),

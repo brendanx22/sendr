@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../shared/theme/app_theme.dart';
 import 'recipient.dart';
 import 'recipient_service.dart';
+import '../../shared/widgets/app_widgets.dart';
 
 class EditRecipientScreen extends ConsumerStatefulWidget {
   final Recipient recipient;
@@ -63,49 +64,37 @@ class _EditRecipientScreenState extends ConsumerState<EditRecipientScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        title: const Text('Edit recipient'),
-        backgroundColor: AppTheme.backgroundColor,
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
+    return AppScaffold(
+      title: 'Edit recipient',
+      padding: EdgeInsets.zero,
+      body: ListView(
+          padding: const EdgeInsets.all(AppSpace.xxl),
           children: [
             const Text(
               'Recipient details',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: AppFontSize.f24, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             const Text('Changes apply to future transfers.'),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.xxl),
             _EditField(controller: _name, label: 'Full name'),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.fourteen),
             _EditField(controller: _bank, label: 'Bank or wallet'),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.fourteen),
             _EditField(
               controller: _account,
               label: 'Account or wallet number',
               keyboardType: TextInputType.number,
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.fourteen),
             _EditField(
               controller: _relationship,
               label: 'Relationship (optional)',
             ),
-            const SizedBox(height: 28),
-            FilledButton(
-              onPressed: _save,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.primaryColor,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              child: const Text('Save recipient'),
-            ),
+            const SizedBox(height: AppSpace.twentyeight),
+            AppButton(label: 'Save recipient', onPressed: _save),
           ],
         ),
-      ),
     );
   }
 }
@@ -128,8 +117,8 @@ class _EditField extends StatelessWidget {
     decoration: InputDecoration(
       labelText: label,
       filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      fillColor: AppColors.surface,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
     ),
   );
 }

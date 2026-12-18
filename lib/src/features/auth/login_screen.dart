@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/theme/tokens.dart';
 import 'auth_form_ui.dart';
 import 'auth_service.dart';
 
@@ -108,7 +109,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpace.xl),
                 AuthTextField(
                   controller: _passwordController,
                   label: 'Password',
@@ -123,7 +124,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ? 'Enter your password'
                       : null,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpace.lg),
                 Row(
                   children: [
                     Checkbox(
@@ -137,7 +138,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     Text(
                       'Remember me',
-                      style: TextStyle(color: authMutedTextColor, fontSize: 12),
+                      style: TextStyle(color: authMutedTextColor, fontSize: AppFontSize.f12),
                     ),
                     const Spacer(),
                     TextButton(
@@ -150,12 +151,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       child: const Text(
                         'Forgot Password?',
-                        style: TextStyle(fontSize: 11),
+                        style: TextStyle(fontSize: AppFontSize.f11),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpace.xxxl),
                 AuthPrimaryButton(
                   label: 'Login',
                   isLoading: _isLoading,
@@ -165,27 +166,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.fourteen),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Flexible(
               child: Text(
                 'Don’t have an account?',
-                style: TextStyle(color: authMutedTextColor, fontSize: 11),
+                style: TextStyle(color: authMutedTextColor, fontSize: AppFontSize.f11),
               ),
             ),
             TextButton(
               onPressed: () => context.push('/signup'),
               style: TextButton.styleFrom(
                 foregroundColor: authAccentColor,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
                 minimumSize: const Size(0, 32),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: const Text(
                 'Sign up',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppFontSize.f11, fontWeight: FontWeight.w700),
               ),
             ),
           ],

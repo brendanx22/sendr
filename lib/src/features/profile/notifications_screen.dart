@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/tokens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/app_widgets.dart';
 
 enum NotificationType {
   transferSent,
@@ -77,49 +78,33 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        backgroundColor: AppTheme.backgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppTheme.textPrimary,
-            size: 28,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text(
-          'Notifications',
-          style: TextStyle(
-            color: AppTheme.textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          TextButton(
-            onPressed: _markAllAsRead,
-            child: const Text(
-              'Mark all read',
-              style: TextStyle(
-                color: AppTheme.primaryColor,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
+    return AppScaffold(
+      title: 'Notifications',
+      titleStyle: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: AppFontSize.f20,
+        fontWeight: FontWeight.w900,
+      ),
+      padding: EdgeInsets.zero,
+      actions: [
+        TextButton(
+          onPressed: _markAllAsRead,
+          child: const Text(
+            'Mark all read',
+            style: TextStyle(
+              color: AppColors.primary,
+              fontSize: AppFontSize.f14,
+              fontWeight: FontWeight.w700,
             ),
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: _notifications.isEmpty
+        ),
+      ],
+      body: _notifications.isEmpty
             ? const _EmptyNotifications()
             : ListView.separated(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+                padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxxl),
                 itemCount: _notifications.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),
                 itemBuilder: (context, index) {
                   final notification = _notifications[index];
                   return _NotificationTile(
@@ -128,7 +113,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   );
                 },
               ),
-      ),
     );
   }
 
@@ -163,24 +147,24 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: notification.isRead ? Colors.white : AppTheme.primaryColor.withValues(alpha: 0.03),
-      borderRadius: BorderRadius.circular(20),
+      color: notification.isRead ? Colors.white : AppColors.primary.withValues(alpha: 0.03),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(AppSpace.xl),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(
-              color: notification.isRead ? Colors.white : AppTheme.primaryColor.withValues(alpha: 0.2),
+              color: notification.isRead ? Colors.white : AppColors.primary.withValues(alpha: 0.2),
             ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _NotificationIcon(type: notification.type),
-              const SizedBox(width: 16),
+              const SizedBox(width: AppSpace.lg),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,41 +175,41 @@ class _NotificationTile extends StatelessWidget {
                           child: Text(
                             notification.title,
                             style: TextStyle(
-                              color: AppTheme.textPrimary,
-                              fontSize: 16,
+                              color: AppColors.textPrimary,
+                              fontSize: AppFontSize.f16,
                               fontWeight: notification.isRead ? FontWeight.w600 : FontWeight.w800,
                             ),
                           ),
                         ),
                         if (!notification.isRead)
                           Container(
-                            width: 8,
-                            height: 8,
+                            width: AppSpace.sm,
+                            height: AppSpace.sm,
                             decoration: BoxDecoration(
-                              color: AppTheme.primaryColor,
+                              color: AppColors.primary,
                               shape: BoxShape.circle,
                             ),
                           ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpace.six),
                     Text(
                       notification.message,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: AppTheme.textSecondary,
-                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                        fontSize: AppFontSize.f14,
                         fontWeight: FontWeight.w500,
                         height: 1.3,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     Text(
                       _formatTimestamp(notification.timestamp),
                       style: const TextStyle(
-                        color: AppTheme.textSecondary,
-                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                        fontSize: AppFontSize.f12,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -268,23 +252,23 @@ class _NotificationIcon extends StatelessWidget {
     switch (type) {
       case NotificationType.transferSent:
         icon = Icons.north_east_rounded;
-        color = AppTheme.primaryColor;
+        color = AppColors.primary;
         break;
       case NotificationType.transferDelivered:
         icon = Icons.check_circle_rounded;
-        color = AppTheme.successColor;
+        color = AppColors.success;
         break;
       case NotificationType.transferFailed:
         icon = Icons.error_rounded;
-        color = AppTheme.errorColor;
+        color = AppColors.error;
         break;
       case NotificationType.security:
         icon = Icons.security_rounded;
-        color = Colors.orange;
+        color = AppColors.warning;
         break;
       case NotificationType.promo:
         icon = Icons.local_offer_rounded;
-        color = AppTheme.secondaryColor;
+        color = AppColors.secondary;
         break;
     }
 
@@ -307,7 +291,7 @@ class _EmptyNotifications extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpace.xxl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -315,31 +299,31 @@ class _EmptyNotifications extends StatelessWidget {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withValues(alpha: 0.10),
+                color: AppColors.primary.withValues(alpha: 0.10),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.notifications_none_rounded,
-                color: AppTheme.primaryColor,
+                color: AppColors.primary,
                 size: 34,
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpace.eighteen),
             const Text(
               'No notifications yet',
               style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 20,
+                color: AppColors.textPrimary,
+                fontSize: AppFontSize.f20,
                 fontWeight: FontWeight.w900,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             const Text(
               'We\'ll notify you about important updates here.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 14,
+                color: AppColors.textSecondary,
+                fontSize: AppFontSize.f14,
                 fontWeight: FontWeight.w500,
                 height: 1.4,
               ),

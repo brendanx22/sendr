@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import '../../shared/theme/app_theme.dart';
+import '../../core/theme/tokens.dart';
+import '../../shared/widgets/app_widgets.dart';
 import 'transaction.dart';
 
 class TransferDetailScreen extends StatelessWidget {
@@ -15,46 +16,29 @@ class TransferDetailScreen extends StatelessWidget {
     final usdFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
     final fee = 5.99;
 
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        backgroundColor: AppTheme.backgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppTheme.textPrimary,
-            size: 28,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text(
-          'Transfer Details',
-          style: TextStyle(
-            color: AppTheme.textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.share_rounded, color: AppTheme.primaryColor),
-            onPressed: () {
-              context.push('/receipt', extra: transaction);
-            },
-          ),
-        ],
+    return AppScaffold(
+      title: 'Transfer Details',
+      titleStyle: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: AppFontSize.f20,
+        fontWeight: FontWeight.w900,
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-          child: Column(
+      scrollable: true,
+      padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxxl),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.share_rounded, color: AppColors.primary),
+          onPressed: () {
+            context.push('/receipt', extra: transaction);
+          },
+        ),
+      ],
+      body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Status Card
               _StatusCard(transaction: transaction),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.xxl),
 
               // Recipient Info
               _RecipientInfoCard(
@@ -62,89 +46,77 @@ class TransferDetailScreen extends StatelessWidget {
                 bankName: 'Access Bank',
                 accountNumber: '**** 4521',
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.xxl),
 
               // Transfer Details
               const Text(
                 'Transfer Details',
                 style: TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 18,
+                  color: AppColors.textPrimary,
+                  fontSize: AppFontSize.f18,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.dividerColor),
-                ),
+              const SizedBox(height: AppSpace.lg),
+              AppCard(
                 child: Column(
                   children: [
                     _DetailRow(
                       label: 'Amount sent',
                       value: usdFormat.format(transaction.amountUsd),
                     ),
-                    const Divider(height: 24),
+                    const Divider(height: AppSpace.xxl),
                     _DetailRow(
                       label: 'Exchange rate',
                       value:
                           '1 USD = ${transaction.rate.toStringAsFixed(2)} NGN',
                     ),
-                    const Divider(height: 24),
+                    const Divider(height: AppSpace.xxl),
                     _DetailRow(label: 'Fee', value: usdFormat.format(fee)),
-                    const Divider(height: 24),
+                    const Divider(height: AppSpace.xxl),
                     _DetailRow(
                       label: 'Total charged',
                       value: usdFormat.format(transaction.amountUsd + fee),
                       isBold: true,
                     ),
-                    const Divider(height: 24),
+                    const Divider(height: AppSpace.xxl),
                     _DetailRow(
                       label: 'Recipient received',
                       value: currencyFormat.format(transaction.amountNgn),
                       isBold: true,
-                      valueColor: AppTheme.successColor,
+                      valueColor: AppColors.success,
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.xxl),
 
               // Timeline
               const Text(
                 'Status Timeline',
                 style: TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 18,
+                  color: AppColors.textPrimary,
+                  fontSize: AppFontSize.f18,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.lg),
               _TimelineCard(transaction: transaction),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.xxl),
 
               // Additional Info
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.dividerColor),
-                ),
+              AppCard(
                 child: Column(
                   children: [
                     _DetailRow(label: 'Transaction ID', value: transaction.id),
-                    const Divider(height: 24),
+                    const Divider(height: AppSpace.xxl),
                     _DetailRow(
                       label: 'Date & Time',
                       value: DateFormat(
                         'MMM d, y • HH:mm',
                       ).format(transaction.timestamp),
                     ),
-                    const Divider(height: 24),
+                    const Divider(height: AppSpace.xxl),
                     _DetailRow(
                       label: 'Funding source',
                       value: 'MasterCard **** 9918',
@@ -152,33 +124,34 @@ class TransferDetailScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: AppSpace.xxxl),
 
               // Action Buttons
-              _ActionButton(
+              AppButton(
                 icon: Icons.replay_rounded,
                 label: 'Send Again',
+                height: 56,
                 onPressed: () {
                   context.push('/send');
                 },
               ),
-              const SizedBox(height: 12),
-              _ActionButton(
+              const SizedBox(height: AppSpace.md),
+              AppButton(
                 icon: Icons.download_rounded,
                 label: 'View Receipt',
+                height: 56,
                 onPressed: () => context.push('/receipt', extra: transaction),
               ),
-              const SizedBox(height: 12),
-              _ActionButton(
+              const SizedBox(height: AppSpace.md),
+              AppButton(
                 icon: Icons.support_agent_rounded,
                 label: 'Contact Support',
+                variant: AppButtonVariant.outline,
+                height: 56,
                 onPressed: () => context.push('/support'),
-                isSecondary: true,
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 }
@@ -194,10 +167,10 @@ class _StatusCard extends StatelessWidget {
     final statusLabel = _statusLabel(transaction.status);
 
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppSpace.xxl),
       decoration: BoxDecoration(
         color: statusColor.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(color: statusColor.withValues(alpha: 0.3)),
       ),
       child: Row(
@@ -215,7 +188,7 @@ class _StatusCard extends StatelessWidget {
               size: 28,
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: AppSpace.lg),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,16 +197,16 @@ class _StatusCard extends StatelessWidget {
                   statusLabel,
                   style: TextStyle(
                     color: statusColor,
-                    fontSize: 20,
+                    fontSize: AppFontSize.f20,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   _statusDescription(transaction.status),
                   style: TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f13,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -259,11 +232,11 @@ class _StatusCard extends StatelessWidget {
   Color _statusColor(TransactionStatus status) {
     switch (status) {
       case TransactionStatus.delivered:
-        return AppTheme.successColor;
+        return AppColors.success;
       case TransactionStatus.processing:
-        return AppTheme.primaryColor;
+        return AppColors.primary;
       case TransactionStatus.failed:
-        return AppTheme.errorColor;
+        return AppColors.error;
     }
   }
 
@@ -303,34 +276,28 @@ class _RecipientInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.dividerColor),
-      ),
+    return AppCard(
       child: Row(
         children: [
           Container(
             width: 50,
             height: 50,
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.10),
+              color: AppColors.primary.withValues(alpha: 0.10),
               shape: BoxShape.circle,
             ),
             child: Center(
               child: Text(
                 recipientName[0].toUpperCase(),
                 style: const TextStyle(
-                  color: AppTheme.primaryColor,
-                  fontSize: 20,
+                  color: AppColors.primary,
+                  fontSize: AppFontSize.f20,
                   fontWeight: FontWeight.w800,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: AppSpace.lg),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -338,17 +305,17 @@ class _RecipientInfoCard extends StatelessWidget {
                 Text(
                   recipientName,
                   style: const TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 16,
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f16,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   '$bankName • $accountNumber',
                   style: const TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f13,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -368,13 +335,7 @@ class _TimelineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.dividerColor),
-      ),
+    return AppCard(
       child: Column(
         children: [
           _TimelineStep(
@@ -433,38 +394,38 @@ class _TimelineStep extends StatelessWidget {
         Column(
           children: [
             Container(
-              width: 24,
-              height: 24,
+              width: AppSpace.xxl,
+              height: AppSpace.xxl,
               decoration: BoxDecoration(
                 color: isError
-                    ? AppTheme.errorColor
+                    ? AppColors.error
                     : isCompleted
-                    ? AppTheme.successColor
-                    : AppTheme.dividerColor,
+                    ? AppColors.success
+                    : AppColors.border,
                 shape: BoxShape.circle,
               ),
               child: isCompleted && !isError
                   ? const Icon(
                       Icons.check_rounded,
-                      color: Colors.white,
+                      color: AppColors.textOnDark,
                       size: 14,
                     )
                   : null,
             ),
             if (!isLast)
               Container(
-                width: 2,
-                height: 32,
+                width: AppSpace.xxs,
+                height: AppSpace.xxxl,
                 color: isCompleted
-                    ? AppTheme.successColor
-                    : AppTheme.dividerColor,
+                    ? AppColors.success
+                    : AppColors.border,
               ),
           ],
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: AppSpace.lg),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.only(bottom: 32),
+            padding: const EdgeInsets.only(bottom: AppSpace.xxxl),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -472,20 +433,20 @@ class _TimelineStep extends StatelessWidget {
                   title,
                   style: TextStyle(
                     color: isError
-                        ? AppTheme.errorColor
+                        ? AppColors.error
                         : isCompleted
-                        ? AppTheme.textPrimary
-                        : AppTheme.textSecondary,
-                    fontSize: 15,
+                        ? AppColors.textPrimary
+                        : AppColors.textSecondary,
+                    fontSize: AppFontSize.f15,
                     fontWeight: isCompleted ? FontWeight.w700 : FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   time,
                   style: const TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f12,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -519,19 +480,19 @@ class _DetailRow extends StatelessWidget {
           child: Text(
             label,
             style: const TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 14,
+              color: AppColors.textSecondary,
+              fontSize: AppFontSize.f14,
               fontWeight: FontWeight.w600,
             ),
           ),
         ),
-        const SizedBox(width: 18),
+        const SizedBox(width: AppSpace.eighteen),
         Flexible(
           child: Text(
             value,
             textAlign: TextAlign.right,
             style: TextStyle(
-              color: valueColor ?? AppTheme.textPrimary,
+              color: valueColor ?? AppColors.textPrimary,
               fontSize: isBold ? 16 : 15,
               fontWeight: isBold ? FontWeight.w900 : FontWeight.w700,
             ),
@@ -542,57 +503,4 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
-class _ActionButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-  final bool isSecondary;
 
-  const _ActionButton({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-    this.isSecondary = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: isSecondary ? Colors.white : AppTheme.primaryColor,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: isSecondary
-                ? Border.all(color: AppTheme.dividerColor)
-                : null,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                color: isSecondary ? AppTheme.primaryColor : Colors.white,
-                size: 20,
-              ),
-              const SizedBox(width: 12),
-              Text(
-                label,
-                style: TextStyle(
-                  color: isSecondary ? AppTheme.primaryColor : Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

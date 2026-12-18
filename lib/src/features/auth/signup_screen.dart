@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/theme/tokens.dart';
 
 import 'auth_form_ui.dart';
 import 'auth_service.dart';
@@ -66,7 +67,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             _passwordController.text,
           );
       if (!mounted) return;
-      context.push('/otp');
+      context.push('/onboarding/country');
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -103,7 +104,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _SignupStepIndicator(step: _step),
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpace.eighteen),
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 280),
           switchInCurve: Curves.easeOutCubic,
@@ -120,25 +121,25 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           ),
           child: _step == 0 ? _buildDetailsStep() : _buildSecurityStep(),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.fourteen),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Flexible(
               child: Text(
                 'Already have an account?',
-                style: TextStyle(color: authMutedTextColor, fontSize: 11),
+                style: TextStyle(color: authMutedTextColor, fontSize: AppFontSize.f11),
               ),
             ),
             TextButton(
               onPressed: () => context.push('/login'),
               style: TextButton.styleFrom(
                 foregroundColor: authAccentColor,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
                 minimumSize: const Size(0, 32),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              child: const Text('Sign in', style: TextStyle(fontSize: 11)),
+              child: const Text('Sign in', style: TextStyle(fontSize: AppFontSize.f11)),
             ),
           ],
         ),
@@ -162,7 +163,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           autofillHints: const [AutofillHints.givenName],
           validator: (value) => _validateName(value, 'first name'),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.fourteen),
         AuthTextField(
           controller: _lastNameController,
           label: 'Last name',
@@ -172,7 +173,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           autofillHints: const [AutofillHints.familyName],
           validator: (value) => _validateName(value, 'last name'),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.fourteen),
         AuthTextField(
           controller: _emailController,
           label: 'Email address',
@@ -183,7 +184,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           autofillHints: const [AutofillHints.email],
           validator: _validateEmail,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.fourteen),
         AuthTextField(
           controller: _phoneController,
           label: 'Phone number',
@@ -197,7 +198,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             return digits.length < 7 ? 'Enter a valid phone number' : null;
           },
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpace.xl),
         AuthPrimaryButton(label: 'Continue', onPressed: _continueToSecurity),
       ],
     ),
@@ -224,7 +225,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               ? 'Use at least 8 characters'
               : null,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.fourteen),
         AuthTextField(
           controller: _confirmPasswordController,
           label: 'Confirm password',
@@ -243,18 +244,18 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             return null;
           },
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.fourteen),
         _TermsAgreement(
           agreed: _agreeToTerms,
           onChanged: (value) => setState(() => _agreeToTerms = value),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.md),
         AuthPrimaryButton(
           label: 'Create account',
           isLoading: _isLoading,
           onPressed: _handleSignup,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.sm),
         TextButton.icon(
           onPressed: _isLoading ? null : () => setState(() => _step = 0),
           style: TextButton.styleFrom(foregroundColor: authAccentColor),
@@ -287,8 +288,8 @@ class _SignupStepIndicator extends StatelessWidget {
       Expanded(
         child: Container(
           height: 1,
-          margin: const EdgeInsets.symmetric(horizontal: 10),
-          color: step == 1 ? authAccentColor : const Color(0xFFD4CDC5),
+          margin: const EdgeInsets.symmetric(horizontal: AppSpace.ten),
+          color: step == 1 ? authAccentColor : AppColors.warmLine,
         ),
       ),
       _StepDot(number: '2', label: 'Password', active: step == 1),
@@ -316,24 +317,24 @@ class _StepDot extends StatelessWidget {
         height: 25,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: active ? authAccentColor : const Color(0xFFE5E0DA),
+          color: active ? authAccentColor : AppColors.warmLineSoft,
           shape: BoxShape.circle,
         ),
         child: Text(
           number,
           style: TextStyle(
-            color: active ? Colors.white : const Color(0xFF766E67),
-            fontSize: 12,
+            color: active ? AppColors.textOnDark : AppColors.authMutedText,
+            fontSize: AppFontSize.f12,
             fontWeight: FontWeight.w800,
           ),
         ),
       ),
-      const SizedBox(width: 7),
+      const SizedBox(width: AppSpace.seven),
       Text(
         label,
         style: TextStyle(
           color: active ? authTextColor : authMutedTextColor,
-          fontSize: 12,
+          fontSize: AppFontSize.f12,
           fontWeight: active ? FontWeight.w700 : FontWeight.w500,
         ),
       ),
@@ -356,35 +357,35 @@ class _TermsAgreement extends StatelessWidget {
         onChanged: (value) => onChanged(value ?? false),
         activeColor: authAccentColor,
         visualDensity: VisualDensity.compact,
-        side: const BorderSide(color: Color(0xFF9A8F84)),
+        side: const BorderSide(color: AppColors.warmLineStrong),
       ),
-      const SizedBox(width: 4),
+      const SizedBox(width: AppSpace.xs),
       Expanded(
         child: Padding(
-          padding: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.only(top: AppSpace.sm),
           child: Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 'I agree to SendR’s',
-                style: TextStyle(color: authTextColor, fontSize: 13),
+                style: TextStyle(color: authTextColor, fontSize: AppFontSize.f13),
               ),
               TextButton(
                 onPressed: () => context.push('/terms'),
                 style: TextButton.styleFrom(
                   foregroundColor: authAccentColor,
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.five),
                   minimumSize: const Size(0, 34),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: const Text('Terms'),
               ),
-              Text('and', style: TextStyle(color: authTextColor, fontSize: 13)),
+              Text('and', style: TextStyle(color: authTextColor, fontSize: AppFontSize.f13)),
               TextButton(
                 onPressed: () => context.push('/privacy'),
                 style: TextButton.styleFrom(
                   foregroundColor: authAccentColor,
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.five),
                   minimumSize: const Size(0, 34),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),

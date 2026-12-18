@@ -49,3 +49,33 @@ Notes:
   failures appear randomly (~20%) with retake messages.
 - Upload failures only occur when `MockKycService.simulateUploadFailures`
   is enabled (debug flag).
+
+## Send money manual test script
+
+The full flow is mocked: amount → recipient → payment → review → PIN/biometric
+confirm → processing → result → tracking. Money is integer minor units via
+`Money`; corridors/fees/limits come from `core/config/corridors.dart`.
+
+| # | Scenario | Steps | Expected |
+|---|----------|-------|----------|
+| 1 | Happy path | Home → Send → enter £50 → pick saved recipient (or add one) → choose card → set purpose → Confirm → enter PIN | Processing timeline advances to Paid out; success screen with reference; appears in History |
+| 2 | Below minimum | Enter £0.50 on the amount step | Inline "Minimum send is £1.00", Continue disabled |
+| 3 | Above daily limit | Enter an amount over the tier's daily limit | "This exceeds your daily limit (… remaining)" |
+| 4 | Card decline | Send any amount whose **total to pay** ends in `13` minor units (e.g. tune amount so fee+amount ends 13) | Confirm shows "Your card was declined" with Try again / Change method |
+| 5 | Account not found | Add recipient with all-zero account `0000000000` | Inline error "We could not find an account with that number"; cannot save unverified |
+| 6 | Payout failure + refund | Send to a recipient whose name contains `Fail` | Transfer fails at payout; refund status completes ~3s later; failure screen explains |
+| 7 | Wrong PIN | At confirm, enter wrong PIN 5 times | Shake + attempts; after 5, 30s lockout countdown |
+| 8 | Rate expiry | Leave Review open > 10 min (or wait for countdown) | Blocking "rate has expired" sheet → Get new rate refreshes quote |
+| 9 | Restart mid-transfer | Submit, then kill the app during processing; reopen → History → tap transfer | Shows the real resumed status, not a stuck spinner |
+| 10 | Double tap | Hammer Confirm on the confirm screen | Only one transfer created (idempotency key) |
+| 11 | Back navigation | Go back through payment/review steps | State preserved; router redirects to the earliest missing step |
+| 12 | Send again | From result/detail, tap Send again | Same recipient preselected, fresh amount/quote/key |
+| 13 | Deep link guard | Cold-start app and open `/send/review` directly | Redirected to `/send` (earlier steps required) |
+
+Notes:
+- Demo triggers: total ending in `13` = card decline; all-zero account = not
+  found; recipient name containing `Fail` = payout failure with refund.
+- Every mock call has 400–900ms latency; quotes live 10 minutes.
+- Transfers persist in `shared_preferences`, so History survives restarts.
+- A "Demo mode" build never moves real money — all services are mocks behind
+  Riverpod providers (`data/*_service.dart`).

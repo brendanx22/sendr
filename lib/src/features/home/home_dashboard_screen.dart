@@ -8,8 +8,8 @@ import '../../core/config/corridor_config.dart';
 import '../../core/config/country_config.dart';
 import '../../core/money/money.dart';
 import '../../core/theme/tokens.dart';
-import '../../shared/ui/sendr_ui.dart';
 import '../auth/auth_service.dart';
+import '../../shared/ui/sendr_ui.dart';
 import '../transfer/data/transfer_models.dart';
 import '../transfer/data/transfer_service.dart';
 import '../transfer/fx_service.dart';
@@ -305,6 +305,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
               onReceiveTap: () => _openReceiveSheet(userName, country),
               onPlusTap: _openQuickActionsSheet,
               onSendTap: () => context.go('/send'),
+              gender: authState.gender,
             ),
             Expanded(
               child: RefreshIndicator(
@@ -454,6 +455,7 @@ class _HeroBalancePanel extends StatelessWidget {
   final VoidCallback onReceiveTap;
   final VoidCallback onPlusTap;
   final VoidCallback onSendTap;
+  final Gender gender;
 
   const _HeroBalancePanel({
     required this.userName,
@@ -465,6 +467,7 @@ class _HeroBalancePanel extends StatelessWidget {
     required this.onReceiveTap,
     required this.onPlusTap,
     required this.onSendTap,
+    required this.gender,
   });
 
   String get _greeting {
@@ -502,7 +505,10 @@ class _HeroBalancePanel extends StatelessWidget {
                         // Top bar: avatar + greeting + bell
                         Row(
                           children: [
-                            SendrGeometricAvatar(onTap: onAvatarTap),
+                            SendrGeometricAvatar(
+                              onTap: onAvatarTap,
+                              gender: gender,
+                            ),
                             const SizedBox(width: AppSpace.md),
                             Expanded(
                               child: GestureDetector(

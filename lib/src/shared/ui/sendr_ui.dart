@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../../core/theme/tokens.dart';
+import '../../features/onboarding/data/onboarding_services.dart' show Gender;
+
+export '../../features/onboarding/data/onboarding_services.dart' show Gender;
 
 class SendrLogoBadge extends StatelessWidget {
   final double size;
@@ -505,11 +508,13 @@ class SendrHeroIconButton extends StatelessWidget {
 class SendrGeometricAvatar extends StatelessWidget {
   final double size;
   final VoidCallback? onTap;
+  final Gender gender;
 
   const SendrGeometricAvatar({
     super.key,
     this.size = 48,
     this.onTap,
+    this.gender = Gender.other,
   });
 
   @override
@@ -533,7 +538,7 @@ class SendrGeometricAvatar extends StatelessWidget {
       ),
       child: ClipOval(
         child: CustomPaint(
-          painter: _SendrGeometricAvatarPainter(),
+          painter: _SendrGeometricAvatarPainter(gender: gender),
         ),
       ),
     );
@@ -543,58 +548,122 @@ class SendrGeometricAvatar extends StatelessWidget {
 }
 
 class _SendrGeometricAvatarPainter extends CustomPainter {
+  final Gender gender;
+
+  _SendrGeometricAvatarPainter({this.gender = Gender.other});
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
 
+    // Background gradient based on gender
+    final bgPaint = Paint()..color = switch (gender) {
+      Gender.male => const Color(0xFF77B6BA),
+      Gender.female => const Color(0xFFE58268),
+      Gender.other => const Color(0xFFE7B872),
+    };
+
     canvas.drawRect(
       Rect.fromLTWH(0, 0, w, h),
-      Paint()..color = const Color(0xFFF6EFE7),
-    );
-    canvas.drawCircle(
-      Offset(w * 0.22, h * 0.56),
-      w * 0.42,
-      Paint()..color = const Color(0xFF77B6BA),
-    );
-    canvas.drawCircle(
-      Offset(w * 0.78, h * 0.26),
-      w * 0.36,
-      Paint()..color = const Color(0xFFE58268),
-    );
-    canvas.drawRect(
-      Rect.fromLTWH(w * 0.48, h * 0.58, w * 0.52, h * 0.42),
-      Paint()..color = const Color(0xFFE7B872),
+      bgPaint,
     );
 
-    final stroke = Paint()
+    // Draw gender-specific icon
+    final iconPaint = Paint()
       ..color = AppColors.warmBase
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
-    final facePath = Path()
-      ..moveTo(w * 0.52, h * 0.24)
-      ..quadraticBezierTo(w * 0.46, h * 0.50, w * 0.54, h * 0.56)
-      ..lineTo(w * 0.48, h * 0.66);
-    canvas.drawPath(facePath, stroke);
+    final center = Offset(w * 0.5, h * 0.5);
+    final iconSize = w * 0.4;
 
+    switch (gender) {
+      case Gender.male:
+        _drawMaleIcon(canvas, center, iconSize, iconPaint);
+        break;
+      case Gender.female:
+        _drawFemaleIcon(canvas, center, iconSize, iconPaint);
+        break;
+      case Gender.other:
+        _drawPersonIcon(canvas, center, iconSize, iconPaint);
+        break;
+    }
+  }
+
+  void _drawMaleIcon(Canvas canvas, Offset center, double size, Paint paint) {
+    // Circle head
     canvas.drawCircle(
-      Offset(w * 0.38, h * 0.44),
-      1.6,
-      Paint()..color = AppColors.warmBase,
+      Offset(center.dx, center.dy - size * 0.25),
+      size * 0.3,
+      paint,
     );
-    canvas.drawArc(
-      Rect.fromCenter(center: Offset(w * 0.63, h * 0.44), width: 7, height: 5),
-      0,
-      math.pi,
-      false,
-      stroke,
+    // Body
+    canvas.drawPath(
+      Path()
+        ..moveTo(center.dx - size * 0.3, center.dy + size * 0.15)
+        ..lineTo(center.dx + size * 0.3, center.dy + size * 0.15)
+        ..lineTo(center.dx + size * 0.35, center.dy + size * 0.5)
+        ..lineTo(center.dx - size * 0.35, center.dy + size * 0.5)
+        ..close(),
+      paint,
+    );
+  }
+
+  void _drawFemaleIcon(Canvas canvas, Offset center, double size, Paint paint) {
+    // Circle head
+    canvas.drawCircle(
+      Offset(center.dx, center.dy - size * 0.2),
+      size * 0.28,
+      paint,
+    );
+    // Body with triangle dress
+    canvas.drawPath(
+      Path()
+        ..moveTo(center.dx - size * 0.3, center.dy + size * 0.1)
+        ..lineTo(center.dx + size * 0.3, center.dy + size * 0.1)
+        ..lineTo(center.dx + size * 0.35, center.dy + size * 0.55)
+        ..lineTo(center.dx, center.dy + size * 0.55)
+        ..lineTo(center.dx - size * 0.35, center.dy + size * 0.55)
+        ..close(),
+      paint,
+    );
+  }
+
+  void _drawPersonIcon(Canvas canvas, Offset center, double size, Paint paint) {
+    // Circle head
+    canvas.drawCircle(
+      Offset(center.dx, center.dy - size * 0.25),
+      size * 0.3,
+      paint,
+    );
+    // Rounded body
+    canvas.drawPath(
+      Path()
+        ..moveTo(center.dx - size * 0.3, center.dy + size * 0.15)
+        ..lineTo(center.dx + size * 0.3, center.dy + size * 0.15)
+        ..arcToPoint(
+          Offset(center.dx + size * 0.3, center.dy + size * 0.45),
+          radius: const Radius.circular(10),
+          clockwise: true,
+        )
+        ..lineTo(center.dx - size * 0.3, center.dy + size * 0.45)
+        ..arcToPoint(
+          Offset(center.dx - size * 0.3, center.dy + size * 0.15),
+          radius: const Radius.circular(10),
+          clockwise: true,
+        )
+        ..close(),
+      paint,
     );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _SendrGeometricAvatarPainter oldDelegate) {
+    return oldDelegate.gender != gender;
+  }
 }
 
 /// Drag handle pill displayed at the top of Sendr modal bottom sheets.

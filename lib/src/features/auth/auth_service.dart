@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../kyc/data/kyc_service.dart';
+import '../onboarding/data/onboarding_services.dart' show Gender;
 
 // Single source of truth for KYC status lives in the KYC data layer;
 // re-exported here so existing auth imports keep working.
@@ -18,6 +19,7 @@ class AuthState {
   final String? email;
   final String? phone;
   final String? fullName;
+  final Gender gender;
 
   AuthState({
     this.isAuthenticated = false,
@@ -29,6 +31,7 @@ class AuthState {
     this.email,
     this.phone,
     this.fullName,
+    this.gender = Gender.other,
   });
 
   AuthState copyWith({
@@ -41,6 +44,7 @@ class AuthState {
     String? email,
     String? phone,
     String? fullName,
+    Gender? gender,
   }) {
     return AuthState(
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
@@ -52,6 +56,7 @@ class AuthState {
       email: email ?? this.email,
       phone: phone ?? this.phone,
       fullName: fullName ?? this.fullName,
+      gender: gender ?? this.gender,
     );
   }
 }
@@ -124,6 +129,10 @@ class AuthService extends _$AuthService {
 
   void completeDetails() {
     state = state.copyWith(detailsCompleted: true);
+  }
+
+  void setGender(Gender gender) {
+    state = state.copyWith(gender: gender);
   }
 
   void setKycStatus(KycStatus status) {

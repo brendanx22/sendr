@@ -17,6 +17,7 @@ class ProfileScreen extends ConsumerWidget {
     final profile = ref.watch(demoProfileProvider);
     final auth = ref.watch(authServiceProvider);
     final country = ref.watch(countryConfigProvider);
+    final gender = auth.gender;
 
     final displayName = auth.fullName?.trim().isNotEmpty == true
         ? auth.fullName!.trim()
@@ -52,7 +53,10 @@ class ProfileScreen extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const SendrGeometricAvatar(size: 56),
+              SendrGeometricAvatar(
+                size: 56,
+                gender: gender,
+              ),
               const SizedBox(width: AppSpace.lg),
               Expanded(
                 child: Column(

@@ -11,7 +11,7 @@ import '../../../shared/widgets/app_widgets.dart';
 import '../../../shared/widgets/onboarding_widgets.dart';
 import '../../auth/auth_service.dart';
 import '../../kyc/data/kyc_service.dart';
-import '../data/onboarding_services.dart';
+import '../data/onboarding_services.dart' show Gender, PersonalDetails, profileServiceProvider;
 
 /// Draft state shared across the three personal-details steps. Persists a
 /// copy through [ProfileService] whenever a step becomes valid.
@@ -63,6 +63,7 @@ class PersonalDetailsDraft extends Notifier<PersonalDetails> {
   Future<void> submit() async {
     await ref.read(profileServiceProvider).submit(state);
     ref.read(authServiceProvider.notifier).completeDetails();
+    ref.read(authServiceProvider.notifier).setGender(state.gender);
     // Reset KYC state for the fresh submission.
     ref.read(kycDraftProvider.notifier).reset();
   }
@@ -154,6 +155,7 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
   DateTime? _dob;
   String? _nationalityIso;
   String? _residenceIso;
+  Gender _gender = Gender.other;
   bool _submitted = false;
   bool _identityValid = false;
 
@@ -179,6 +181,7 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
       _nationalityIso = draft.nationalityIso;
       _residenceIso =
           draft.countryOfResidenceIso ?? ref.read(countryConfigProvider).isoCode;
+      _gender = draft.gender;
       _revalidate();
     });
   }
@@ -214,6 +217,7 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
               dateOfBirth: _dob,
               nationalityIso: _nationalityIso,
               countryOfResidenceIso: _residenceIso,
+              gender: _gender,
             ),
           );
     }
@@ -341,6 +345,24 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
             onChanged: (v) {
               setState(() => _residenceIso = v);
               _revalidate();
+            },
+          ),
+          const SizedBox(height: AppSpace.lg),
+          DropdownButtonFormField<Gender>(
+            initialValue: _gender,
+            decoration: const InputDecoration(
+              labelText: 'Gender',
+            ),
+            items: const [
+              DropdownMenuItem(value: Gender.male, child: Text('Male')),
+              DropdownMenuItem(value: Gender.female, child: Text('Female')),
+              DropdownMenuItem(value: Gender.other, child: Text('Prefer not to say')),
+            ],
+            onChanged: (v) {
+              if (v != null) {
+                setState(() => _gender = v);
+                _revalidate();
+              }
             },
           ),
           const SizedBox(height: AppSpace.xxl),

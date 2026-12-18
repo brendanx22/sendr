@@ -7,6 +7,8 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+enum Gender { male, female, other }
+
 /// Domain models for the onboarding flow.
 class PersonalDetails {
   final String firstName;
@@ -15,6 +17,7 @@ class PersonalDetails {
   final String? nationalityIso;
   final String? countryOfResidenceIso;
   final Map<String, String> address;
+  final Gender gender;
 
   const PersonalDetails({
     this.firstName = '',
@@ -23,6 +26,7 @@ class PersonalDetails {
     this.nationalityIso,
     this.countryOfResidenceIso,
     this.address = const {},
+    this.gender = Gender.other,
   });
 
   PersonalDetails copyWith({
@@ -32,6 +36,7 @@ class PersonalDetails {
     String? nationalityIso,
     String? countryOfResidenceIso,
     Map<String, String>? address,
+    Gender? gender,
   }) {
     return PersonalDetails(
       firstName: firstName ?? this.firstName,
@@ -40,6 +45,7 @@ class PersonalDetails {
       nationalityIso: nationalityIso ?? this.nationalityIso,
       countryOfResidenceIso: countryOfResidenceIso ?? this.countryOfResidenceIso,
       address: address ?? this.address,
+      gender: gender ?? this.gender,
     );
   }
 }

@@ -8,9 +8,11 @@ import 'package:sendr/src/core/routing.dart';
 import 'package:sendr/src/core/theme/tokens.dart';
 import 'package:sendr/src/features/auth/auth_service.dart';
 import 'package:sendr/src/features/funding/funding_screen.dart';
+import 'package:sendr/src/features/home/home_dashboard_screen.dart';
 import 'package:sendr/src/features/history/history_screen.dart';
 import 'package:sendr/src/features/history/transfer_detail_screen.dart';
 import 'package:sendr/src/features/profile/limits_screen.dart';
+import 'package:sendr/src/features/profile/notifications_screen.dart';
 import 'package:sendr/src/features/profile/profile_screen.dart';
 import 'package:sendr/src/features/recipients/recipient.dart';
 import 'package:sendr/src/features/recipients/recipient_select_screen.dart';
@@ -438,10 +440,31 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     final pushedOffset = tester.getTopLeft(find.byType(MaterialApp).first);
     expect(pushedOffset, equals(Offset.zero));
-    final notifTop = tester.getTopLeft(find.text('Notifications'));
+    final notifTop = tester.getTopLeft(find.byType(NotificationsScreen));
+    expect(notifTop.dx, equals(0.0));
     expect(notifTop.dy, greaterThan(40));
     await tester.pumpAndSettle();
 
+    // Going deeper to another pushed route still opens from the bottom.
+    appRouter.push('/limits');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    final limitsTop = tester.getTopLeft(find.byType(LimitsScreen));
+    expect(limitsTop.dx, equals(0.0));
+    expect(limitsTop.dy, greaterThan(40));
+    await tester.pumpAndSettle();
+
+    // Going back should dismiss the current page downward with the same vertical motion.
+    appRouter.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    final limitsDismiss = tester.getTopLeft(find.byType(LimitsScreen));
+    expect(limitsDismiss.dx, equals(0.0));
+    expect(limitsDismiss.dy, greaterThan(40));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byType(NotificationsScreen)), equals(Offset.zero));
+
+    // Return to the shell before verifying shell-route motion.
     appRouter.pop();
     await tester.pumpAndSettle();
 
@@ -454,5 +477,15 @@ void main() {
     expect(sendMidOffset.dy, greaterThan(40));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.byType(AmountEntryScreen)), equals(Offset.zero));
+
+    // Returning to the page we just left (/) swipes down from the top.
+    appRouter.go('/');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    final homeMidOffset = tester.getTopLeft(find.byType(HomeDashboardScreen));
+    expect(homeMidOffset.dx, equals(0.0));
+    expect(homeMidOffset.dy, lessThan(0));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byType(HomeDashboardScreen)), equals(Offset.zero));
   });
 }

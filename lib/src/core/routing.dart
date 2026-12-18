@@ -51,8 +51,10 @@ part 'routing.g.dart';
 
 /// Motion transition types for page-to-page navigation across Sendr.
 enum SendrTransitionType {
-  /// Vertical slide-up sheet with scale and fade.
-  /// Used for main modal/entrance views (e.g. Welcome -> Login, Welcome -> Signup).
+  /// Vertical sheet motion.
+  /// Opening a page slides it up from the bottom. Going back to the page you
+  /// just left swipes downward (the open page dismisses down, or the page you
+  /// return to enters from the top).
   slideUp,
 
   /// Lateral slide with depth scaling and fade.
@@ -67,51 +69,164 @@ enum SendrTransitionType {
 /// Pure GPU hardware-accelerated page transitions.
 /// Avoids expensive offscreen render buffers (no nested Scale/Fade on full screens)
 /// to ensure a locked 60/120 FPS silky-smooth response.
+/// Tracks the screens the user has opened so a return to the page they just
+/// left can swipe down instead of sliding up again.
+class _SendrVisit {
+  _SendrVisit(this.path, {required this.enterFromTop});
+
+  final String path;
+  bool enterFromTop;
+}
+
+class _SendrNavHistory {
+  static final List<_SendrVisit> _stack = <_SendrVisit>[];
+
+  static void reset() => _stack.clear();
+
+  /// Whether [path] should enter from the top (a return to the page just left).
+  ///
+  /// Rebuilding the current page returns the decision already recorded for it.
+  static bool resolve(String path) {
+    if (_stack.isNotEmpty && _stack.last.path == path) {
+      return _stack.last.enterFromTop;
+    }
+    if (_stack.length >= 2 && _stack[_stack.length - 2].path == path) {
+      _stack.removeLast();
+      _stack.last.enterFromTop = true;
+      return true;
+    }
+    _stack.add(_SendrVisit(path, enterFromTop: false));
+    return false;
+  }
+
+  /// Drops a route that was popped without a replacement page being built.
+  static void onPopped(String? path) {
+    if (path == null || path.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_stack.isNotEmpty && _stack.last.path == path) {
+        _stack.removeLast();
+      }
+    });
+  }
+}
+
+class _SendrNavObserver extends NavigatorObserver {
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _SendrNavHistory.onPopped(route.settings.name);
+  }
+}
+
+/// Vertical slide shared by every Sendr route.
+///
+/// Forward motion comes up from the bottom. Reverse motion always leaves
+/// downward. Returning to the page you just left enters from the top so a
+/// shell `go()` back still reads as a swipe down.
+class _SendrVerticalSlide extends StatefulWidget {
+  const _SendrVerticalSlide({
+    required this.animation,
+    required this.secondaryAnimation,
+    required this.enterFromTop,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final Animation<double> secondaryAnimation;
+  final bool enterFromTop;
+  final Widget child;
+
+  @override
+  State<_SendrVerticalSlide> createState() => _SendrVerticalSlideState();
+}
+
+class _SendrVerticalSlideState extends State<_SendrVerticalSlide> {
+  late CurvedAnimation _primary;
+  late CurvedAnimation _secondary;
+
+  @override
+  void initState() {
+    super.initState();
+    _bind();
+  }
+
+  void _bind() {
+    _primary = CurvedAnimation(
+      parent: widget.animation,
+      curve: Curves.easeInOutCubic,
+      reverseCurve: Curves.easeInOutCubic,
+    );
+    _secondary = CurvedAnimation(
+      parent: widget.secondaryAnimation,
+      curve: Curves.easeInOutCubic,
+      reverseCurve: Curves.easeInOutCubic,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _SendrVerticalSlide oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation ||
+        oldWidget.secondaryAnimation != widget.secondaryAnimation) {
+      _primary.dispose();
+      _secondary.dispose();
+      _bind();
+    }
+  }
+
+  @override
+  void dispose() {
+    _primary.dispose();
+    _secondary.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dismissDown = widget.animation.status == AnimationStatus.reverse;
+    final enteringFromTop = widget.enterFromTop && !dismissDown;
+    return AnimatedBuilder(
+      animation: Listenable.merge([_primary, _secondary]),
+      child: widget.child,
+      builder: (context, child) {
+        final t = _primary.value;
+        // Forward: y = 1 → 0 (up from the bottom).
+        // Back entrance: y = -1 → 0 (down from the top).
+        // Dismiss: y = 0 → 1 (swipe down off the bottom), whichever way it entered.
+        // Revealing the page underneath a pop keeps the same continuous
+        // parallax track so reverse motion stays silky instead of jumping.
+        final incoming = enteringFromTop ? Offset(0, t - 1) : Offset(0, 1 - t);
+        final backgroundMotion = Offset(0, -0.08 * _secondary.value);
+        return FractionalTranslation(
+          translation: incoming + backgroundMotion,
+          child: child,
+        );
+      },
+    );
+  }
+}
+
 CustomTransitionPage<T> buildSendrTransitionPage<T>({
   required GoRouterState state,
   required Widget child,
   SendrTransitionType transitionType = SendrTransitionType.slideUp,
 }) {
+  final enterFromTop = transitionType == SendrTransitionType.slideUp &&
+      _SendrNavHistory.resolve(state.uri.path);
+
   return CustomTransitionPage<T>(
     key: state.pageKey,
+    name: state.uri.path,
     child: child,
     transitionDuration: const Duration(milliseconds: 600),
     reverseTransitionDuration: const Duration(milliseconds: 500),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       switch (transitionType) {
         case SendrTransitionType.slideUp:
-          // Silky smooth vertical bottom sheet entrance: slides up from bottom (100%)
-          final primaryAnimation = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeInOutCubic,
-            reverseCurve: Curves.easeInOutCubic,
-          );
-          final secondaryAnim = CurvedAnimation(
-            parent: secondaryAnimation,
-            curve: Curves.easeInOutCubic,
-            reverseCurve: Curves.easeInOutCubic,
-          );
-
-          final slidChild = SlideTransition(
-            // Outgoing screen moves up slightly with parallax (-8%)
-            position: Tween<Offset>(
-              begin: Offset.zero,
-              end: const Offset(0.0, -0.08),
-            ).animate(secondaryAnim),
-            child: SlideTransition(
-              // Incoming screen enters smoothly from bottom (100% of height)
-              position: Tween<Offset>(
-                begin: const Offset(0.0, 1.0),
-                end: Offset.zero,
-              ).animate(primaryAnimation),
-              child: child,
-            ),
-          );
-
-          // Wrap in swipe-down-to-dismiss gesture detector
-          return _SwipeDownToDismiss(
-            onDismiss: () => context.pop(),
-            child: slidChild,
+          return _SendrVerticalSlide(
+            animation: animation,
+            secondaryAnimation: secondaryAnimation,
+            enterFromTop: enterFromTop,
+            child: child,
           );
 
         case SendrTransitionType.slideRight:
@@ -173,9 +288,11 @@ CustomTransitionPage<T> buildSendrTransitionPage<T>({
 @riverpod
 GoRouter router(RouterRef ref) {
   final authState = ref.watch(authServiceProvider);
+  _SendrNavHistory.reset();
 
   return GoRouter(
     initialLocation: '/welcome',
+    observers: [_SendrNavObserver()],
     redirect: (context, state) {
       return redirectForAuthState(
         authState,
@@ -920,31 +1037,6 @@ class _SendrShellNavButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Swipe-down-to-dismiss wrapper for slide-up routes.
-/// Allows users to swipe down to dismiss sheets/pages that slide up.
-class _SwipeDownToDismiss extends StatelessWidget {
-  final Widget child;
-  final VoidCallback onDismiss;
-
-  const _SwipeDownToDismiss({
-    required this.child,
-    required this.onDismiss,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onVerticalDragEnd: (details) {
-        // Swipe down (positive velocity) dismisses
-        if (details.primaryVelocity != null && details.primaryVelocity! > 300) {
-          onDismiss();
-        }
-      },
-      child: child,
     );
   }
 }

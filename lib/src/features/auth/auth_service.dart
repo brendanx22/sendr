@@ -1,8 +1,12 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-part 'auth_service.g.dart';
+import '../kyc/data/kyc_service.dart';
 
-enum KycStatus { none, pending, approved, rejected }
+// Single source of truth for KYC status lives in the KYC data layer;
+// re-exported here so existing auth imports keep working.
+export '../kyc/data/kyc_service.dart' show KycStatus;
+
+part 'auth_service.g.dart';
 
 class AuthState {
   final bool isAuthenticated;
@@ -17,7 +21,7 @@ class AuthState {
 
   AuthState({
     this.isAuthenticated = false,
-    this.kycStatus = KycStatus.none,
+    this.kycStatus = KycStatus.notStarted,
     this.isOtpVerified = false,
     this.pinConfigured = false,
     this.biometricCompleted = false,
@@ -85,7 +89,7 @@ class AuthService extends _$AuthService {
     await Future.delayed(const Duration(milliseconds: 500));
     state = state.copyWith(
       isAuthenticated: true,
-      kycStatus: KycStatus.none,
+      kycStatus: KycStatus.notStarted,
       isOtpVerified: false,
       pinConfigured: false,
       biometricCompleted: false,
@@ -128,7 +132,7 @@ class AuthService extends _$AuthService {
 
   Future<void> restartKyc() async {
     await Future.delayed(const Duration(milliseconds: 200));
-    state = state.copyWith(kycStatus: KycStatus.none);
+    state = state.copyWith(kycStatus: KycStatus.notStarted);
   }
 
   Future<void> rejectDemoKyc() async {

@@ -24,9 +24,11 @@ class KycScreen extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(AppSpace.xxl),
           child: switch (authState.kycStatus) {
-            KycStatus.none => _buildIntro(context),
-            KycStatus.pending => _buildPending(context, ref),
-            KycStatus.rejected => _buildRejected(context, ref),
+            KycStatus.notStarted => _buildIntro(context),
+            KycStatus.inProgress || KycStatus.pending =>
+              _buildPending(context, ref),
+            KycStatus.rejected || KycStatus.needsMoreInfo =>
+              _buildRejected(context, ref),
             KycStatus.approved => _buildApproved(context),
           },
         ),

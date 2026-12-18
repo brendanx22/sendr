@@ -55,7 +55,7 @@ class _KycPendingScreenState extends ConsumerState<KycPendingScreen>
   void _goResult(KycStatus status) {
     if (!mounted) return;
     // Map to the legacy AuthState KYC status so the rest of the app agrees.
-    ref.read(auth.authServiceProvider.notifier).setKycStatus(_toLegacy(status));
+    ref.read(auth.authServiceProvider.notifier).setKycStatus(status);
     context.go('/kyc/result');
   }
 
@@ -126,8 +126,3 @@ class _KycPendingScreenState extends ConsumerState<KycPendingScreen>
   }
 }
 
-auth.KycStatus _toLegacy(KycStatus status) => switch (status) {
-      KycStatus.approved => auth.KycStatus.approved,
-      KycStatus.rejected || KycStatus.needsMoreInfo => auth.KycStatus.rejected,
-      _ => auth.KycStatus.pending,
-    };

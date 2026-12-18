@@ -821,7 +821,7 @@ String? redirectForAuthState(AuthState authState, String path) {
   }
 
   // Details complete — KYC phase.
-  if (authState.kycStatus == KycStatus.none) {
+  if (authState.kycStatus == KycStatus.notStarted) {
     return isKycPath(path) ? null : '/kyc/document';
   }
   if (authState.kycStatus == KycStatus.pending) {
@@ -839,7 +839,8 @@ String? redirectForAuthState(AuthState authState, String path) {
     ];
     return allowed.contains(path) ? null : '/kyc-status';
   }
-  if (authState.kycStatus == KycStatus.rejected) {
+  if (authState.kycStatus == KycStatus.rejected ||
+      authState.kycStatus == KycStatus.needsMoreInfo) {
     return isKycPath(path) ? null : '/kyc-status';
   }
 

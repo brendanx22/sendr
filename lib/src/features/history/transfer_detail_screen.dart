@@ -85,14 +85,18 @@ class _TransferDetailScreenState
   Widget build(BuildContext context) {
     final t = _transfer;
     if (!_loaded) {
-      return const AppScaffold(
-        title: 'Transfer details',
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: AppColors.warmBase,
+        body: const Center(
+          child: CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation(AppColors.textOnDark),
+          ),
+        ),
       );
     }
     if (t == null) {
-      return AppScaffold(
-        title: 'Transfer details',
+      return Scaffold(
+        backgroundColor: AppColors.warmBase,
         body: Center(
           child: AppButton(
             label: 'Back to history',
@@ -102,152 +106,271 @@ class _TransferDetailScreenState
       );
     }
 
-    return AppScaffold(
-      title: 'Transfer details',
-      scrollable: true,
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.share_rounded, color: AppColors.primary),
-          onPressed: _share,
+    return Scaffold(
+      backgroundColor: AppColors.warmBase,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Column(
+              children: [
+                // Header
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.xxl,
+                    AppSpace.xxl,
+                    AppSpace.xxl,
+                    AppSpace.lg,
+                  ),
+                  child: Row(
+                    children: [
+                      GestureDetector(
+                        onTap: () => context.pop(),
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: AppColors.warmBase.withValues(alpha: 0.3),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.textOnDark.withValues(alpha: 0.12),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.chevron_left_rounded,
+                            color: AppColors.textOnDark,
+                            size: 28,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpace.lg),
+                      const Text(
+                        'Transfer details',
+                        style: TextStyle(
+                          color: AppColors.textOnDark,
+                          fontSize: AppFontSize.f20,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.share_rounded,
+                          color: AppColors.textOnDark,
+                        ),
+                        onPressed: _share,
+                      ),
+                    ],
+                  ),
+                ),
+                // Content
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.xxl,
+                      AppSpace.sm,
+                      AppSpace.xxl,
+                      AppSpace.bottomNavClearance,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Status header
+                        Container(
+                          padding: const EdgeInsets.all(AppSpace.xxl),
+                          decoration: BoxDecoration(
+                            color: AppColors.warmBase.withValues(alpha: 0.3),
+                            borderRadius: BorderRadius.circular(AppRadius.card),
+                            border: Border.all(
+                              color: AppColors.textOnDark.withValues(alpha: 0.1),
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              StatusChip(
+                                label: _label(t.status),
+                                tone: _tone(t.status),
+                              ),
+                              const SizedBox(height: AppSpace.lg),
+                              Text(
+                                t.sendAmount.format(),
+                                style: const TextStyle(
+                                  fontSize: AppFontSize.f32,
+                                  fontWeight: FontWeight.w900,
+                                  color: AppColors.textOnDark,
+                                ),
+                              ),
+                              Text(
+                                '${t.receiveAmount.format()} to ${t.recipientName}',
+                                style: const TextStyle(
+                                  color: AppColors.textOnDarkMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.xxl),
+
+                        const Text(
+                          'Recipient',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: AppFontSize.f16,
+                            color: AppColors.textOnDark,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.md),
+                        _InfoCard(
+                          children: [
+                            _Row(label: 'Name', value: t.recipientName),
+                            _Row(label: 'Bank', value: t.recipientBankName),
+                            _Row(
+                              label: 'Account',
+                              value: t.recipientMaskedAccount,
+                            ),
+                            _Row(
+                              label: 'Payout',
+                              value: t.payoutMethodLabel,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpace.xxl),
+
+                        const Text(
+                          'Amounts',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: AppFontSize.f16,
+                            color: AppColors.textOnDark,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.md),
+                        _InfoCard(
+                          children: [
+                            _Row(label: 'You sent', value: t.sendAmount.format()),
+                            _Row(label: 'Fee', value: t.fee.format()),
+                            _Row(
+                              label: 'Total charged',
+                              value: t.totalToPay.format(),
+                              bold: true,
+                            ),
+                            _Row(label: 'Exchange rate', value: t.rateLabel),
+                            _Row(
+                              label: 'Recipient received',
+                              value: t.receiveAmount.format(),
+                              bold: true,
+                              highlight: true,
+                            ),
+                            _Row(label: 'Purpose', value: t.purpose),
+                            if (t.sourceOfFunds != null)
+                              _Row(
+                                label: 'Source of funds',
+                                value: t.sourceOfFunds!,
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpace.xxl),
+
+                        const Text(
+                          'Timeline',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: AppFontSize.f16,
+                            color: AppColors.textOnDark,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.md),
+                        _InfoCard(
+                          children: [
+                            for (var i = 0; i < t.history.length; i++)
+                              _TimelineItem(
+                                label: _label(t.history[i].status),
+                                time: DateFormat('HH:mm').format(t.history[i].at),
+                                isLast: i == t.history.length - 1,
+                                failed: t.history[i].status == TransferStatus.failed,
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpace.xxl),
+
+                        _InfoCard(
+                          children: [
+                            _Row(label: 'Reference', value: t.reference),
+                            _Row(
+                              label: 'Payment method',
+                              value: t.paymentMethodLabel,
+                            ),
+                            _Row(
+                              label: 'Date',
+                              value: DateFormat('MMM d, y • HH:mm')
+                                  .format(t.createdAt),
+                            ),
+                          ],
+                        ),
+                        if (t.refundStatus == 'completed') ...[
+                          const SizedBox(height: AppSpace.md),
+                          const Text(
+                            'Refund completed',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.textOnDarkMuted,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: AppSpace.xxxl),
+
+                        AppButton(
+                          icon: Icons.replay_rounded,
+                          label: 'Send again',
+                          height: 56,
+                          onPressed: () {
+                            ref
+                                .read(sendFlowControllerProvider.notifier)
+                                .resetForAnother();
+                            context.go('/send');
+                          },
+                        ),
+                        const SizedBox(height: AppSpace.md),
+                        AppButton(
+                          icon: Icons.support_agent_rounded,
+                          label: 'Need help?',
+                          variant: AppButtonVariant.outline,
+                          height: 56,
+                          onPressed: () => context.push('/support'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ],
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Status header
-          Container(
-            padding: const EdgeInsets.all(AppSpace.xxl),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(AppRadius.card),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Column(
-              children: [
-                StatusChip(label: _label(t.status), tone: _tone(t.status)),
-                const SizedBox(height: AppSpace.lg),
-                Text(
-                  t.sendAmount.format(),
-                  style: const TextStyle(
-                    fontSize: AppFontSize.f32,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                Text(
-                  '${t.receiveAmount.format()} to ${t.recipientName}',
-                  style: const TextStyle(color: AppColors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpace.xxl),
+      ),
+    );
+  }
+}
 
-          const Text(
-            'Recipient',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f16),
-          ),
-          const SizedBox(height: AppSpace.md),
-          AppCard(
-            child: Column(
-              children: [
-                _Row(label: 'Name', value: t.recipientName),
-                _Row(label: 'Bank', value: t.recipientBankName),
-                _Row(label: 'Account', value: t.recipientMaskedAccount),
-                _Row(label: 'Payout', value: t.payoutMethodLabel),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpace.xxl),
+class _InfoCard extends StatelessWidget {
+  final List<Widget> children;
 
-          const Text(
-            'Amounts',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f16),
-          ),
-          const SizedBox(height: AppSpace.md),
-          AppCard(
-            child: Column(
-              children: [
-                _Row(label: 'You sent', value: t.sendAmount.format()),
-                _Row(label: 'Fee', value: t.fee.format()),
-                _Row(label: 'Total charged', value: t.totalToPay.format(), bold: true),
-                _Row(label: 'Exchange rate', value: t.rateLabel),
-                _Row(
-                  label: 'Recipient received',
-                  value: t.receiveAmount.format(),
-                  bold: true,
-                  highlight: true,
-                ),
-                _Row(label: 'Purpose', value: t.purpose),
-                if (t.sourceOfFunds != null)
-                  _Row(label: 'Source of funds', value: t.sourceOfFunds!),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpace.xxl),
+  const _InfoCard({required this.children});
 
-          const Text(
-            'Timeline',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f16),
-          ),
-          const SizedBox(height: AppSpace.md),
-          AppCard(
-            child: Column(
-              children: [
-                for (var i = 0; i < t.history.length; i++)
-                  _TimelineItem(
-                    label: _label(t.history[i].status),
-                    time: DateFormat('HH:mm').format(t.history[i].at),
-                    isLast: i == t.history.length - 1,
-                    failed: t.history[i].status == TransferStatus.failed,
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpace.xxl),
-
-          AppCard(
-            child: Column(
-              children: [
-                _Row(label: 'Reference', value: t.reference),
-                _Row(
-                  label: 'Payment method',
-                  value: t.paymentMethodLabel,
-                ),
-                _Row(
-                  label: 'Date',
-                  value: DateFormat('MMM d, y • HH:mm').format(t.createdAt),
-                ),
-              ],
-            ),
-          ),
-          if (t.refundStatus == 'completed') ...[
-            const SizedBox(height: AppSpace.md),
-            const Text(
-              'Refund completed',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-          ],
-          const SizedBox(height: AppSpace.xxxl),
-
-          AppButton(
-            icon: Icons.replay_rounded,
-            label: 'Send again',
-            height: 56,
-            onPressed: () {
-              ref.read(sendFlowControllerProvider.notifier).resetForAnother();
-              context.go('/send');
-            },
-          ),
-          const SizedBox(height: AppSpace.md),
-          AppButton(
-            icon: Icons.support_agent_rounded,
-            label: 'Need help?',
-            variant: AppButtonVariant.outline,
-            height: 56,
-            onPressed: () => context.push('/support'),
-          ),
-        ],
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.lg),
+      decoration: BoxDecoration(
+        color: AppColors.warmBase.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(
+          color: AppColors.textOnDark.withValues(alpha: 0.08),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
       ),
     );
   }
@@ -276,7 +399,7 @@ class _Row extends StatelessWidget {
             child: Text(
               label,
               style: const TextStyle(
-                color: AppColors.textSecondary,
+                color: AppColors.textOnDarkMuted,
                 fontSize: AppFontSize.f14,
                 fontWeight: FontWeight.w600,
               ),
@@ -288,7 +411,9 @@ class _Row extends StatelessWidget {
               value,
               textAlign: TextAlign.right,
               style: TextStyle(
-                color: highlight ? AppColors.success : AppColors.textPrimary,
+                color: highlight
+                    ? AppColors.success
+                    : AppColors.textOnDark,
                 fontSize: bold ? 16 : 14,
                 fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
               ),
@@ -331,13 +456,16 @@ class _TimelineItem extends StatelessWidget {
                 ),
                 child: Icon(
                   failed ? Icons.close_rounded : Icons.check_rounded,
-                  color: Colors.white,
+                  color: AppColors.textOnDark,
                   size: 14,
                 ),
               ),
               if (!isLast)
                 Expanded(
-                  child: Container(width: 2, color: AppColors.border),
+                  child: Container(
+                    width: 2,
+                    color: AppColors.textOnDark.withValues(alpha: 0.15),
+                  ),
                 ),
             ],
           ),
@@ -355,13 +483,15 @@ class _TimelineItem extends StatelessWidget {
                     label,
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: failed ? AppColors.error : AppColors.textPrimary,
+                      color: failed
+                          ? AppColors.error
+                          : AppColors.textOnDark,
                     ),
                   ),
                   Text(
                     time,
                     style: const TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppColors.textOnDarkMuted,
                       fontSize: AppFontSize.f12,
                     ),
                   ),

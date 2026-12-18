@@ -86,23 +86,6 @@ abstract final class AppColors {
   // Bright danger (snackbars, alerts)
   static const danger = Color(0xFFF44336);
 
-  // ── Neon dark theme (homepage, post-login) ───────────────────────
-  static const neonBackground = Color(0xFF050505);
-  static const neonSurface = Color(0xFF0F0F0F);
-  static const neonCard = Color(0xFF151515);
-  static const neonCardLight = Color(0xFF1A1A1A);
-  static const neonAccent = Color(0xFF00FF7F); // neon green
-  static const neonAccentDim = Color(0x3D00FF7F);
-  static const neonAccentFaint = Color(0x1E00FF7F);
-  static const neonTextPrimary = Color(0xFFFFFFFF);
-  static const neonTextSecondary = Color(0xFFA0A0A0);
-  static const neonTextMuted = Color(0xFF606060);
-  static const neonBorder = Color(0xFF252525);
-  static const neonBorderLight = Color(0xFF333333);
-  static const neonGlow = Color(0x4000FF7F);
-  static const neonSuccess = Color(0xFF00FF7F);
-  static const neonError = Color(0xFFFF4D4D);
-
   // Utilities
   static const transparent = Color(0x00000000);
 }

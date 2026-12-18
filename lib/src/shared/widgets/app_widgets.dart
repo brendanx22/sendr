@@ -38,9 +38,9 @@ class AppButton extends StatelessWidget {
           null,
         ),
       AppButtonVariant.outline => (
-          AppColors.card,
-          AppColors.primary,
-          const BorderSide(color: AppColors.border),
+          AppColors.warmBase.withValues(alpha: 0.3),
+          AppColors.textOnDark,
+          BorderSide(color: AppColors.textOnDark.withValues(alpha: 0.2)),
         ),
     };
     final disabledBackground = switch (variant) {
@@ -49,7 +49,7 @@ class AppButton extends StatelessWidget {
       AppButtonVariant.outline => AppColors.card.withValues(alpha: 0.6),
     };
     final disabledForeground = variant == AppButtonVariant.outline
-        ? AppColors.textSecondary
+        ? AppColors.textOnDarkMuted
         : foreground;
 
     return SizedBox(

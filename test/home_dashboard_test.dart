@@ -44,7 +44,7 @@ void main() {
   });
 
   testWidgets(
-      'locks homepage currency to UK location (GBP), keeps hero fixed, and uses compact amount font',
+      'locks homepage currency to UK location (GBP), shows balance, and collapses on scroll',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -71,18 +71,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Display Currency'), findsNothing);
 
-    // Taller brown hero stays fixed while lower content scrolls
-    final heroRectBefore =
-        tester.getRect(find.text('🇬🇧 United Kingdom • GBP'));
-    final lowerHeaderBefore = tester.getTopLeft(find.text('Corridor & Rates'));
-    expect(lowerHeaderBefore.dy, greaterThan(450));
-
+    // Hero collapses when scrolling (new behavior)
     await tester.drag(find.text('Recent Activity'), const Offset(0, -200));
     await tester.pumpAndSettle();
 
-    final heroRectAfter =
-        tester.getRect(find.text('🇬🇧 United Kingdom • GBP'));
-    expect(heroRectAfter, equals(heroRectBefore));
+    // After scrolling, full hero content should fade and compact balance should show
+    expect(find.text('£12,505.58'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

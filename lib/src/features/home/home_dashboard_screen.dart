@@ -46,11 +46,34 @@ class HomeDashboardScreen extends ConsumerStatefulWidget {
 class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
   List<Transfer> _transfers = const [];
   bool _loadingTransfers = true;
+  final ScrollController _scrollController = ScrollController();
+  double _scrollOffset = 0;
 
   @override
   void initState() {
     super.initState();
     _loadTransfers();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!mounted) return;
+    setState(() {
+      _scrollOffset = _scrollController.offset;
+    });
+  }
+
+  double get _shrinkFactor {
+    const maxScroll = 200.0;
+    final clamped = _scrollOffset.clamp(0.0, maxScroll);
+    return clamped / maxScroll;
   }
 
   Future<void> _loadTransfers() async {
@@ -306,6 +329,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
               onPlusTap: _openQuickActionsSheet,
               onSendTap: () => context.go('/send'),
               gender: authState.gender,
+              shrinkFactor: _shrinkFactor,
             ),
             Expanded(
               child: RefreshIndicator(
@@ -313,6 +337,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                 color: AppColors.primary,
                 backgroundColor: AppColors.background,
                 child: SingleChildScrollView(
+                  controller: _scrollController,
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),
                   ),
@@ -456,6 +481,7 @@ class _HeroBalancePanel extends StatelessWidget {
   final VoidCallback onPlusTap;
   final VoidCallback onSendTap;
   final Gender gender;
+  final double shrinkFactor;
 
   const _HeroBalancePanel({
     required this.userName,
@@ -468,6 +494,7 @@ class _HeroBalancePanel extends StatelessWidget {
     required this.onPlusTap,
     required this.onSendTap,
     required this.gender,
+    this.shrinkFactor = 0,
   });
 
   String get _greeting {
@@ -502,146 +529,177 @@ class _HeroBalancePanel extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                        // Top bar: avatar + greeting + bell
-                        Row(
-                          children: [
-                            SendrGeometricAvatar(
-                              onTap: onAvatarTap,
-                              gender: gender,
-                            ),
-                            const SizedBox(width: AppSpace.md),
-                            Expanded(
-                              child: GestureDetector(
+                  // Full hero content (fades out on scroll)
+                  if (shrinkFactor < 0.3)
+                    Opacity(
+                      opacity: 1.0 - shrinkFactor,
+                      child: Column(
+                        children: [
+                          // Top bar: avatar + greeting + bell
+                          Row(
+                            children: [
+                              SendrGeometricAvatar(
                                 onTap: onAvatarTap,
-                                behavior: HitTestBehavior.opaque,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      _greeting,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: AppColors.textOnDarkMuted,
-                                        fontSize: AppFontSize.f12,
-                                        fontWeight: FontWeight.w500,
-                                        height: 1.15,
+                                gender: gender,
+                              ),
+                              const SizedBox(width: AppSpace.md),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: onAvatarTap,
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        _greeting,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: AppColors.textOnDarkMuted,
+                                          fontSize: AppFontSize.f12,
+                                          fontWeight: FontWeight.w500,
+                                          height: 1.15,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: AppSpace.xxs),
-                                    Text(
-                                      userName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: AppColors.textOnDark,
-                                        fontSize: AppFontSize.f16,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.15,
+                                      const SizedBox(height: AppSpace.xxs),
+                                      Text(
+                                        userName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: AppColors.textOnDark,
+                                          fontSize: AppFontSize.f16,
+                                          fontWeight: FontWeight.w700,
+                                          height: 1.15,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: AppSpace.md),
-                            _HeroNotificationButton(onTap: onNotificationsTap),
-                          ],
-                        ),
-                        SizedBox(height: topGap),
+                              const SizedBox(width: AppSpace.md),
+                              _HeroNotificationButton(onTap: onNotificationsTap),
+                            ],
+                          ),
+                          SizedBox(height: topGap),
 
-                        // Location-locked currency label (non-switchable)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpace.lg,
-                            vertical: AppSpace.seven,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.textOnDark.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(AppRadius.pill),
-                            border: Border.all(
-                              color: AppColors.authHeroLine
-                                  .withValues(alpha: 0.18),
+                          // Location-locked currency label (non-switchable)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpace.lg,
+                              vertical: AppSpace.seven,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.textOnDark.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(AppRadius.pill),
+                              border: Border.all(
+                                color: AppColors.authHeroLine
+                                    .withValues(alpha: 0.18),
+                              ),
+                            ),
+                            child: Text(
+                              locationLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textOnDarkSoft,
+                                fontSize: AppFontSize.f14,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.1,
+                              ),
                             ),
                           ),
-                          child: Text(
-                            locationLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.textOnDarkSoft,
-                              fontSize: AppFontSize.f14,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.1,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpace.lg),
+                          const SizedBox(height: AppSpace.lg),
 
-                        // Hero Balance (balanced, never oversized)
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
+                          // Hero Balance (balanced, never oversized)
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              primaryBalance.formatSymbol(),
+                              maxLines: 1,
+                              style: const TextStyle(
+                                color: AppColors.textOnDark,
+                                fontSize: AppFontSize.f38,
+                                fontWeight: FontWeight.w700,
+                                height: 1.08,
+                                letterSpacing: -1.0,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpace.ten),
+
+                          // Read-only corridor equivalent
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              equivalentText,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                color: AppColors.textOnDarkBright,
+                                fontSize: AppFontSize.f15,
+                                fontWeight: FontWeight.w500,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: actionsGap),
+
+                          // Trio action buttons: Receive | + | Send
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Flexible(
+                                child: _HeroActionPill(
+                                  icon: Icons.south_west_rounded,
+                                  label: 'Receive',
+                                  onTap: onReceiveTap,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpace.lg),
+                              _HeroCirclePlusButton(onTap: onPlusTap),
+                              const SizedBox(width: AppSpace.lg),
+                              Flexible(
+                                child: _HeroActionPill(
+                                  icon: Icons.north_east_rounded,
+                                  label: 'Send',
+                                  onTap: onSendTap,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                  // When collapsed, show just the balance in a compact row
+                  if (shrinkFactor >= 0.3)
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
                             primaryBalance.formatSymbol(),
-                            maxLines: 1,
                             style: const TextStyle(
                               color: AppColors.textOnDark,
-                              fontSize: AppFontSize.f38,
+                              fontSize: AppFontSize.f28,
                               fontWeight: FontWeight.w700,
-                              height: 1.08,
-                              letterSpacing: -1.0,
                               fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
-                        ),
-                        const SizedBox(height: AppSpace.ten),
-
-                        // Read-only corridor equivalent
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            equivalentText,
-                            maxLines: 1,
-                            style: const TextStyle(
-                              color: AppColors.textOnDarkBright,
-                              fontSize: AppFontSize.f15,
-                              fontWeight: FontWeight.w500,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: actionsGap),
-
-                        // Trio action buttons: Receive | + | Send
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Flexible(
-                              child: _HeroActionPill(
-                                icon: Icons.south_west_rounded,
-                                label: 'Receive',
-                                onTap: onReceiveTap,
-                              ),
-                            ),
-                            const SizedBox(width: AppSpace.lg),
-                            _HeroCirclePlusButton(onTap: onPlusTap),
-                            const SizedBox(width: AppSpace.lg),
-                            Flexible(
-                              child: _HeroActionPill(
-                                icon: Icons.north_east_rounded,
-                                label: 'Send',
-                                onTap: onSendTap,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                          const SizedBox(width: AppSpace.md),
+                          _HeroCirclePlusButton(onTap: onPlusTap),
+                        ],
+                      ),
                     ),
-                  ),
-                ),
+                ],
               ),
             ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -214,7 +214,8 @@ class WelcomeScreen extends StatelessWidget {
           FilledButton(
             onPressed: () {
               Navigator.pop(dialogContext);
-              context.push('/signup');
+              final code = controller.text.trim();
+              context.push('/signup', extra: code.isEmpty ? null : code);
             },
             child: const Text('Apply & Sign Up'),
           ),

@@ -7,7 +7,6 @@ import '../../core/theme/tokens.dart';
 import '../../shared/ui/sendr_ui.dart';
 import '../../shared/widgets/app_widgets.dart';
 import '../auth/auth_service.dart';
-import 'demo_feature_screens.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -329,6 +328,7 @@ class ProfileScreen extends ConsumerWidget {
     }
   }
 }
+
 
 class _ProfileActionTile extends StatelessWidget {
   final IconData icon;

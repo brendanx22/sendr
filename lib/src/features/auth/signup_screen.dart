@@ -154,6 +154,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       key: const ValueKey('signup-details'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _ReferralBanner(
+          code: (GoRouterState.of(context).extra as String?)?.trim(),
+        ),
         AuthTextField(
           controller: _firstNameController,
           label: 'First name',
@@ -273,6 +276,44 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       return 'Enter a valid email address';
     }
     return null;
+  }
+}
+
+class _ReferralBanner extends StatelessWidget {
+  final String? code;
+
+  const _ReferralBanner({required this.code});
+
+  @override
+  Widget build(BuildContext context) {
+    if (code == null || code!.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: authAccentColor.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: authAccentColor.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.card_giftcard_rounded, size: 18, color: authAccentColor),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Referral applied: ${code!.toUpperCase()}',
+                style: TextStyle(
+                  color: authAccentColor,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

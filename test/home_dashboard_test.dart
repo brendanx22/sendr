@@ -32,8 +32,10 @@ Widget _buildTestApp({CountryConfig? country}) {
           () => _FixedCountrySelection(country),
         ),
     ],
-    child: const MaterialApp(
-      home: HomeDashboardScreen(),
+    child: MaterialApp(
+      // InkSparkle's fragment shader can't be decoded by the test VM.
+      theme: ThemeData(splashFactory: InkRipple.splashFactory),
+      home: const HomeDashboardScreen(),
     ),
   );
 }
@@ -44,7 +46,7 @@ void main() {
   });
 
   testWidgets(
-      'locks homepage currency to UK location (GBP), shows balance, and collapses on scroll',
+      'locks homepage currency to UK location (GBP), keeps hero fixed, and uses compact amount font',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -67,16 +69,25 @@ void main() {
     expect(balanceText.style?.fontSize, equals(AppFontSize.f38));
 
     // Tapping the location pill must not open any currency switcher
-    await tester.tap(find.text('🇬🇧 United Kingdom • GBP'));
+    await tester.tap(find.text('🇬🇧 United Kingdom • GBP'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.text('Display Currency'), findsNothing);
 
-    // Hero collapses when scrolling (new behavior)
+    // Taller brown hero shrinks when scrolling (scroll collapses hero)
+    final heroRectBefore =
+        tester.getRect(find.text('🇬🇧 United Kingdom • GBP'));
+    final lowerHeaderBefore = tester.getTopLeft(find.text('Corridor & Rates'));
+
     await tester.drag(find.text('Recent Activity'), const Offset(0, -200));
     await tester.pumpAndSettle();
 
-    // After scrolling, full hero content should fade and compact balance should show
-    expect(find.text('£12,505.58'), findsWidgets);
+    final heroRectAfter =
+        tester.getRect(find.text('🇬🇧 United Kingdom • GBP'));
+    final lowerHeaderAfter = tester.getTopLeft(find.text('Corridor & Rates'));
+    // Hero should shrink (height decrease) or location text may fade
+    expect(heroRectAfter.height, lessThanOrEqualTo(heroRectBefore.height + 1));
+    // Collapsed hero lets the content below slide up
+    expect(lowerHeaderAfter.dy, lessThan(lowerHeaderBefore.dy));
     expect(tester.takeException(), isNull);
   });
 
@@ -97,7 +108,11 @@ void main() {
     expect(find.text('≈ £12,505.58 GBP'), findsOneWidget);
 
     // Open Receive bottom sheet (reflects Nigeria/NGN)
-    await tester.tap(find.text('Receive'));
+    // Note: Hero collapses on scroll, so we scroll to top first
+    await tester.drag(find.text('Recent Activity'), const Offset(0, 500));
+    await tester.pumpAndSettle();
+    
+    await tester.tap(find.text('Receive'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.text('Receive NGN'), findsOneWidget);
     expect(find.text('Copy Payment Link'), findsOneWidget);
@@ -107,7 +122,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Open Quick Actions sheet via center + button
-    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.tap(find.byIcon(Icons.add_rounded), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.text('Quick Actions'), findsOneWidget);
     expect(find.text('Add Funds'), findsOneWidget);

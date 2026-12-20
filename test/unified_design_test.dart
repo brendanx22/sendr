@@ -188,7 +188,9 @@ void main() {
         key: UniqueKey(),
         overrides: [...overrides],
         child: MaterialApp(
-          theme: AppTheme.lightTheme,
+          // InkSparkle's fragment shader can't be decoded by the test VM.
+          theme: AppTheme.lightTheme
+              .copyWith(splashFactory: InkRipple.splashFactory),
           home: child,
         ),
       ),
@@ -427,7 +429,9 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp.router(
-          theme: AppTheme.lightTheme,
+          // InkSparkle's fragment shader can't be decoded by the test VM.
+          theme: AppTheme.lightTheme
+              .copyWith(splashFactory: InkRipple.splashFactory),
           routerConfig: appRouter,
         ),
       ),

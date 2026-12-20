@@ -32,8 +32,10 @@ Widget _buildTestApp({bool approved = true}) {
       if (approved)
         authServiceProvider.overrideWith(_ApprovedAuthService.new),
     ],
-    child: const MaterialApp(
-      home: AmountEntryScreen(),
+    child: MaterialApp(
+      // InkSparkle's fragment shader can't be decoded by the test VM.
+      theme: ThemeData(splashFactory: InkRipple.splashFactory),
+      home: const AmountEntryScreen(),
     ),
   );
 }

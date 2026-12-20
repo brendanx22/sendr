@@ -14,6 +14,7 @@ import '../transfer/data/transfer_models.dart';
 import '../transfer/data/transfer_service.dart';
 import '../transfer/fx_service.dart';
 import '../wallet/wallet_balance_service.dart';
+import '../profile/notifications_service.dart';
 
 class _ActivityRowData {
   final String? transferId;
@@ -43,33 +44,24 @@ class HomeDashboardScreen extends ConsumerStatefulWidget {
       _HomeDashboardScreenState();
 }
 
-class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
-    with SingleTickerProviderStateMixin {
+class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
   List<Transfer> _transfers = const [];
   bool _loadingTransfers = true;
-  late AnimationController _scrollController;
-  late Animation<double> _heroHeightAnimation;
-  late Animation<double> _heroOpacityAnimation;
+
+  /// 1.0 = hero fully expanded, 0.0 = collapsed to the balance only.
+  /// Driven directly by scroll offset so the hero tracks the finger
+  /// instead of animating on a threshold.
+  final ValueNotifier<double> _collapseProgress = ValueNotifier(1.0);
 
   @override
   void initState() {
     super.initState();
-    _scrollController = AnimationController(
-      duration: const Duration(milliseconds: 300),
-      vsync: this,
-    );
-    _heroHeightAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
-      CurvedAnimation(parent: _scrollController, curve: Curves.easeInOut),
-    );
-    _heroOpacityAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
-      CurvedAnimation(parent: _scrollController, curve: Curves.easeInOut),
-    );
     _loadTransfers();
   }
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    _collapseProgress.dispose();
     super.dispose();
   }
 
@@ -280,6 +272,9 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
     final corridor = ref.watch(corridorProvider);
     final fxAsync = ref.watch(fxServiceProvider);
     final liveFx = fxAsync.valueOrNull?.rate;
+    final hasUnreadNotifications = ref
+        .watch(notificationsServiceProvider)
+        .any((n) => !n.isRead);
 
     final userName = authState.fullName?.trim().isNotEmpty == true
         ? authState.fullName!.trim()
@@ -316,7 +311,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AnimatedBuilder(
-              animation: _scrollController,
+              animation: _collapseProgress,
               builder: (context, child) {
                 return _HeroBalancePanel(
                   userName: userName,
@@ -329,8 +324,8 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
                   onPlusTap: _openQuickActionsSheet,
                   onSendTap: () => context.go('/send'),
                   gender: authState.gender,
-                  collapseProgress: _heroHeightAnimation.value,
-                  opacityProgress: _heroOpacityAnimation.value,
+                  hasUnreadNotifications: hasUnreadNotifications,
+                  collapseProgress: _collapseProgress.value,
                 );
               },
             ),
@@ -342,15 +337,14 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
                 child: NotificationListener<ScrollNotification>(
                   onNotification: (notification) {
                     if (notification is ScrollUpdateNotification) {
-                      final maxScroll = notification.metrics.maxScrollExtent;
-                      final currentScroll = notification.metrics.pixels;
-                      final progress = (currentScroll / maxScroll).clamp(0.0, 1.0);
-                      
-                      // Animate hero collapse based on scroll
-                      if (progress > 0.1) {
-                        _scrollController.forward();
-                      } else {
-                        _scrollController.reverse();
+                      // Map scroll offset directly to collapse progress:
+                      // fully expanded at the top, fully collapsed after
+                      // ~120px of scrolling. Tracks the finger 1:1.
+                      final target =
+                          (1.0 - notification.metrics.pixels / 120.0)
+                              .clamp(0.0, 1.0);
+                      if ((target - _collapseProgress.value).abs() > 0.001) {
+                        _collapseProgress.value = target;
                       }
                     }
                     return false;
@@ -500,8 +494,8 @@ class _HeroBalancePanel extends StatelessWidget {
   final VoidCallback onPlusTap;
   final VoidCallback onSendTap;
   final Gender gender;
+  final bool hasUnreadNotifications;
   final double collapseProgress;
-  final double opacityProgress;
 
   const _HeroBalancePanel({
     required this.userName,
@@ -514,8 +508,8 @@ class _HeroBalancePanel extends StatelessWidget {
     required this.onPlusTap,
     required this.onSendTap,
     required this.gender,
+    required this.hasUnreadNotifications,
     required this.collapseProgress,
-    required this.opacityProgress,
   });
 
   String get _greeting {
@@ -539,9 +533,7 @@ class _HeroBalancePanel extends StatelessWidget {
     final visibleHeight = collapsedHeight + (targetHeroHeight - collapsedHeight) * collapseProgress;
 
     return ClipRect(
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
+      child: Container(
         height: visibleHeight,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.vertical(
@@ -621,7 +613,10 @@ class _HeroBalancePanel extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: AppSpace.md),
-                              _HeroNotificationButton(onTap: onNotificationsTap),
+                              _HeroNotificationButton(
+                                onTap: onNotificationsTap,
+                                hasUnread: hasUnreadNotifications,
+                              ),
                             ],
                           ),
                         ),
@@ -774,8 +769,12 @@ class _Collapse extends StatelessWidget {
 
 class _HeroNotificationButton extends StatelessWidget {
   final VoidCallback onTap;
+  final bool hasUnread;
 
-  const _HeroNotificationButton({required this.onTap});
+  const _HeroNotificationButton({
+    required this.onTap,
+    required this.hasUnread,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -803,22 +802,23 @@ class _HeroNotificationButton extends StatelessWidget {
                   size: 23,
                 ),
               ),
-              Positioned(
-                top: 12,
-                right: 13,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: AppColors.badgeCoral,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.warmMid,
-                      width: 1.3,
+              if (hasUnread)
+                Positioned(
+                  top: 12,
+                  right: 13,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: AppColors.badgeCoral,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.warmMid,
+                        width: 1.3,
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

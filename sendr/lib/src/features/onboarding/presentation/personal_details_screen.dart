@@ -435,6 +435,7 @@ class _AddressStep extends ConsumerStatefulWidget {
 
 class _AddressStepState extends ConsumerState<_AddressStep> {
   final Map<String, TextEditingController> _controllers = {};
+  final List<TextEditingController> _retiredControllers = [];
   final Map<String, String?> _errors = {};
   String _activeIso = '';
   bool _submitted = false;
@@ -455,13 +456,20 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
     _controllers.clear();
     _errors.clear();
     for (final field in config.addressFields) {
-      _controllers[field.key] = TextEditingController(
-        text: draft.address[field.key] ?? old[field.key]?.text ?? '',
-      );
+      final reused = old.remove(field.key);
+      if (reused != null) {
+        if (reused.text.isEmpty && (draft.address[field.key] ?? '').isNotEmpty) {
+          reused.text = draft.address[field.key]!;
+        }
+        _controllers[field.key] = reused;
+      } else {
+        _controllers[field.key] = TextEditingController(
+          text: draft.address[field.key] ?? '',
+        );
+      }
     }
-    for (final c in old.values) {
-      c.dispose();
-    }
+    // Never dispose synchronously during build(); retire until State.dispose().
+    _retiredControllers.addAll(old.values);
     _activeIso = config.isoCode;
   }
 
@@ -486,6 +494,9 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
   void dispose() {
     _inlineDebounce?.cancel();
     for (final c in _controllers.values) {
+      c.dispose();
+    }
+    for (final c in _retiredControllers) {
       c.dispose();
     }
     super.dispose();
@@ -678,16 +689,13 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
 
     setState(() => _lookingUp = true);
     final lookupService = ref.read(addressLookupServiceProvider);
-    var results = await lookupService.search(
+    final initialResults = await lookupService.search(
       countryIso: config.isoCode,
       query: initialQuery,
     );
     if (!mounted) return;
     setState(() => _lookingUp = false);
 
-    final searchController = TextEditingController(text: initialQuery);
-    Timer? sheetDebounce;
-    var searching = false;
     final selected = await showModalBottomSheet<AddressSuggestion>(
       context: context,
       isScrollControlled: true,
@@ -697,134 +705,13 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
           top: Radius.circular(AppRadius.card),
         ),
       ),
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) {
-          Future<void> runSearch(String q) async {
-            setSheetState(() => searching = true);
-            final next = await lookupService.search(
-              countryIso: config.isoCode,
-              query: q,
-            );
-            if (!sheetContext.mounted) return;
-            setSheetState(() {
-              results = next;
-              searching = false;
-            });
-          }
-
-          void onQueryChanged(String q) {
-            sheetDebounce?.cancel();
-            sheetDebounce = Timer(const Duration(milliseconds: 350), () {
-              if (sheetContext.mounted) {
-                runSearch(q);
-              }
-            });
-          }
-
-          return SafeArea(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpace.xl,
-                AppSpace.lg,
-                AppSpace.xl,
-                MediaQuery.viewInsetsOf(context).bottom + AppSpace.lg,
-              ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.70,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Find ${config.name} address',
-                      style: AppText.heading,
-                    ),
-                    const SizedBox(height: AppSpace.sm),
-                    AppTextField(
-                      controller: searchController,
-                      labelText: config.isoCode == 'GB'
-                          ? 'Type street or postcode (e.g. Baker St, SW1A 1AA)'
-                          : config.isoCode == 'NG'
-                          ? 'Type street, area, or city (e.g. Adeola Odeku, Lekki, Abuja)'
-                          : 'Type street, city, or postal code',
-                      prefixIcon: Icons.search_rounded,
-                      textInputAction: TextInputAction.search,
-                      onChanged: onQueryChanged,
-                      onSubmitted: runSearch,
-                      suffix: searchController.text.isNotEmpty
-                          ? IconButton(
-                              tooltip: 'Clear',
-                              icon: const Icon(Icons.close_rounded, size: 18),
-                              onPressed: () {
-                                searchController.clear();
-                                runSearch('');
-                              },
-                            )
-                          : null,
-                    ),
-                    const SizedBox(height: AppSpace.md),
-                    if (searching)
-                      const Padding(
-                        padding: EdgeInsets.all(AppSpace.xl),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (results.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(AppSpace.lg),
-                        child: Text(
-                          'No matches found for "${searchController.text.trim()}" in ${config.name}. Keep typing or enter your address manually.',
-                          style: AppText.body,
-                        ),
-                      )
-                    else
-                      Flexible(
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: results.length,
-                          separatorBuilder: (_, _) =>
-                              const Divider(height: 1),
-                          itemBuilder: (_, index) {
-                            final item = results[index];
-                            return ListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: AppSpace.xs,
-                                vertical: AppSpace.xxs,
-                              ),
-                              leading: const Icon(
-                                Icons.location_on_outlined,
-                                color: AppColors.primary,
-                              ),
-                              title: Text(
-                                item.line1,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                              subtitle: Text(
-                                item.displaySubtitle,
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: AppFontSize.f12,
-                                ),
-                              ),
-                              onTap: () => Navigator.of(sheetContext).pop(item),
-                            );
-                          },
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
+      builder: (_) => _AddressSearchSheet(
+        country: config,
+        initialQuery: initialQuery,
+        initialResults: initialResults,
+        lookupService: lookupService,
       ),
     );
-    sheetDebounce?.cancel();
-    searchController.dispose();
     if (selected != null && mounted) {
       _applySuggestion(selected, config);
     }
@@ -879,6 +766,7 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
           ],
           for (final field in config.addressFields) ...[
             AppTextField(
+              key: ValueKey('${config.isoCode}_${field.key}'),
               controller: _controllers[field.key],
               labelText: field.label,
               hintText: field.key == 'line1'
@@ -1143,6 +1031,162 @@ class _SummaryCard extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _AddressSearchSheet extends StatefulWidget {
+  final CountryConfig country;
+  final String initialQuery;
+  final List<AddressSuggestion> initialResults;
+  final AddressLookupService lookupService;
+
+  const _AddressSearchSheet({
+    required this.country,
+    required this.initialQuery,
+    required this.initialResults,
+    required this.lookupService,
+  });
+
+  @override
+  State<_AddressSearchSheet> createState() => _AddressSearchSheetState();
+}
+
+class _AddressSearchSheetState extends State<_AddressSearchSheet> {
+  late final TextEditingController _searchController =
+      TextEditingController(text: widget.initialQuery);
+  late List<AddressSuggestion> _results = widget.initialResults;
+  Timer? _debounce;
+  bool _searching = false;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _runSearch(String q) async {
+    if (!mounted) return;
+    setState(() => _searching = true);
+    final next = await widget.lookupService.search(
+      countryIso: widget.country.isoCode,
+      query: q,
+    );
+    if (!mounted) return;
+    setState(() {
+      _results = next;
+      _searching = false;
+    });
+  }
+
+  void _onQueryChanged(String q) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) _runSearch(q);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final config = widget.country;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpace.xl,
+          AppSpace.lg,
+          AppSpace.xl,
+          MediaQuery.viewInsetsOf(context).bottom + AppSpace.lg,
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.70,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Find ${config.name} address',
+                style: AppText.heading,
+              ),
+              const SizedBox(height: AppSpace.sm),
+              AppTextField(
+                controller: _searchController,
+                labelText: config.isoCode == 'GB'
+                    ? 'Type street or postcode (e.g. Baker St, SW1A 1AA)'
+                    : config.isoCode == 'NG'
+                    ? 'Type street, area, or city (e.g. Adeola Odeku, Lekki, Abuja)'
+                    : 'Type street, city, or postal code',
+                prefixIcon: Icons.search_rounded,
+                textInputAction: TextInputAction.search,
+                onChanged: _onQueryChanged,
+                onSubmitted: _runSearch,
+                suffix: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        tooltip: 'Clear',
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        onPressed: () {
+                          _searchController.clear();
+                          _runSearch('');
+                        },
+                      )
+                    : null,
+              ),
+              const SizedBox(height: AppSpace.md),
+              if (_searching)
+                const Padding(
+                  padding: EdgeInsets.all(AppSpace.xl),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_results.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(AppSpace.lg),
+                  child: Text(
+                    'No matches found for "${_searchController.text.trim()}" in ${config.name}. Keep typing or enter your address manually.',
+                    style: AppText.body,
+                  ),
+                )
+              else
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: _results.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (_, index) {
+                      final item = _results[index];
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: AppSpace.xs,
+                          vertical: AppSpace.xxs,
+                        ),
+                        leading: const Icon(
+                          Icons.location_on_outlined,
+                          color: AppColors.primary,
+                        ),
+                        title: Text(
+                          item.line1,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        subtitle: Text(
+                          item.displaySubtitle,
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: AppFontSize.f12,
+                          ),
+                        ),
+                        onTap: () => Navigator.of(context).pop(item),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

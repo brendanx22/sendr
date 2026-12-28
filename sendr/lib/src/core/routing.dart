@@ -9,6 +9,7 @@ import '../features/auth/signup_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/otp_verification_screen.dart';
 import '../features/auth/create_pin_screen.dart';
+import '../features/auth/pin_unlock_screen.dart';
 import '../features/onboarding/presentation/country_screen.dart';
 import '../features/onboarding/presentation/biometric_screen.dart';
 import '../features/onboarding/presentation/personal_details_screen.dart';
@@ -474,6 +475,14 @@ GoRouter router(RouterRef ref) {
         ),
       ),
       GoRoute(
+        path: '/unlock-pin',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: const PinUnlockScreen(),
+          transitionType: SendrTransitionType.fadeScale,
+        ),
+      ),
+      GoRoute(
         path: '/kyc',
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
@@ -814,6 +823,10 @@ String? redirectForAuthState(
     return otpPaths.contains(path) || preOtp.contains(path) ? null : '/otp';
   }
 
+  if (authState.isLocked) {
+    return path == '/unlock-pin' ? null : '/unlock-pin';
+  }
+
   // OTP verified — enforce step order: PIN → biometric → details → KYC.
   if (otpPaths.contains(path)) {
     if (authState.kycStatus == KycStatus.approved) return '/';
@@ -866,7 +879,10 @@ String? redirectForAuthState(
   final sendRedirect = _sendFlowRedirect(path, flow);
   if (sendRedirect != null) return sendRedirect;
 
-  if (isPublicAuthRoute || isKycPath(path) || pinPaths.contains(path)) {
+  if (isPublicAuthRoute ||
+      isKycPath(path) ||
+      pinPaths.contains(path) ||
+      path == '/unlock-pin') {
     return '/';
   }
   return null;

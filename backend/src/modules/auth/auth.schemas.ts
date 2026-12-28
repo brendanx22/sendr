@@ -42,6 +42,11 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required').max(128),
 });
 
+export const loginPinSchema = z.object({
+  email: emailSchema,
+  pin: z.string().regex(/^\d{6}$/, 'PIN must be exactly 6 digits'),
+});
+
 export const refreshSchema = z.object({
   refreshToken: z.string().min(20, 'Valid refresh token is required'),
 });
@@ -65,6 +70,7 @@ export const resetPasswordSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type LoginPinInput = z.infer<typeof loginPinSchema>;
 export type RefreshInput = z.infer<typeof refreshSchema>;
 export type LogoutInput = z.infer<typeof logoutSchema>;
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;

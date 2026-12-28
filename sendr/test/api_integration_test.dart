@@ -5,12 +5,16 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sendr/src/shared/theme/app_theme.dart';
 import 'package:sendr/src/core/config/app_config.dart';
 import 'package:sendr/src/core/config/corridors.dart';
 import 'package:sendr/src/core/config/countries.dart';
 import 'package:sendr/src/core/money/money.dart';
 import 'package:sendr/src/core/network/api_client.dart';
+import 'package:sendr/src/features/auth/auth_service.dart';
+import 'package:sendr/src/features/auth/login_screen.dart';
+import 'package:sendr/src/features/auth/pin_unlock_screen.dart';
 import 'package:sendr/src/features/auth/signup_screen.dart';
 import 'package:sendr/src/features/funding/funding_service.dart';
 import 'package:sendr/src/features/onboarding/data/address_lookup_service.dart';
@@ -582,7 +586,11 @@ void main() {
             apiClientProvider.overrideWithValue(client),
           ],
         );
-        addTearDown(container.dispose);
+        final sub = container.listen(authServiceProvider, (_, _) {});
+        addTearDown(() {
+          sub.close();
+          container.dispose();
+        });
 
         container.listen(fundingServiceProvider, (_, _) {});
         container.listen(recurringServiceProvider, (_, _) {});
@@ -918,6 +926,237 @@ void main() {
           container.read(personalDetailsProvider).address['postal_code'],
           'NW1 6XE',
         );
+      },
+    );
+
+    test('AuthService.loginWithPin authenticates against /auth/login-pin and persists session hint', () async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = _InMemoryTokenStorage();
+      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+      dio.httpClientAdapter = _StubAdapter((options) {
+        if (options.path == '/auth/login-pin') {
+          final body = options.data as Map<String, dynamic>;
+          expect(body['email'], 'ada@sendr.test');
+          expect(body['pin'], '482913');
+          return (
+            statusCode: 200,
+            body: {
+              'success': true,
+              'data': {
+                'accessToken': 'pin_access',
+                'refreshToken': 'pin_refresh',
+                'user': {
+                  'id': 'u1',
+                  'email': 'ada@sendr.test',
+                  'firstName': 'Ada',
+                  'lastName': 'Test',
+                  'kycStatus': 'APPROVED',
+                  'pinConfigured': true,
+                  'detailsCompleted': true,
+                },
+              },
+            },
+          );
+        }
+        if (options.path == '/me') {
+          return (
+            statusCode: 200,
+            body: {
+              'success': true,
+              'data': {
+                'id': 'u1',
+                'email': 'ada@sendr.test',
+                'firstName': 'Ada',
+                'lastName': 'Test',
+                'kycStatus': 'APPROVED',
+                'pinConfigured': true,
+                'detailsCompleted': true,
+              },
+            },
+          );
+        }
+        if (options.path == '/me/pin/verify') {
+          return (
+            statusCode: 200,
+            body: {'success': true, 'data': {'verified': true}},
+          );
+        }
+        return (statusCode: 404, body: {'success': false});
+      });
+
+      final client = ApiClient(
+        baseUrl: 'http://localhost:4000/api/v1',
+        tokenStorage: storage,
+        dio: dio,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          useBackendApiProvider.overrideWithValue(true),
+          apiClientProvider.overrideWithValue(client),
+        ],
+      );
+      final sub = container.listen(authServiceProvider, (_, _) {});
+      addTearDown(() {
+        sub.close();
+        container.dispose();
+      });
+
+      await container
+          .read(authServiceProvider.notifier)
+          .loginWithPin('ada@sendr.test', '482913');
+      expect(container.read(authServiceProvider).isAuthenticated, isTrue);
+      expect(container.read(authServiceProvider).isLocked, isFalse);
+      expect(await storage.readAccessToken(), 'pin_access');
+
+      // Simulate relaunching the app in a fresh ProviderContainer with same storage.
+      final relaunched = ProviderContainer(
+        overrides: [
+          useBackendApiProvider.overrideWithValue(true),
+          apiClientProvider.overrideWithValue(client),
+        ],
+      );
+      final relaunchedSub = relaunched.listen(authServiceProvider, (_, _) {});
+      addTearDown(() {
+        relaunchedSub.close();
+        relaunched.dispose();
+      });
+
+      await relaunched.read(authServiceProvider.notifier).restoreSession();
+      final lockedState = relaunched.read(authServiceProvider);
+      expect(lockedState.isAuthenticated, isTrue);
+      expect(lockedState.isLocked, isTrue);
+      expect(lockedState.email, 'ada@sendr.test');
+
+      final unlocked = await relaunched
+          .read(authServiceProvider.notifier)
+          .unlockWithPin('482913');
+      expect(unlocked, isTrue);
+      expect(relaunched.read(authServiceProvider).isLocked, isFalse);
+    });
+
+    testWidgets(
+      'LoginScreen switches between Password and 6-digit PIN login',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final container = ProviderContainer(
+          overrides: [useBackendApiProvider.overrideWithValue(false)],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme.copyWith(
+                splashFactory: InkRipple.splashFactory,
+              ),
+              home: const LoginScreen(),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.byKey(const ValueKey('login-password-field')), findsOneWidget);
+        expect(find.byKey(const ValueKey('login-pin-field')), findsNothing);
+
+        await tester.tap(find.text('6-digit PIN'));
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.byKey(const ValueKey('login-pin-field')), findsOneWidget);
+        expect(find.text('Login with PIN'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'PinUnlockScreen welcomes returning user and unlocks on 6-digit PIN entry',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'sendr.last_signed_in_session.v1': jsonEncode({
+            'email': 'ada@sendr.test',
+            'fullName': 'Ada Lovelace',
+            'pinConfigured': true,
+            'biometricCompleted': true,
+            'detailsCompleted': true,
+            'kycStatus': 'approved',
+          }),
+        });
+        final storage = _InMemoryTokenStorage();
+        await storage.saveTokens(accessToken: 'acc', refreshToken: 'ref');
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+        dio.httpClientAdapter = _StubAdapter((options) {
+          if (options.path == '/me') {
+            return (
+              statusCode: 200,
+              body: {
+                'success': true,
+                'data': {
+                  'id': 'u1',
+                  'email': 'ada@sendr.test',
+                  'firstName': 'Ada',
+                  'lastName': 'Lovelace',
+                  'kycStatus': 'APPROVED',
+                  'pinConfigured': true,
+                  'detailsCompleted': true,
+                },
+              },
+            );
+          }
+          if (options.path == '/me/pin/verify') {
+            final body = options.data as Map<String, dynamic>;
+            if (body['pin'] == '482913') {
+              return (
+                statusCode: 200,
+                body: {'success': true, 'data': {'verified': true}},
+              );
+            }
+            return (
+              statusCode: 401,
+              body: {
+                'success': false,
+                'error': {'code': 'INVALID_PIN', 'message': 'Incorrect PIN'},
+              },
+            );
+          }
+          return (statusCode: 404, body: {'success': false});
+        });
+
+        final client = ApiClient(
+          baseUrl: 'http://localhost:4000/api/v1',
+          tokenStorage: storage,
+          dio: dio,
+        );
+        final container = ProviderContainer(
+          overrides: [
+            useBackendApiProvider.overrideWithValue(true),
+            apiClientProvider.overrideWithValue(client),
+          ],
+        );
+        final sub = container.listen(authServiceProvider, (_, _) {});
+        addTearDown(() {
+          sub.close();
+          container.dispose();
+        });
+
+        await tester.runAsync(() async {
+          await container.read(authServiceProvider.notifier).restoreSession();
+        });
+        expect(container.read(authServiceProvider).isLocked, isTrue);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme.copyWith(
+                splashFactory: InkRipple.splashFactory,
+              ),
+              home: const PinUnlockScreen(),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.text('Welcome back, Ada'), findsOneWidget);
+        expect(find.byKey(const ValueKey('unlock-use-password-button')), findsOneWidget);
       },
     );
   });

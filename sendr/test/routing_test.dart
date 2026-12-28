@@ -157,7 +157,25 @@ void main() {
       expect(redirectForAuthState(authState, '/welcome'), '/');
       expect(redirectForAuthState(authState, '/otp'), '/');
       expect(redirectForAuthState(authState, '/kyc/document'), '/');
+      expect(redirectForAuthState(authState, '/unlock-pin'), '/');
       expect(redirectForAuthState(authState, '/'), isNull);
+    });
+
+    test('locks returning PIN-configured sessions on /unlock-pin', () {
+      final lockedState = AuthState(
+        isAuthenticated: true,
+        isLocked: true,
+        isOtpVerified: true,
+        pinConfigured: true,
+        biometricCompleted: true,
+        detailsCompleted: true,
+        kycStatus: KycStatus.approved,
+      );
+
+      expect(redirectForAuthState(lockedState, '/'), '/unlock-pin');
+      expect(redirectForAuthState(lockedState, '/welcome'), '/unlock-pin');
+      expect(redirectForAuthState(lockedState, '/send'), '/unlock-pin');
+      expect(redirectForAuthState(lockedState, '/unlock-pin'), isNull);
     });
   });
 }

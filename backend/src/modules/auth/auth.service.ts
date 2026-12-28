@@ -25,6 +25,7 @@ import { Mailer } from '../../shared/mailer';
 import {
   ForgotPasswordInput,
   LoginInput,
+  LoginPinInput,
   LogoutInput,
   RefreshInput,
   RegisterInput,
@@ -298,6 +299,97 @@ export class AuthService {
         actorUserId: user.id,
         actorRole: user.role,
         action: 'USER_LOGIN',
+        targetType: 'User',
+        targetId: user.id,
+        ipAddress: meta.ipAddress,
+        requestId: meta.requestId,
+      });
+      return cleanUser;
+    });
+
+    const tokens = await this.createSessionTokens(updatedUser, meta);
+    return {
+      user: toSafeUserSummary(updatedUser),
+      ...tokens,
+    };
+  }
+
+  async loginWithPin(input: LoginPinInput, meta: RequestMeta) {
+    const email = input.email.toLowerCase();
+    const user = await this.prisma.user.findUnique({ where: { email } });
+
+    if (!user || !user.pinHash) {
+      await verifySecret(input.pin, DUMMY_SCRYPT_HASH);
+      throw new UnauthorizedError(
+        'Invalid email or PIN, or PIN sign-in has not been set up.',
+        'INVALID_CREDENTIALS'
+      );
+    }
+
+    if (user.accountStatus === AccountStatus.SUSPENDED) {
+      throw new ForbiddenError('Account is suspended', 'ACCOUNT_SUSPENDED');
+    }
+
+    const now = new Date();
+    if (
+      (user.pinLockedUntil && user.pinLockedUntil > now) ||
+      (user.loginLockedUntil && user.loginLockedUntil > now)
+    ) {
+      throw new TooManyRequestsError(
+        'Too many failed PIN attempts. Please try again later.',
+        'PIN_LOCKED'
+      );
+    }
+
+    const pinValid = await verifySecret(input.pin, user.pinHash);
+    if (!pinValid) {
+      const nextAttempts = user.pinFailedAttempts + 1;
+      const shouldLock = nextAttempts >= MAX_LOGIN_ATTEMPTS;
+
+      await this.prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: user.id },
+          data: {
+            pinFailedAttempts: shouldLock ? 0 : nextAttempts,
+            pinLockedUntil: shouldLock
+              ? new Date(Date.now() + LOGIN_LOCKOUT_MS)
+              : null,
+          },
+        });
+        await recordAuditEvent(tx, {
+          actorUserId: user.id,
+          actorRole: user.role,
+          action: shouldLock ? 'USER_LOGIN_PIN_LOCKED' : 'USER_LOGIN_PIN_FAILED',
+          targetType: 'User',
+          targetId: user.id,
+          ipAddress: meta.ipAddress,
+          requestId: meta.requestId,
+        });
+      });
+
+      if (shouldLock) {
+        throw new TooManyRequestsError(
+          'Too many failed PIN attempts. Please try again later.',
+          'PIN_LOCKED'
+        );
+      }
+      throw new UnauthorizedError('Invalid email or PIN', 'INVALID_CREDENTIALS');
+    }
+
+    const updatedUser = await this.prisma.$transaction(async (tx) => {
+      const cleanUser = await tx.user.update({
+        where: { id: user.id },
+        data: {
+          pinFailedAttempts: 0,
+          pinLockedUntil: null,
+          failedLoginAttempts: 0,
+          loginLockedUntil: null,
+        },
+      });
+      await recordAuditEvent(tx, {
+        actorUserId: user.id,
+        actorRole: user.role,
+        action: 'USER_LOGIN_PIN',
         targetType: 'User',
         targetId: user.id,
         ipAddress: meta.ipAddress,

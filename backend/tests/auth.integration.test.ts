@@ -182,6 +182,19 @@ describe('Auth & Users API (PostgreSQL integration)', () => {
       .get('/api/v1/me')
       .set('Authorization', `Bearer ${accessToken}`);
     expect(afterLogoutMe.status).toBe(401);
+
+    // Log back in using email + configured 6-digit PIN
+    const badPinLogin = await request(app)
+      .post('/api/v1/auth/login-pin')
+      .send({ email, pin: '999999' });
+    expect(badPinLogin.status).toBe(401);
+
+    const pinLoginRes = await request(app)
+      .post('/api/v1/auth/login-pin')
+      .send({ email, pin: '482913' });
+    expect(pinLoginRes.status).toBe(200);
+    expect(pinLoginRes.body.data.user.email).toBe(email);
+    expect(pinLoginRes.body.data.accessToken).toBeTruthy();
   });
 
   it('rotates refresh tokens and revokes all sessions on refresh token reuse', async () => {

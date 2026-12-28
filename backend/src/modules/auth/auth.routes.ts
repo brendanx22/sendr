@@ -4,6 +4,7 @@ import { validateRequest } from '../../middleware/validate';
 import { sendSuccess } from '../../shared/response';
 import {
   forgotPasswordSchema,
+  loginPinSchema,
   loginSchema,
   logoutSchema,
   refreshSchema,
@@ -67,6 +68,22 @@ export function createAuthRouter(
     async (req, res, next) => {
       try {
         const result = await authService.login(
+          req.body,
+          extractMeta(req, res.locals.requestId as string | undefined)
+        );
+        sendSuccess(res, result);
+      } catch (error) {
+        next(error);
+      }
+    }
+  );
+
+  router.post(
+    '/login-pin',
+    validateRequest({ body: loginPinSchema }),
+    async (req, res, next) => {
+      try {
+        const result = await authService.loginWithPin(
           req.body,
           extractMeta(req, res.locals.requestId as string | undefined)
         );

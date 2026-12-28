@@ -145,6 +145,32 @@ export function buildOpenApiSpec(apiPrefix: string): Record<string, unknown> {
           },
         },
       },
+      [`${apiPrefix}/auth/login-pin`]: {
+        post: {
+          tags: ['Auth'],
+          summary: 'Authenticate with email and configured 6-digit PIN',
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['email', 'pin'],
+                  properties: {
+                    email: { type: 'string', format: 'email' },
+                    pin: { type: 'string', pattern: '^\\d{6}$' },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            '200': { description: 'PIN login successful' },
+            '401': { description: 'Invalid email or PIN' },
+            '429': { description: 'Account/PIN temporarily locked after failed attempts' },
+          },
+        },
+      },
       [`${apiPrefix}/auth/refresh`]: {
         post: {
           tags: ['Auth'],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'src/core/routing.dart';
+import 'src/features/auth/auth_service.dart';
 import 'src/shared/theme/app_theme.dart';
 import 'src/shared/splash/sendr_splash_screen.dart';
 
@@ -16,7 +17,28 @@ class SendRApp extends ConsumerStatefulWidget {
 }
 
 class _SendRAppState extends ConsumerState<SendRApp> {
-  bool _showSplash = true;
+  bool _splashComplete = false;
+  bool _sessionRestored = false;
+
+  bool get _showSplash => !(_splashComplete && _sessionRestored);
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_restoreSession);
+  }
+
+  Future<void> _restoreSession() async {
+    try {
+      await ref.read(authServiceProvider.notifier).restoreSession();
+    } catch (_) {
+      // Never block splash dismissal if session restoration fails unexpectedly.
+    } finally {
+      if (mounted) {
+        setState(() => _sessionRestored = true);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +102,7 @@ class _SendRAppState extends ConsumerState<SendRApp> {
                   key: const ValueKey('sendr_splash'),
                   onComplete: () {
                     setState(() {
-                      _showSplash = false;
+                      _splashComplete = true;
                     });
                   },
                 )

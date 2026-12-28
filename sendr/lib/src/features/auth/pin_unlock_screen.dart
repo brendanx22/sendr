@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
+import '../../shared/ui/sendr_ui.dart';
 import '../../shared/widgets/onboarding_widgets.dart';
 import 'auth_form_ui.dart';
 import 'auth_service.dart';
@@ -97,21 +98,74 @@ class _PinUnlockScreenState extends ConsumerState<PinUnlockScreen> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authServiceProvider);
     final rawName = (authState.fullName ?? '').trim();
-    final firstName = rawName.isEmpty
-        ? ''
-        : rawName.split(RegExp(r'\s+')).first;
     final email = (authState.email ?? '').trim();
+    final displayName = rawName.isNotEmpty
+        ? rawName
+        : (email.contains('@') ? email.split('@').first : 'SendR Customer');
 
     return AuthPageFrame(
       onBack: () => _switchToRoute('/welcome'),
-      title: firstName.isNotEmpty ? 'Welcome back, $firstName' : 'Welcome back',
-      subtitle: email.isNotEmpty
-          ? '$email · Enter your 6-digit PIN'
-          : 'Enter your 6-digit PIN to unlock SendR.',
+      title: displayName,
+      subtitle: 'Enter your 6-digit PIN',
+      headingSpacing: AppSpace.lg,
+      headerHeightFraction: .34,
+      minHeaderHeight: 220.0,
+      maxHeaderHeight: 300.0,
+      header: Column(
+        children: [
+          Container(
+            key: const ValueKey('unlock-profile-avatar'),
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.authPanel,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.warmBase.withValues(alpha: 0.14),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: SendrGeometricAvatar(
+              size: 76,
+              gender: authState.gender,
+            ),
+          ),
+          const SizedBox(height: AppSpace.md),
+          Text(
+            displayName,
+            key: const ValueKey('unlock-profile-name'),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.authText,
+              fontSize: AppFontSize.f22,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -.4,
+            ),
+          ),
+          const SizedBox(height: AppSpace.xxs),
+          Text(
+            email.isNotEmpty
+                ? '$email · Enter your 6-digit PIN'
+                : 'Enter your 6-digit PIN to continue',
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.authMutedText,
+              fontSize: AppFontSize.f13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: AppSpace.lg),
+          const SizedBox(height: AppSpace.xs),
           AnimatedSlide(
             offset: _shake ? const Offset(-0.04, 0) : Offset.zero,
             duration: const Duration(milliseconds: 60),

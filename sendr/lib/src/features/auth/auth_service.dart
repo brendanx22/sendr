@@ -151,6 +151,7 @@ class AuthService extends _$AuthService {
         jsonEncode({
           'email': email,
           'fullName': target.fullName,
+          'gender': target.gender.name,
           'pinConfigured': target.pinConfigured,
           'biometricCompleted': target.biometricCompleted,
           'detailsCompleted': target.detailsCompleted,
@@ -177,6 +178,13 @@ class AuthService extends _$AuthService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_lastSessionKey);
     } catch (_) {}
+  }
+
+  Gender _parseGender(String? name) {
+    return Gender.values.firstWhere(
+      (g) => g.name == (name ?? '').toLowerCase(),
+      orElse: () => Gender.other,
+    );
   }
 
   KycStatus _parseLocalKycStatus(String? name) {
@@ -237,6 +245,7 @@ class AuthService extends _$AuthService {
               kycStatus: _parseLocalKycStatus(hint?['kycStatus'] as String?),
               email: hintEmail,
               fullName: hint?['fullName'] as String?,
+              gender: _parseGender(hint?['gender'] as String?),
             );
             return;
           }
@@ -253,6 +262,7 @@ class AuthService extends _$AuthService {
               kycStatus: _parseLocalKycStatus(hint?['kycStatus'] as String?),
               email: hintEmail,
               fullName: hint?['fullName'] as String?,
+              gender: _parseGender(hint?['gender'] as String?),
             );
             return;
           }
@@ -273,6 +283,7 @@ class AuthService extends _$AuthService {
           kycStatus: _parseLocalKycStatus(hint?['kycStatus'] as String?),
           email: hintEmail,
           fullName: hint?['fullName'] as String?,
+          gender: _parseGender(hint?['gender'] as String?),
         );
       }
       return;
@@ -289,6 +300,7 @@ class AuthService extends _$AuthService {
         kycStatus: _parseLocalKycStatus(hint?['kycStatus'] as String?),
         email: hintEmail,
         fullName: hint?['fullName'] as String?,
+        gender: _parseGender(hint?['gender'] as String?),
       );
     }
   }

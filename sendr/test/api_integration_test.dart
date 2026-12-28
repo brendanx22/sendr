@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sendr/src/shared/ui/sendr_ui.dart';
 import 'package:sendr/src/shared/theme/app_theme.dart';
 import 'package:sendr/src/core/config/app_config.dart';
 import 'package:sendr/src/core/config/corridors.dart';
@@ -1155,7 +1156,10 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 100));
 
-        expect(find.text('Welcome back, Ada'), findsOneWidget);
+        expect(find.byKey(const ValueKey('unlock-profile-avatar')), findsOneWidget);
+        expect(find.byType(SendrGeometricAvatar), findsOneWidget);
+        expect(find.byKey(const ValueKey('unlock-profile-name')), findsOneWidget);
+        expect(find.text('Ada Lovelace'), findsOneWidget);
         expect(find.byKey(const ValueKey('unlock-use-password-button')), findsOneWidget);
       },
     );

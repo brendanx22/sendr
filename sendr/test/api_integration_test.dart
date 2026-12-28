@@ -734,5 +734,90 @@ void main() {
         expect(updated.address['postal_code'], '106104');
       },
     );
+
+    testWidgets(
+      'PersonalDetails address step detects GPS location and shows live country-filtered suggestions while typing',
+      (tester) async {
+        final dio = Dio();
+        dio.httpClientAdapter = _StubAdapter((options) {
+          if (options.path.contains('/reverse')) {
+            return (
+              statusCode: 200,
+              body: {
+                'address': {
+                  'house_number': '10',
+                  'road': 'Downing Street',
+                  'city': 'London',
+                  'state': 'Greater London',
+                  'postcode': 'SW1A 2AA',
+                  'country_code': 'gb',
+                },
+              },
+            );
+          }
+          if (options.path.contains('/search')) {
+            expect(options.queryParameters['countrycodes'], 'gb');
+          }
+          return (statusCode: 404, body: {'status': 404});
+        });
+
+        final lookup = AddressLookupService(
+          dio: dio,
+          positionFetcher: () async => (latitude: 51.5034, longitude: -0.1276),
+        );
+        final container = ProviderContainer(
+          overrides: [
+            addressLookupServiceProvider.overrideWithValue(lookup),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        container.read(personalDetailsProvider.notifier).update(
+              const PersonalDetails(countryOfResidenceIso: 'GB'),
+            );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme.copyWith(
+                splashFactory: InkRipple.splashFactory,
+              ),
+              home: const PersonalDetailsScreen(step: 2),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 1. Device location auto-fills street + postcode for matching country
+        await tester.tap(find.text('Use current device location'));
+        await tester.pumpAndSettle();
+        expect(
+          container.read(personalDetailsProvider).address['line1'],
+          '10 Downing Street',
+        );
+        expect(
+          container.read(personalDetailsProvider).address['postal_code'],
+          'SW1A 2AA',
+        );
+
+        // 2. Typing into Street shows live UK suggestions (filtered to GB)
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Address line 1'),
+          'Baker',
+        );
+        await tester.pump(const Duration(milliseconds: 450));
+        await tester.pumpAndSettle();
+
+        expect(find.text('221B Baker Street'), findsOneWidget);
+        await tester.tap(find.text('221B Baker Street'));
+        await tester.pumpAndSettle();
+
+        expect(
+          container.read(personalDetailsProvider).address['postal_code'],
+          'NW1 6XE',
+        );
+      },
+    );
   });
 }

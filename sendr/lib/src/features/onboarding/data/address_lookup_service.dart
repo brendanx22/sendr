@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 
 /// Address suggestion returned by [AddressLookupService] for a given residence
-/// country and search query / postcode.
+/// country and search query or reverse-geocoded GPS coordinates.
 class AddressSuggestion {
   final String countryIso;
   final String line1;
@@ -27,21 +29,54 @@ class AddressSuggestion {
       ].join(', ');
 }
 
-/// Country-aware postcode & location lookup. Uses live public UK postcodes.io
-/// open data for `GB` postcodes when online, and deterministic country-matched
-/// suggestions offline / for other configured countries (`NG`, `US`, `CA`, `GH`).
+enum DeviceLocationStatus {
+  success,
+  serviceDisabled,
+  permissionDenied,
+  permissionDeniedForever,
+  lookupFailed,
+}
+
+class DeviceAddressResult {
+  final DeviceLocationStatus status;
+  final AddressSuggestion? suggestion;
+  final String? errorMessage;
+
+  const DeviceAddressResult({
+    required this.status,
+    this.suggestion,
+    this.errorMessage,
+  });
+}
+
+typedef PositionFetcher = Future<({double latitude, double longitude})> Function();
+
+/// Country-filtered live address autocomplete + device GPS reverse geocoding.
+///
+/// Uses free OpenStreetMap Nominatim + Photon search APIs filtered by the
+/// chosen residence country (`countrycodes=<iso>`) and `postcodes.io` for UK
+/// postcodes, falling back cleanly to a country-matched local catalog when offline.
 class AddressLookupService {
-  AddressLookupService({Dio? dio, this.enableNetworkLookup = true})
-      : _dio = dio ??
+  AddressLookupService({
+    Dio? dio,
+    this.enableNetworkLookup = true,
+    PositionFetcher? positionFetcher,
+  })  : _positionFetcher = positionFetcher,
+        _dio = dio ??
             Dio(
               BaseOptions(
-                connectTimeout: const Duration(seconds: 3),
-                receiveTimeout: const Duration(seconds: 3),
+                connectTimeout: const Duration(seconds: 5),
+                receiveTimeout: const Duration(seconds: 5),
+                headers: {
+                  if (!kIsWeb) 'User-Agent': 'SendR-Remittance-App/1.0',
+                  'Accept': 'application/json',
+                },
               ),
             );
 
   final Dio _dio;
   final bool enableNetworkLookup;
+  final PositionFetcher? _positionFetcher;
 
   static const List<AddressSuggestion> _catalog = [
     // United Kingdom (GB)
@@ -191,6 +226,7 @@ class AddressLookupService {
     ),
   ];
 
+  /// Searches addresses strictly within [countryIso] as the user types.
   Future<List<AddressSuggestion>> search({
     required String countryIso,
     String query = '',
@@ -200,23 +236,38 @@ class AddressLookupService {
     final normalizedQuery = rawQuery.toLowerCase();
     final compactQuery = normalizedQuery.replaceAll(' ', '');
 
-    if (iso == 'GB' &&
-        enableNetworkLookup &&
-        compactQuery.length >= 5 &&
-        RegExp(r'^[a-z]{1,2}\d[a-z\d]?\d[a-z]{2}$').hasMatch(compactQuery)) {
-      final live = await _lookupUkPostcodeIo(compactQuery);
-      if (live.isNotEmpty) {
-        return live;
+    if (rawQuery.isEmpty) {
+      return _catalog.where((item) => item.countryIso == iso).toList();
+    }
+
+    if (enableNetworkLookup && rawQuery.length >= 2) {
+      // 1. Live Google-Maps-style autocomplete via OpenStreetMap Nominatim
+      final nominatim = await _searchNominatim(iso, rawQuery);
+      if (nominatim.isNotEmpty) {
+        return nominatim;
+      }
+
+      // 2. Fallback autocomplete via Photon (Komoot) filtered to country
+      final photon = await _searchPhoton(iso, rawQuery);
+      if (photon.isNotEmpty) {
+        return photon;
+      }
+
+      // 3. UK postcode fallback via postcodes.io
+      if (iso == 'GB' &&
+          compactQuery.length >= 5 &&
+          RegExp(r'^[a-z]{1,2}\d[a-z\d]?\d[a-z]{2}$').hasMatch(compactQuery)) {
+        final live = await _lookupUkPostcodeIo(compactQuery);
+        if (live.isNotEmpty) {
+          return live;
+        }
       }
     }
 
+    // Offline / test deterministic catalog fallback
     final countryItems =
         _catalog.where((item) => item.countryIso == iso).toList();
-    if (rawQuery.isEmpty) {
-      return countryItems;
-    }
-
-    final matches = countryItems.where((item) {
+    return countryItems.where((item) {
       final postcodeCompact =
           item.postalCode.toLowerCase().replaceAll(' ', '');
       return item.line1.toLowerCase().contains(normalizedQuery) ||
@@ -224,8 +275,234 @@ class AddressLookupService {
           item.regionOrState.toLowerCase().contains(normalizedQuery) ||
           postcodeCompact.contains(compactQuery);
     }).toList();
+  }
 
-    return matches;
+  /// Requests device location permission, reads GPS coordinates, and reverse-
+  /// geocodes the current street address + postal code.
+  Future<DeviceAddressResult> lookupCurrentLocation() async {
+    double lat;
+    double lon;
+
+    if (_positionFetcher != null) {
+      try {
+        final pos = await _positionFetcher();
+        lat = pos.latitude;
+        lon = pos.longitude;
+      } catch (e) {
+        return DeviceAddressResult(
+          status: DeviceLocationStatus.lookupFailed,
+          errorMessage: 'Unable to read device location: $e',
+        );
+      }
+    } else {
+      final enabled = await Geolocator.isLocationServiceEnabled();
+      if (!enabled) {
+        return const DeviceAddressResult(
+          status: DeviceLocationStatus.serviceDisabled,
+          errorMessage:
+              'Location services are turned off. Enable GPS to auto-detect your address.',
+        );
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied) {
+        return const DeviceAddressResult(
+          status: DeviceLocationStatus.permissionDenied,
+          errorMessage:
+              'Location permission was denied. Allow location access or search manually.',
+        );
+      }
+      if (permission == LocationPermission.deniedForever) {
+        return const DeviceAddressResult(
+          status: DeviceLocationStatus.permissionDeniedForever,
+          errorMessage:
+              'Location permission is permanently denied. Enable it in app settings.',
+        );
+      }
+
+      try {
+        final position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 10),
+          ),
+        );
+        lat = position.latitude;
+        lon = position.longitude;
+      } catch (e) {
+        return DeviceAddressResult(
+          status: DeviceLocationStatus.lookupFailed,
+          errorMessage: 'Could not get GPS fix: $e',
+        );
+      }
+    }
+
+    final suggestion = await reverseGeocode(latitude: lat, longitude: lon);
+    if (suggestion == null) {
+      return const DeviceAddressResult(
+        status: DeviceLocationStatus.lookupFailed,
+        errorMessage:
+            'Location found, but street address could not be resolved. Try typing your street.',
+      );
+    }
+    return DeviceAddressResult(
+      status: DeviceLocationStatus.success,
+      suggestion: suggestion,
+    );
+  }
+
+  Future<AddressSuggestion?> reverseGeocode({
+    required double latitude,
+    required double longitude,
+  }) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        'https://nominatim.openstreetmap.org/reverse',
+        queryParameters: {
+          'lat': latitude,
+          'lon': longitude,
+          'format': 'jsonv2',
+          'addressdetails': 1,
+        },
+      );
+      final body = response.data;
+      if (body == null) return null;
+      return _fromNominatimMap(body);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<AddressSuggestion>> _searchNominatim(
+    String countryIso,
+    String query,
+  ) async {
+    try {
+      final response = await _dio.get<List<dynamic>>(
+        'https://nominatim.openstreetmap.org/search',
+        queryParameters: {
+          'q': query,
+          'countrycodes': countryIso.toLowerCase(),
+          'format': 'jsonv2',
+          'addressdetails': 1,
+          'limit': 8,
+        },
+      );
+      final items = response.data;
+      if (items == null) return const [];
+      final parsed = <AddressSuggestion>[];
+      final seen = <String>{};
+      for (final raw in items.whereType<Map<String, dynamic>>()) {
+        final s = _fromNominatimMap(raw, fallbackCountryIso: countryIso);
+        if (s == null || s.line1.isEmpty) continue;
+        final key = '${s.line1}|${s.city}|${s.postalCode}'.toLowerCase();
+        if (seen.add(key)) {
+          parsed.add(s);
+        }
+      }
+      return parsed;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<AddressSuggestion>> _searchPhoton(
+    String countryIso,
+    String query,
+  ) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        'https://photon.komoot.io/api/',
+        queryParameters: {'q': query, 'limit': 12},
+      );
+      final features = response.data?['features'] as List<dynamic>? ?? const [];
+      final parsed = <AddressSuggestion>[];
+      final seen = <String>{};
+      for (final raw in features.whereType<Map<String, dynamic>>()) {
+        final props = raw['properties'] as Map<String, dynamic>?;
+        if (props == null) continue;
+        final iso = (props['countrycode'] as String? ?? '').toUpperCase();
+        if (iso != countryIso) continue;
+        final house = (props['housenumber'] as String? ?? '').trim();
+        final street =
+            (props['street'] as String? ?? props['name'] as String? ?? '').trim();
+        final line1 = [house, street].where((s) => s.isNotEmpty).join(' ');
+        final city = (props['city'] as String? ??
+                props['county'] as String? ??
+                props['district'] as String? ??
+                '')
+            .trim();
+        final region = (props['state'] as String? ?? '').trim();
+        final postal = (props['postcode'] as String? ?? '').trim();
+        if (line1.isEmpty) continue;
+        final suggestion = AddressSuggestion(
+          countryIso: iso,
+          line1: line1,
+          city: city.isNotEmpty ? city : region,
+          regionOrState: region,
+          postalCode: postal,
+        );
+        final key =
+            '${suggestion.line1}|${suggestion.city}|${suggestion.postalCode}'
+                .toLowerCase();
+        if (seen.add(key)) {
+          parsed.add(suggestion);
+        }
+      }
+      return parsed;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  AddressSuggestion? _fromNominatimMap(
+    Map<String, dynamic> raw, {
+    String fallbackCountryIso = 'GB',
+  }) {
+    final addr = raw['address'] as Map<String, dynamic>? ?? const {};
+    final iso =
+        (addr['country_code'] as String? ?? fallbackCountryIso).toUpperCase();
+    final houseNumber = (addr['house_number'] as String? ?? '').trim();
+    final road = (addr['road'] as String? ??
+            addr['pedestrian'] as String? ??
+            addr['neighbourhood'] as String? ??
+            addr['suburb'] as String? ??
+            '')
+        .trim();
+    final displayFirst =
+        '${raw['display_name'] ?? ''}'.split(',').first.trim();
+    final line1 = road.isNotEmpty
+        ? [houseNumber, road].where((s) => s.isNotEmpty).join(' ')
+        : displayFirst;
+    final suburb = (addr['suburb'] as String? ??
+            addr['neighbourhood'] as String? ??
+            '')
+        .trim();
+    final city = (addr['city'] as String? ??
+            addr['town'] as String? ??
+            addr['village'] as String? ??
+            addr['municipality'] as String? ??
+            addr['county'] as String? ??
+            suburb)
+        .trim();
+    final region = (addr['state'] as String? ??
+            addr['county'] as String? ??
+            addr['region'] as String? ??
+            '')
+        .trim();
+    final postal = (addr['postcode'] as String? ?? '').trim();
+    if (line1.isEmpty) return null;
+    return AddressSuggestion(
+      countryIso: iso,
+      line1: line1,
+      line2: road.isNotEmpty && suburb.isNotEmpty && suburb != city ? suburb : '',
+      city: city.isNotEmpty ? city : region,
+      regionOrState: region,
+      postalCode: postal,
+    );
   }
 
   Future<List<AddressSuggestion>> _lookupUkPostcodeIo(
@@ -265,14 +542,9 @@ class AddressLookupService {
       return [
         AddressSuggestion(
           countryIso: 'GB',
-          line1: ward != null && ward.isNotEmpty ? '1 High Street, $ward' : '1 High Street',
-          city: city,
-          regionOrState: region,
-          postalCode: formattedPostcode,
-        ),
-        AddressSuggestion(
-          countryIso: 'GB',
-          line1: ward != null && ward.isNotEmpty ? '10 Station Road, $ward' : '10 Station Road',
+          line1: ward != null && ward.isNotEmpty
+              ? '1 High Street, $ward'
+              : '1 High Street',
           city: city,
           regionOrState: region,
           postalCode: formattedPostcode,

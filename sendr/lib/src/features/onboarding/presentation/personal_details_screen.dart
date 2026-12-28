@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
@@ -437,6 +440,10 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
   bool _submitted = false;
   bool _addressValid = false;
   bool _lookingUp = false;
+  bool _locating = false;
+  Timer? _inlineDebounce;
+  List<AddressSuggestion> _inlineSuggestions = const [];
+  bool _loadingInlineSuggestions = false;
 
   CountryConfig get _config =>
       _resolveResidenceConfig(ref, ref.read(personalDetailsProvider));
@@ -477,6 +484,7 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
 
   @override
   void dispose() {
+    _inlineDebounce?.cancel();
     for (final c in _controllers.values) {
       c.dispose();
     }
@@ -510,7 +518,35 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
     }
   }
 
+  void _onInlineAddressChanged(String value, CountryConfig config) {
+    _revalidate();
+    _inlineDebounce?.cancel();
+    final trimmed = value.trim();
+    if (trimmed.length < 2) {
+      if (_inlineSuggestions.isNotEmpty || _loadingInlineSuggestions) {
+        setState(() {
+          _inlineSuggestions = const [];
+          _loadingInlineSuggestions = false;
+        });
+      }
+      return;
+    }
+    setState(() => _loadingInlineSuggestions = true);
+    _inlineDebounce = Timer(const Duration(milliseconds: 350), () async {
+      final results = await ref
+          .read(addressLookupServiceProvider)
+          .search(countryIso: config.isoCode, query: trimmed);
+      if (!mounted) return;
+      if ((_controllers['line1']?.text.trim() ?? '') != trimmed) return;
+      setState(() {
+        _inlineSuggestions = results;
+        _loadingInlineSuggestions = false;
+      });
+    });
+  }
+
   void _applySuggestion(AddressSuggestion suggestion, CountryConfig config) {
+    _inlineDebounce?.cancel();
     final lookup = {
       'line1': suggestion.line1,
       'line2': suggestion.line2,
@@ -520,6 +556,8 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
       'postal_code': suggestion.postalCode,
     };
     setState(() {
+      _inlineSuggestions = const [];
+      _loadingInlineSuggestions = false;
       for (final field in config.addressFields) {
         final value = lookup[field.key];
         if (value != null && value.isNotEmpty) {
@@ -530,9 +568,110 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
     _revalidate();
   }
 
+  Future<void> _useCurrentLocation() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    final result = await ref
+        .read(addressLookupServiceProvider)
+        .lookupCurrentLocation();
+    if (!mounted) return;
+    setState(() => _locating = false);
+
+    if (result.status != DeviceLocationStatus.success ||
+        result.suggestion == null) {
+      final message = result.errorMessage ?? 'Could not determine location.';
+      if (result.status == DeviceLocationStatus.permissionDeniedForever) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Location Permission Required'),
+            content: Text(message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  Navigator.pop(dialogContext);
+                  await Geolocator.openAppSettings();
+                },
+                child: const Text('Open Settings'),
+              ),
+            ],
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      }
+      return;
+    }
+
+    final suggestion = result.suggestion!;
+    final currentConfig = _config;
+    if (suggestion.countryIso.toUpperCase() !=
+        currentConfig.isoCode.toUpperCase()) {
+      final countries = ref.read(allCountriesProvider);
+      final matchedCountry = countries
+          .where(
+            (c) =>
+                c.isoCode.toUpperCase() == suggestion.countryIso.toUpperCase(),
+          )
+          .firstOrNull;
+      if (matchedCountry != null && mounted) {
+        final switchCountry = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text('Detected ${matchedCountry.flagEmoji} ${matchedCountry.name}'),
+            content: Text(
+              'Your device location appears to be in ${matchedCountry.name} (${suggestion.line1}, ${suggestion.displaySubtitle}), while your Country of Residence is set to ${currentConfig.name}.\n\nSwitch Country of Residence to ${matchedCountry.name} and fill this address?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text('Keep ${currentConfig.name}'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text('Use ${matchedCountry.name}'),
+              ),
+            ],
+          ),
+        );
+        if (switchCountry == true && mounted) {
+          final draft = ref.read(personalDetailsProvider);
+          ref.read(personalDetailsProvider.notifier).update(
+                draft.copyWith(
+                  countryOfResidenceIso: matchedCountry.isoCode,
+                  address: const {},
+                ),
+              );
+          _ensureControllersFor(matchedCountry);
+          _applySuggestion(suggestion, matchedCountry);
+          return;
+        }
+        return;
+      }
+    }
+
+    _applySuggestion(suggestion, currentConfig);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Filled address from device location (${suggestion.line1}).',
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> _lookupAddress() async {
     final config = _config;
     final initialQuery = [
+      _controllers['line1']?.text.trim() ?? '',
       _controllers['postal_code']?.text.trim() ?? '',
       _controllers['city']?.text.trim() ?? '',
     ].firstWhere((s) => s.isNotEmpty, orElse: () => '');
@@ -547,6 +686,7 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
     setState(() => _lookingUp = false);
 
     final searchController = TextEditingController(text: initialQuery);
+    Timer? sheetDebounce;
     var searching = false;
     final selected = await showModalBottomSheet<AddressSuggestion>(
       context: context,
@@ -572,6 +712,15 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
             });
           }
 
+          void onQueryChanged(String q) {
+            sheetDebounce?.cancel();
+            sheetDebounce = Timer(const Duration(milliseconds: 350), () {
+              if (sheetContext.mounted) {
+                runSearch(q);
+              }
+            });
+          }
+
           return SafeArea(
             child: Padding(
               padding: EdgeInsets.fromLTRB(
@@ -582,7 +731,7 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.70,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -596,18 +745,24 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
                     AppTextField(
                       controller: searchController,
                       labelText: config.isoCode == 'GB'
-                          ? 'Postcode or street (e.g. SW1A 1AA, Manchester)'
+                          ? 'Type street or postcode (e.g. Baker St, SW1A 1AA)'
                           : config.isoCode == 'NG'
-                          ? 'City, state, or postal code (e.g. Lagos, Abuja, 100271)'
-                          : 'Postcode, city, or street',
+                          ? 'Type street, area, or city (e.g. Adeola Odeku, Lekki, Abuja)'
+                          : 'Type street, city, or postal code',
                       prefixIcon: Icons.search_rounded,
                       textInputAction: TextInputAction.search,
+                      onChanged: onQueryChanged,
                       onSubmitted: runSearch,
-                      suffix: IconButton(
-                        tooltip: 'Search',
-                        icon: const Icon(Icons.arrow_forward_rounded),
-                        onPressed: () => runSearch(searchController.text),
-                      ),
+                      suffix: searchController.text.isNotEmpty
+                          ? IconButton(
+                              tooltip: 'Clear',
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                              onPressed: () {
+                                searchController.clear();
+                                runSearch('');
+                              },
+                            )
+                          : null,
                     ),
                     const SizedBox(height: AppSpace.md),
                     if (searching)
@@ -619,7 +774,7 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
                       Padding(
                         padding: const EdgeInsets.all(AppSpace.lg),
                         child: Text(
-                          'No matches found for "${searchController.text.trim()}" in ${config.name}. Try another postcode or enter your address manually.',
+                          'No matches found for "${searchController.text.trim()}" in ${config.name}. Keep typing or enter your address manually.',
                           style: AppText.body,
                         ),
                       )
@@ -668,6 +823,7 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
         },
       ),
     );
+    sheetDebounce?.cancel();
     searchController.dispose();
     if (selected != null && mounted) {
       _applySuggestion(selected, config);
@@ -709,6 +865,14 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
               icon: Icons.search_rounded,
               onPressed: _lookupAddress,
             ),
+            const SizedBox(height: AppSpace.sm),
+            AppButton(
+              label: 'Use current device location',
+              variant: AppButtonVariant.outline,
+              isLoading: _locating,
+              icon: Icons.my_location_rounded,
+              onPressed: _useCurrentLocation,
+            ),
             const SizedBox(height: AppSpace.lg),
             const Divider(),
             const SizedBox(height: AppSpace.lg),
@@ -717,12 +881,85 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
             AppTextField(
               controller: _controllers[field.key],
               labelText: field.label,
+              hintText: field.key == 'line1'
+                  ? 'Start typing street or postcode in ${config.name}...'
+                  : null,
               keyboardType: field.keyboard,
               textInputAction: TextInputAction.next,
-              onChanged: (_) => _revalidate(),
+              onChanged: field.key == 'line1'
+                  ? (v) => _onInlineAddressChanged(v, config)
+                  : (_) => _revalidate(),
               onSubmitted: (_) => FocusScope.of(context).nextFocus(),
               errorText: _submitted ? _errors[field.key] : null,
             ),
+            if (field.key == 'line1' &&
+                (_loadingInlineSuggestions || _inlineSuggestions.isNotEmpty)) ...[
+              const SizedBox(height: AppSpace.xs),
+              Material(
+                color: AppColors.card,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  side: const BorderSide(color: AppColors.warmLine),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: _loadingInlineSuggestions
+                    ? const Padding(
+                        padding: EdgeInsets.all(AppSpace.md),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            SizedBox(width: AppSpace.sm),
+                            Text(
+                              'Searching addresses...',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: AppFontSize.f12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var i = 0; i < _inlineSuggestions.length && i < 5; i++) ...[
+                            if (i > 0) const Divider(height: 1),
+                            ListTile(
+                              dense: true,
+                              leading: const Icon(
+                                Icons.location_on_outlined,
+                                color: AppColors.primary,
+                                size: 20,
+                              ),
+                              title: Text(
+                                _inlineSuggestions[i].line1,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
+                                  fontSize: AppFontSize.f13,
+                                ),
+                              ),
+                              subtitle: Text(
+                                _inlineSuggestions[i].displaySubtitle,
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: AppFontSize.f12,
+                                ),
+                              ),
+                              onTap: () => _applySuggestion(
+                                _inlineSuggestions[i],
+                                config,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+              ),
+            ],
             const SizedBox(height: AppSpace.lg),
           ],
           const SizedBox(height: AppSpace.md),

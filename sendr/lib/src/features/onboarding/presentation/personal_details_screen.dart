@@ -556,15 +556,25 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
     });
   }
 
-  void _applySuggestion(AddressSuggestion suggestion, CountryConfig config) {
+  Future<void> _applySuggestion(
+    AddressSuggestion suggestion,
+    CountryConfig config,
+  ) async {
     _inlineDebounce?.cancel();
+    var resolved = suggestion;
+    if (suggestion.magicKey != null) {
+      resolved = await ref
+          .read(addressLookupServiceProvider)
+          .resolveSuggestion(suggestion);
+      if (!mounted) return;
+    }
     final lookup = {
-      'line1': suggestion.line1,
-      'line2': suggestion.line2,
-      'city': suggestion.city,
-      'region': suggestion.regionOrState,
-      'state': suggestion.regionOrState,
-      'postal_code': suggestion.postalCode,
+      'line1': resolved.line1,
+      'line2': resolved.line2,
+      'city': resolved.city,
+      'region': resolved.regionOrState,
+      'state': resolved.regionOrState,
+      'postal_code': resolved.postalCode,
     };
     setState(() {
       _inlineSuggestions = const [];
@@ -582,100 +592,114 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
   Future<void> _useCurrentLocation() async {
     if (_locating) return;
     setState(() => _locating = true);
-    final result = await ref
-        .read(addressLookupServiceProvider)
-        .lookupCurrentLocation();
-    if (!mounted) return;
-    setState(() => _locating = false);
+    try {
+      final result = await ref
+          .read(addressLookupServiceProvider)
+          .lookupCurrentLocation();
+      if (!mounted) return;
+      setState(() => _locating = false);
 
-    if (result.status != DeviceLocationStatus.success ||
-        result.suggestion == null) {
-      final message = result.errorMessage ?? 'Could not determine location.';
-      if (result.status == DeviceLocationStatus.permissionDeniedForever) {
-        await showDialog<void>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Location Permission Required'),
-            content: Text(message),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () async {
-                  Navigator.pop(dialogContext);
-                  await Geolocator.openAppSettings();
-                },
-                child: const Text('Open Settings'),
-              ),
-            ],
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
-      }
-      return;
-    }
-
-    final suggestion = result.suggestion!;
-    final currentConfig = _config;
-    if (suggestion.countryIso.toUpperCase() !=
-        currentConfig.isoCode.toUpperCase()) {
-      final countries = ref.read(allCountriesProvider);
-      final matchedCountry = countries
-          .where(
-            (c) =>
-                c.isoCode.toUpperCase() == suggestion.countryIso.toUpperCase(),
-          )
-          .firstOrNull;
-      if (matchedCountry != null && mounted) {
-        final switchCountry = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text('Detected ${matchedCountry.flagEmoji} ${matchedCountry.name}'),
-            content: Text(
-              'Your device location appears to be in ${matchedCountry.name} (${suggestion.line1}, ${suggestion.displaySubtitle}), while your Country of Residence is set to ${currentConfig.name}.\n\nSwitch Country of Residence to ${matchedCountry.name} and fill this address?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text('Keep ${currentConfig.name}'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text('Use ${matchedCountry.name}'),
-              ),
-            ],
-          ),
-        );
-        if (switchCountry == true && mounted) {
-          final draft = ref.read(personalDetailsProvider);
-          ref.read(personalDetailsProvider.notifier).update(
-                draft.copyWith(
-                  countryOfResidenceIso: matchedCountry.isoCode,
-                  address: const {},
+      if (result.status != DeviceLocationStatus.success ||
+          result.suggestion == null) {
+        final message = result.errorMessage ?? 'Could not determine location.';
+        if (result.status == DeviceLocationStatus.permissionDeniedForever) {
+          await showDialog<void>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('Location Permission Required'),
+              content: Text(message),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
                 ),
-              );
-          _ensureControllersFor(matchedCountry);
-          _applySuggestion(suggestion, matchedCountry);
-          return;
+                FilledButton(
+                  onPressed: () async {
+                    Navigator.pop(dialogContext);
+                    await Geolocator.openAppSettings();
+                  },
+                  child: const Text('Open Settings'),
+                ),
+              ],
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(message)),
+          );
         }
         return;
       }
-    }
 
-    _applySuggestion(suggestion, currentConfig);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Filled address from device location (${suggestion.line1}).',
+      final suggestion = result.suggestion!;
+      final currentConfig = _config;
+      if (suggestion.countryIso.toUpperCase() !=
+          currentConfig.isoCode.toUpperCase()) {
+        final countries = ref.read(allCountriesProvider);
+        final matchedCountry = countries
+            .where(
+              (c) =>
+                  c.isoCode.toUpperCase() == suggestion.countryIso.toUpperCase(),
+            )
+            .firstOrNull;
+        if (matchedCountry != null && mounted) {
+          final switchCountry = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(
+                'Detected ${matchedCountry.flagEmoji} ${matchedCountry.name}',
+              ),
+              content: Text(
+                'Your device location appears to be in ${matchedCountry.name} (${suggestion.line1}, ${suggestion.displaySubtitle}), while your Country of Residence is set to ${currentConfig.name}.\n\nSwitch Country of Residence to ${matchedCountry.name} and fill this address?',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: Text('Keep ${currentConfig.name}'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: Text('Use ${matchedCountry.name}'),
+                ),
+              ],
+            ),
+          );
+          if (switchCountry == true && mounted) {
+            final draft = ref.read(personalDetailsProvider);
+            ref.read(personalDetailsProvider.notifier).update(
+                  draft.copyWith(
+                    countryOfResidenceIso: matchedCountry.isoCode,
+                    address: const {},
+                  ),
+                );
+            _ensureControllersFor(matchedCountry);
+            await _applySuggestion(suggestion, matchedCountry);
+            return;
+          }
+          return;
+        }
+      }
+
+      await _applySuggestion(suggestion, currentConfig);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Filled address from device location (${suggestion.line1}).',
+            ),
           ),
-        ),
-      );
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not read device location: $e')),
+        );
+      }
+    } finally {
+      if (mounted && _locating) {
+        setState(() => _locating = false);
+      }
     }
   }
 

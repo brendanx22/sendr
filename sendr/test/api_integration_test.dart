@@ -735,6 +735,62 @@ void main() {
       expect(results.every((r) => r.countryIso == 'NG'), isTrue);
     });
 
+    test('AddressLookupService uses ArcGIS suggest + magicKey resolution',
+        () async {
+      final dio = Dio();
+      dio.httpClientAdapter = _StubAdapter((options) {
+        if (options.uri.path.endsWith('/suggest')) {
+          expect(options.queryParameters['countryCode'], 'GBR');
+          return (
+            statusCode: 200,
+            body: {
+              'suggestions': [
+                {
+                  'text':
+                      '42 Baker Street, Marylebone, London, England, W1U 7BR, GBR',
+                  'magicKey': 'mk-42-baker',
+                },
+              ],
+            },
+          );
+        }
+        if (options.uri.path.endsWith('/findAddressCandidates')) {
+          expect(options.queryParameters['magicKey'], 'mk-42-baker');
+          return (
+            statusCode: 200,
+            body: {
+              'candidates': [
+                {
+                  'attributes': {
+                    'StAddr': '42 Baker Street',
+                    'City': 'London',
+                    'Region': 'England',
+                    'Postal': 'W1U 7BR',
+                    'Country': 'GBR',
+                  },
+                },
+              ],
+            },
+          );
+        }
+        return (statusCode: 404, body: {'status': 404});
+      });
+
+      final service = AddressLookupService(dio: dio);
+      final suggestions = await service.search(
+        countryIso: 'GB',
+        query: '42 Baker',
+      );
+      final match = suggestions.firstWhere((s) => s.magicKey == 'mk-42-baker');
+      expect(match.line1, '42 Baker Street');
+      expect(match.postalCode, 'W1U 7BR');
+
+      final resolved = await service.resolveSuggestion(match);
+      expect(resolved.line1, '42 Baker Street');
+      expect(resolved.city, 'London');
+      expect(resolved.postalCode, 'W1U 7BR');
+    });
+
     testWidgets(
       'PersonalDetails address step uses selected residence country and Find my address fills fields',
       (tester) async {

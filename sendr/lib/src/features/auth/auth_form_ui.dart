@@ -402,6 +402,8 @@ class AuthTextField extends StatelessWidget {
   final bool obscureText;
   final VoidCallback? onToggleVisibility;
   final int? maxLength;
+  final Widget? prefixWidget;
+  final BoxConstraints? prefixConstraints;
 
   const AuthTextField({
     super.key,
@@ -416,6 +418,8 @@ class AuthTextField extends StatelessWidget {
     this.obscureText = false,
     this.onToggleVisibility,
     this.maxLength,
+    this.prefixWidget,
+    this.prefixConstraints,
   });
 
   @override
@@ -448,11 +452,12 @@ class AuthTextField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: const TextStyle(color: AppColors.authHint, fontSize: AppFontSize.f12),
-          prefixIcon: Icon(icon, color: AppColors.authIcon, size: 15),
-          prefixIconConstraints: const BoxConstraints(
-            minWidth: 22,
-            minHeight: 34,
-          ),
+          prefixIcon: prefixWidget ?? Icon(icon, color: AppColors.authIcon, size: 15),
+          prefixIconConstraints: prefixConstraints ??
+              const BoxConstraints(
+                minWidth: 22,
+                minHeight: 34,
+              ),
           suffixIcon: onToggleVisibility == null
               ? null
               : IconButton(

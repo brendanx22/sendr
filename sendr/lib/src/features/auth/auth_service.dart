@@ -144,8 +144,9 @@ class AuthService extends _$AuthService {
     String name,
     String email,
     String phone,
-    String password,
-  ) async {
+    String password, {
+    String countryIso = 'GB',
+  }) async {
     if (_useBackend) {
       final parts = name.trim().split(RegExp(r'\s+'));
       final firstName = parts.isNotEmpty && parts.first.isNotEmpty
@@ -165,7 +166,7 @@ class AuthService extends _$AuthService {
           'email': email.trim(),
           if (cleanedPhone.isNotEmpty) 'phone': cleanedPhone,
           'password': password,
-          'countryIso': 'GB',
+          'countryIso': countryIso.toUpperCase(),
           'acceptTerms': true,
           'acknowledgeSimulation': true,
         },

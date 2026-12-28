@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sendr/src/core/config/app_config.dart';
 import 'package:sendr/src/core/config/corridors.dart';
+import 'package:sendr/src/core/config/countries.dart';
 import 'package:sendr/src/core/money/money.dart';
 import 'package:sendr/src/core/network/api_client.dart';
+import 'package:sendr/src/features/auth/signup_screen.dart';
 import 'package:sendr/src/features/funding/funding_service.dart';
 import 'package:sendr/src/features/funding/funding_source.dart';
 import 'package:sendr/src/features/recipients/recipient.dart';
@@ -631,5 +633,16 @@ void main() {
         expect(container.read(recurringServiceProvider), isEmpty);
       },
     );
+
+    test('formatPhoneWithDialCode normalizes UK and Nigerian numbers to E.164',
+        () {
+      final uk = kCountries.firstWhere((c) => c.isoCode == 'GB');
+      final ng = kCountries.firstWhere((c) => c.isoCode == 'NG');
+
+      expect(formatPhoneWithDialCode('07700 900077', uk), '+447700900077');
+      expect(formatPhoneWithDialCode('7700-900-077', uk), '+447700900077');
+      expect(formatPhoneWithDialCode('0801 234 5678', ng), '+2348012345678');
+      expect(formatPhoneWithDialCode('+234 801 234 5678', uk), '+2348012345678');
+    });
   });
 }

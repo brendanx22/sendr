@@ -1,11 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/config/countries.dart';
+import '../../core/config/country_config.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
 
 import 'auth_form_ui.dart';
 import 'auth_service.dart';
+
+/// Formats a user-entered local or international phone string using the chosen
+/// [country] dial code (e.g. `07700 900077` + `GB` -> `+447700900077`,
+/// `0801 234 5678` + `NG` -> `+2348012345678`).
+String formatPhoneWithDialCode(String raw, CountryConfig country) {
+  final stripped = raw.trim().replaceAll(RegExp(r'[\s\-().]'), '');
+  if (stripped.isEmpty) return '';
+  if (stripped.startsWith('+')) {
+    return '+${stripped.substring(1).replaceAll(RegExp(r'\D'), '')}';
+  }
+  final digitsOnly = stripped.replaceAll(RegExp(r'\D'), '');
+  final national = digitsOnly.replaceFirst(RegExp(r'^0+'), '');
+  if (national.isEmpty) return '';
+  return '${country.dialCode}$national';
+}
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -29,6 +46,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   bool _obscureConfirmation = true;
   bool _agreeToTerms = false;
   bool _isLoading = false;
+  late CountryConfig _phoneCountry = kCountries.firstWhere(
+    (c) => c.isoCode == 'GB',
+    orElse: () => kCountries.first,
+  );
 
   @override
   void dispose() {
@@ -58,14 +79,19 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     }
 
     setState(() => _isLoading = true);
+    final formattedPhone = formatPhoneWithDialCode(
+      _phoneController.text,
+      _phoneCountry,
+    );
     try {
       await ref
           .read(authServiceProvider.notifier)
           .signup(
             '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}',
             _emailController.text.trim(),
-            _phoneController.text.trim(),
+            formattedPhone,
             _passwordController.text,
+            countryIso: _phoneCountry.isoCode,
           );
       if (!mounted) return;
       context.push('/onboarding/country');
@@ -197,15 +223,59 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         AuthTextField(
           controller: _phoneController,
           label: 'Phone number',
-          hint: '+44 7700 900077',
+          hint: _phoneCountry.isoCode == 'NG'
+              ? '801 234 5678'
+              : _phoneCountry.isoCode == 'GB'
+              ? '7700 900077'
+              : 'Phone number',
           icon: Icons.phone_outlined,
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.telephoneNumber],
+          prefixConstraints: const BoxConstraints(minWidth: 88, minHeight: 34),
+          prefixWidget: InkWell(
+            key: const Key('phone-country-selector'),
+            onTap: _showPhoneCountryPicker,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            child: Padding(
+              padding: const EdgeInsets.only(right: AppSpace.sm),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _phoneCountry.flagEmoji,
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                  const SizedBox(width: AppSpace.xxs),
+                  Text(
+                    _phoneCountry.dialCode,
+                    style: const TextStyle(
+                      color: AppColors.authText,
+                      fontSize: AppFontSize.f13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Icon(
+                    Icons.arrow_drop_down_rounded,
+                    color: AppColors.authIcon,
+                    size: 18,
+                  ),
+                  Container(
+                    width: 1,
+                    height: 16,
+                    color: AppColors.authFieldBorder,
+                  ),
+                ],
+              ),
+            ),
+          ),
           validator: (value) {
-            final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
-            if (digits.length < 7 || digits.length > 15) {
-              return 'Enter a valid phone number (7–15 digits)';
+            final formatted = formatPhoneWithDialCode(
+              value ?? '',
+              _phoneCountry,
+            );
+            if (!RegExp(r'^\+[1-9]\d{6,14}$').hasMatch(formatted)) {
+              return 'Enter a valid phone number (${_phoneCountry.dialCode})';
             }
             return null;
           },
@@ -285,6 +355,89 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       return 'Enter a valid email address';
     }
     return null;
+  }
+
+  Future<void> _showPhoneCountryPicker() async {
+    final selected = await showModalBottomSheet<CountryConfig>(
+      context: context,
+      backgroundColor: AppColors.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppSpace.xl,
+                  vertical: AppSpace.sm,
+                ),
+                child: Text(
+                  'Select Country Code',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: AppFontSize.f18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: kCountries.length,
+                  itemBuilder: (context, index) {
+                    final country = kCountries[index];
+                    final isSelected = country.isoCode == _phoneCountry.isoCode;
+                    return ListTile(
+                      leading: Text(
+                        country.flagEmoji,
+                        style: const TextStyle(fontSize: 24),
+                      ),
+                      title: Text(
+                        country.name,
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            country.dialCode,
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (isSelected) ...[
+                            const SizedBox(width: AppSpace.sm),
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              color: AppColors.primary,
+                              size: 20,
+                            ),
+                          ],
+                        ],
+                      ),
+                      onTap: () => Navigator.of(sheetContext).pop(country),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (selected != null && mounted) {
+      setState(() => _phoneCountry = selected);
+    }
   }
 }
 

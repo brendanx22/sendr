@@ -594,12 +594,14 @@ class _SendrGeometricAvatarPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // Background gradient based on gender
-    final bgPaint = Paint()..color = switch (gender) {
-      Gender.male => const Color(0xFF77B6BA),
-      Gender.female => const Color(0xFFE58268),
-      Gender.other => const Color(0xFFE7B872),
+    // Warm espresso / bronze / champagne palette from SendR tokens.
+    final (bgColor, iconColor) = switch (gender) {
+      Gender.male => (AppColors.secondaryLight, AppColors.authPanel),
+      Gender.female => (AppColors.authHeroLine, AppColors.warmMid),
+      Gender.other => (AppColors.warmHighlight, AppColors.authPanel),
     };
+
+    final bgPaint = Paint()..color = bgColor;
 
     canvas.drawRect(
       Rect.fromLTWH(0, 0, w, h),
@@ -608,7 +610,7 @@ class _SendrGeometricAvatarPainter extends CustomPainter {
 
     // Draw gender-specific icon
     final iconPaint = Paint()
-      ..color = AppColors.warmBase
+      ..color = iconColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0
       ..strokeCap = StrokeCap.round

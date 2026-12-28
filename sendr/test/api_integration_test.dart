@@ -1156,6 +1156,7 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 100));
 
+        expect(find.byType(ClipPath), findsNothing);
         expect(find.byKey(const ValueKey('unlock-profile-avatar')), findsOneWidget);
         expect(find.byType(SendrGeometricAvatar), findsOneWidget);
         expect(find.byKey(const ValueKey('unlock-profile-name')), findsOneWidget);

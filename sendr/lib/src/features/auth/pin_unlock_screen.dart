@@ -103,153 +103,255 @@ class _PinUnlockScreenState extends ConsumerState<PinUnlockScreen> {
         ? rawName
         : (email.contains('@') ? email.split('@').first : 'SendR Customer');
 
-    return AuthPageFrame(
-      onBack: () => _switchToRoute('/welcome'),
-      title: displayName,
-      subtitle: 'Enter your 6-digit PIN',
-      headingSpacing: AppSpace.lg,
-      headerHeightFraction: .34,
-      minHeaderHeight: 220.0,
-      maxHeaderHeight: 300.0,
-      header: Column(
-        children: [
-          Container(
-            key: const ValueKey('unlock-profile-avatar'),
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.authPanel,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.warmBase.withValues(alpha: 0.14),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: SendrGeometricAvatar(
-              size: 76,
-              gender: authState.gender,
-            ),
-          ),
-          const SizedBox(height: AppSpace.md),
-          Text(
-            displayName,
-            key: const ValueKey('unlock-profile-name'),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.authText,
-              fontSize: AppFontSize.f22,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -.4,
-            ),
-          ),
-          const SizedBox(height: AppSpace.xxs),
-          Text(
-            email.isNotEmpty
-                ? '$email · Enter your 6-digit PIN'
-                : 'Enter your 6-digit PIN to continue',
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.authMutedText,
-              fontSize: AppFontSize.f13,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: AppColors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemNavigationBarColor: AppColors.authPanel,
+        systemNavigationBarIconBrightness: Brightness.dark,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: AppSpace.xs),
-          AnimatedSlide(
-            offset: _shake ? const Offset(-0.04, 0) : Offset.zero,
-            duration: const Duration(milliseconds: 60),
-            child: PinDots(
-              length: _length,
-              filled: _pin.length,
-              hasError: _error != null,
-            ),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: AppSpace.lg),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.error_outline_rounded,
-                  color: AppColors.authError,
-                  size: 16,
-                ),
-                const SizedBox(width: AppSpace.xs),
-                Flexible(
-                  child: Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.authError,
-                      fontSize: AppFontSize.f13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ] else if (_isLoading) ...[
-            const SizedBox(height: AppSpace.lg),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-                const SizedBox(width: AppSpace.sm),
-                Text(
-                  'Unlocking…',
-                  style: TextStyle(
-                    color: authMutedTextColor,
-                    fontSize: AppFontSize.f13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ],
-          const SizedBox(height: AppSpace.xl),
-          PinKeypad(onDigit: _onDigit, onBackspace: _onBackspace),
-          const SizedBox(height: AppSpace.md),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: AppSpace.sm,
+      child: Scaffold(
+        backgroundColor: AppColors.authPanel,
+        body: SafeArea(
+          child: Column(
             children: [
-              TextButton(
-                key: const ValueKey('unlock-use-password-button'),
-                onPressed: _isLoading ? null : () => _switchToRoute('/login'),
-                child: const Text(
-                  'Use password',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.lg,
+                  AppSpace.sm,
+                  AppSpace.xxl,
+                  AppSpace.sm,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton.filledTonal(
+                      tooltip: 'Switch account',
+                      onPressed: _isLoading
+                          ? null
+                          : () => _switchToRoute('/welcome'),
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.warmLineSoft,
+                        foregroundColor: AppColors.authText,
+                        fixedSize: const Size(44, 44),
+                      ),
+                      icon: const Icon(Icons.arrow_back_rounded, size: 21),
+                    ),
+                    const Text(
+                      'sendr',
+                      style: TextStyle(
+                        color: AppColors.authText,
+                        fontSize: AppFontSize.f20,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -.4,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              TextButton(
-                key: const ValueKey('unlock-switch-account-button'),
-                onPressed: _isLoading ? null : () => _switchToRoute('/welcome'),
-                child: Text(
-                  'Switch account',
-                  style: TextStyle(
-                    color: authMutedTextColor,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return SingleChildScrollView(
+                      physics: const ClampingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpace.xxl,
+                        AppSpace.md,
+                        AppSpace.xxl,
+                        AppSpace.xxl,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight - AppSpace.xxl,
+                          maxWidth: 540,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Column(
+                              children: [
+                                const SizedBox(height: AppSpace.sm),
+                                Container(
+                                  key: const ValueKey('unlock-profile-avatar'),
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: AppColors.authPanel,
+                                    border: Border.all(
+                                      color: AppColors.warmLine,
+                                      width: 1.5,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColors.warmBase.withValues(
+                                          alpha: 0.12,
+                                        ),
+                                        blurRadius: 18,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
+                                  ),
+                                  child: SendrGeometricAvatar(
+                                    size: 80,
+                                    gender: authState.gender,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpace.md),
+                                Text(
+                                  displayName,
+                                  key: const ValueKey('unlock-profile-name'),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.authText,
+                                    fontSize: AppFontSize.f22,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -.4,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpace.xxs),
+                                Text(
+                                  email.isNotEmpty
+                                      ? '$email · Enter your 6-digit PIN'
+                                      : 'Enter your 6-digit PIN to continue',
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.authMutedText,
+                                    fontSize: AppFontSize.f13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppSpace.xl,
+                              ),
+                              child: Column(
+                                children: [
+                                  AnimatedSlide(
+                                    offset: _shake
+                                        ? const Offset(-0.04, 0)
+                                        : Offset.zero,
+                                    duration: const Duration(milliseconds: 60),
+                                    child: PinDots(
+                                      length: _length,
+                                      filled: _pin.length,
+                                      hasError: _error != null,
+                                    ),
+                                  ),
+                                  if (_error != null) ...[
+                                    const SizedBox(height: AppSpace.lg),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.error_outline_rounded,
+                                          color: AppColors.authError,
+                                          size: 16,
+                                        ),
+                                        const SizedBox(width: AppSpace.xs),
+                                        Flexible(
+                                          child: Text(
+                                            _error!,
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(
+                                              color: AppColors.authError,
+                                              fontSize: AppFontSize.f13,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ] else if (_isLoading) ...[
+                                    const SizedBox(height: AppSpace.lg),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const SizedBox(
+                                          width: 14,
+                                          height: 14,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        ),
+                                        const SizedBox(width: AppSpace.sm),
+                                        Text(
+                                          'Unlocking…',
+                                          style: TextStyle(
+                                            color: authMutedTextColor,
+                                            fontSize: AppFontSize.f13,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            Column(
+                              children: [
+                                PinKeypad(
+                                  onDigit: _onDigit,
+                                  onBackspace: _onBackspace,
+                                ),
+                                const SizedBox(height: AppSpace.sm),
+                                Wrap(
+                                  alignment: WrapAlignment.center,
+                                  spacing: AppSpace.sm,
+                                  children: [
+                                    TextButton(
+                                      key: const ValueKey(
+                                        'unlock-use-password-button',
+                                      ),
+                                      onPressed: _isLoading
+                                          ? null
+                                          : () => _switchToRoute('/login'),
+                                      child: const Text(
+                                        'Use password',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      key: const ValueKey(
+                                        'unlock-switch-account-button',
+                                      ),
+                                      onPressed: _isLoading
+                                          ? null
+                                          : () => _switchToRoute('/welcome'),
+                                      child: Text(
+                                        'Switch account',
+                                        style: TextStyle(
+                                          color: authMutedTextColor,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

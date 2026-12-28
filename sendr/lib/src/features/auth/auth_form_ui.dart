@@ -10,10 +10,6 @@ class AuthPageFrame extends StatelessWidget {
   final String title;
   final String subtitle;
   final double headingSpacing;
-  final Widget? header;
-  final double headerHeightFraction;
-  final double minHeaderHeight;
-  final double maxHeaderHeight;
 
   const AuthPageFrame({
     super.key,
@@ -22,10 +18,6 @@ class AuthPageFrame extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.headingSpacing = 22,
-    this.header,
-    this.headerHeightFraction = .58,
-    this.minHeaderHeight = 360.0,
-    this.maxHeaderHeight = 520.0,
   });
 
   @override
@@ -41,8 +33,8 @@ class AuthPageFrame extends StatelessWidget {
       backgroundColor: AppColors.warmBase,
       body: LayoutBuilder(
         builder: (context, viewport) {
-          final headerHeight = (viewport.maxHeight * headerHeightFraction)
-              .clamp(minHeaderHeight, maxHeaderHeight)
+          final headerHeight = (viewport.maxHeight * .58)
+              .clamp(360.0, 520.0)
               .toDouble();
           final bottomPadding = MediaQuery.viewPaddingOf(context).bottom + 24;
 
@@ -84,11 +76,10 @@ class AuthPageFrame extends StatelessWidget {
                                 crossAxisAlignment:
                                     CrossAxisAlignment.stretch,
                                 children: [
-                                  header ??
-                                      AuthSectionHeading(
-                                        title: title,
-                                        subtitle: subtitle,
-                                      ),
+                                  AuthSectionHeading(
+                                    title: title,
+                                    subtitle: subtitle,
+                                  ),
                                   SizedBox(height: headingSpacing),
                                   child,
                                 ],
@@ -267,20 +258,6 @@ class _AuthHeaderPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2,
     );
-    final metric = route.computeMetrics().first;
-    final position = metric.getTangentForOffset(metric.length * progress);
-    if (position != null) {
-      canvas.drawCircle(
-        position.position,
-        3,
-        Paint()..color = AppColors.authHeroRoute.withValues(alpha: .9),
-      );
-      canvas.drawCircle(
-        position.position,
-        8,
-        Paint()..color = AppColors.authHeroRoute.withValues(alpha: .16),
-      );
-    }
   }
 
   @override

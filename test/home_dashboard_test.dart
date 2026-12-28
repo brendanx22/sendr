@@ -58,7 +58,7 @@ void main() {
 
     expect(find.text('🇬🇧 United Kingdom • GBP'), findsOneWidget);
     expect(find.text('£12,505.58'), findsOneWidget);
-    expect(find.text('1 GBP = ₦1,920.00'), findsOneWidget);
+    expect(find.text('1 GBP = ₦1,905.00'), findsOneWidget);
     expect(find.text('GBP → NGN'), findsOneWidget);
     expect(find.text('Usually arrives within minutes'), findsNothing);
     expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsNothing);

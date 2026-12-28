@@ -38,8 +38,8 @@ class ReferralScreen extends StatelessWidget {
                   Expanded(
                     child: _StatCard(
                       icon: Icons.card_giftcard_rounded,
-                      label: 'Rewards Earned',
-                      value: '\$120',
+                      label: 'Rewards Earned (Preview)',
+                      value: '£120',
                     ),
                   ),
                 ],
@@ -161,7 +161,7 @@ class ReferralScreen extends StatelessWidget {
               _HowItWorksStep(
                 stepNumber: '3',
                 title: 'You both earn',
-                description: 'Get \$10 for every successful referral',
+                description: 'Get £10 credit after referral completion (preview)',
               ),
               const SizedBox(height: AppSpace.xxxl),
 
@@ -207,7 +207,7 @@ class _ReferralHeroCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: const Text(
-              'Earn \$10 per referral',
+              'Earn £10 per referral',
               style: TextStyle(
                 color: AppColors.textOnDark,
                 fontSize: AppFontSize.f12,
@@ -227,7 +227,7 @@ class _ReferralHeroCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.md),
           const Text(
-            'Share Sendr with friends and family and earn \$10 for every successful referral.',
+            'Share Sendr with friends and family and earn £10 in fee credits for every successful referral.',
             style: TextStyle(
               color: AppColors.textOnDarkBright,
               fontSize: AppFontSize.f14,

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/config/app_config.dart';
 import 'transfer_models.dart';
 
 abstract class PaymentService {
@@ -81,6 +82,32 @@ class MockPaymentService implements PaymentService {
   }
 }
 
-final paymentServiceProvider = Provider<PaymentService>(
-  (ref) => MockPaymentService(),
-);
+/// Backend-mode payment adapter: actual funding execution runs atomically
+/// inside `POST /api/v1/transfers`, so this performs quote expiry pre-check
+/// and returns a client-side correlation handle.
+class ApiPaymentService implements PaymentService {
+  @override
+  Future<PaymentResult> charge({
+    required Quote quote,
+    required PaymentMethodRef method,
+    required String idempotencyKey,
+  }) async {
+    if (quote.isExpired) {
+      throw const TransferException(
+        TransferErrorKind.quoteExpired,
+        'This rate has expired. Please get a new quote.',
+      );
+    }
+    return PaymentResult(
+      paymentRef: 'api_${idempotencyKey.substring(0, idempotencyKey.length.clamp(0, 8))}',
+      chargedAt: DateTime.now(),
+    );
+  }
+}
+
+final paymentServiceProvider = Provider<PaymentService>((ref) {
+  if (ref.watch(useBackendApiProvider)) {
+    return ApiPaymentService();
+  }
+  return MockPaymentService();
+});

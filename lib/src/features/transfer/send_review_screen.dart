@@ -137,6 +137,36 @@ class _SendReviewScreenState extends ConsumerState<SendReviewScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Container(
+            margin: const EdgeInsets.only(bottom: AppSpace.md),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.md,
+              vertical: AppSpace.sm,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.badgeAmber.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(
+                color: AppColors.badgeAmber.withValues(alpha: 0.35),
+              ),
+            ),
+            child: const Row(
+              children: [
+                SendrTestModeBadge(label: 'SIMULATED'),
+                SizedBox(width: AppSpace.sm),
+                Expanded(
+                  child: Text(
+                    'Test transfer only — mock rate, no real funds moved.',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: AppFontSize.f12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           _RateLockBar(quote: quote),
           const SizedBox(height: AppSpace.xl),
           _SummaryCard(

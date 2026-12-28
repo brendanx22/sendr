@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/money/money.dart';
+import '../../../core/network/api_client.dart';
 import '../../recipients/recipient.dart';
 import 'transfer_models.dart';
 
@@ -31,6 +33,11 @@ abstract class TransferService {
   /// All known transfers, newest first (for history).
   Future<List<Transfer>> list();
 }
+
+/// Holds the user-entered 6-digit PIN transiently during transfer confirmation
+/// so `ApiTransferService.create` can submit it to the backend without altering
+/// the [TransferService.create] interface.
+final verifiedSendPinProvider = StateProvider<String?>((ref) => null);
 
 /// Mock transfer engine. Progression is time-based so a transfer killed
 /// mid-flight resumes at its real status on next read.
@@ -394,6 +401,180 @@ class MockTransferService implements TransferService {
   }
 }
 
-final transferServiceProvider = Provider<TransferService>(
-  (ref) => MockTransferService(),
-);
+class ApiTransferService implements TransferService {
+  ApiTransferService(this._api, [this._readPin, this._clearPin]);
+
+  final ApiClient _api;
+  final String? Function()? _readPin;
+  final void Function()? _clearPin;
+
+  TransferStatus _mapStatus(String? raw) {
+    return switch (raw?.toUpperCase()) {
+      'DRAFT' || 'QUOTED' => TransferStatus.created,
+      'AWAITING_FUNDING' || 'FUNDING_PENDING' => TransferStatus.paymentPending,
+      'FUNDED' || 'COMPLIANCE_REVIEW' => TransferStatus.paymentReceived,
+      'SETTLEMENT_PENDING' || 'MANUAL_REVIEW' => TransferStatus.converting,
+      'PAYOUT_PENDING' => TransferStatus.sending,
+      'PAID' => TransferStatus.paidOut,
+      'REFUND_PENDING' || 'REFUNDED' => TransferStatus.refunded,
+      'CANCELLED' || 'EXPIRED' => TransferStatus.cancelled,
+      'PAYOUT_FAILED' || 'REJECTED' => TransferStatus.failed,
+      _ => TransferStatus.created,
+    };
+  }
+
+  String _mapPaymentMethod(PaymentMethodKind kind) {
+    return switch (kind) {
+      PaymentMethodKind.wallet => 'SIMULATED_WALLET',
+      PaymentMethodKind.bankTransfer => 'BANK_TRANSFER',
+      PaymentMethodKind.card => 'CARD',
+    };
+  }
+
+  Transfer _fromJson(Map<String, dynamic> j) {
+    final src = j['sourceCurrency'] as String;
+    final dst = j['destinationCurrency'] as String;
+    final ben = j['beneficiary'] as Map<String, dynamic>? ?? const {};
+    final transitions = j['transitions'] as List<dynamic>? ?? const [];
+    final fundingAttempts = j['fundingAttempts'] as List<dynamic>? ?? const [];
+    final refunds = j['refunds'] as List<dynamic>? ?? const [];
+    final statusStr = j['status'] as String?;
+    final mappedStatus = _mapStatus(statusStr);
+    final rateStr = '${j['exchangeRate'] ?? '1'}';
+    final rateDouble = double.tryParse(rateStr) ?? 1.0;
+    final rateNum = (rateDouble * 10000).round();
+    const rateDen = 10000;
+
+    final refundStatus = statusStr == 'REFUNDED'
+        ? 'completed'
+        : (refunds.isNotEmpty || statusStr == 'REFUND_PENDING')
+            ? 'pending'
+            : 'none';
+
+    final method = fundingAttempts.isNotEmpty
+        ? '${(fundingAttempts.first as Map)['method'] ?? 'CARD'}'
+        : 'CARD';
+
+    return Transfer(
+      id: j['id'] as String,
+      reference: j['reference'] as String,
+      idempotencyKey: j['idempotencyKey'] as String,
+      sendAmount: Money((j['sendAmountMinor'] as num).toInt(), src),
+      fee: Money((j['feeMinor'] as num).toInt(), src),
+      totalToPay: Money((j['totalToPayMinor'] as num).toInt(), src),
+      receiveAmount: Money((j['expectedPayoutMinor'] as num).toInt(), dst),
+      sendCurrency: src,
+      receiveCurrency: dst,
+      rateNum: rateNum,
+      rateDen: rateDen,
+      rateLabel: '1 $src = $rateStr $dst',
+      recipientName: '${ben['fullName'] ?? 'Recipient'}',
+      recipientBankName: '${ben['bankName'] ?? ''}',
+      recipientMaskedAccount: '${ben['maskedAccount'] ?? ''}',
+      payoutMethodLabel: 'bank',
+      paymentMethodLabel: method,
+      purpose: '${j['purpose'] ?? ''}',
+      sourceOfFunds: j['sourceOfFunds'] as String?,
+      status: mappedStatus,
+      history: [
+        for (final tr in transitions)
+          TransferEvent(
+            status: _mapStatus((tr as Map)['toStatus'] as String?),
+            at: DateTime.parse(tr['createdAt'] as String),
+          ),
+      ],
+      failureReason: j['failureReason'] as String?,
+      createdAt: DateTime.parse(j['createdAt'] as String),
+      completedAt: j['completedAt'] == null
+          ? null
+          : DateTime.parse(j['completedAt'] as String),
+      refundStatus: refundStatus,
+    );
+  }
+
+  @override
+  Future<Transfer> create({
+    required Quote quote,
+    required Recipient recipient,
+    required PaymentMethodRef method,
+    required String purpose,
+    required String? sourceOfFunds,
+    required String idempotencyKey,
+  }) async {
+    final pin = _readPin?.call();
+    try {
+      final data = await _api.post(
+        '/transfers',
+        headers: {'Idempotency-Key': idempotencyKey},
+        data: {
+          'quoteId': quote.id,
+          'beneficiaryId': recipient.id,
+          'paymentMethod': _mapPaymentMethod(method.kind),
+          'purpose': purpose,
+          if (sourceOfFunds != null && sourceOfFunds.isNotEmpty)
+            'sourceOfFunds': sourceOfFunds,
+          'idempotencyKey': idempotencyKey,
+          if (pin != null && pin.isNotEmpty) 'pin': pin,
+        },
+      ) as Map<String, dynamic>;
+      _clearPin?.call();
+      return _fromJson(data);
+    } on ApiException catch (e) {
+      final kind = switch (e.code) {
+        'QUOTE_EXPIRED' || 'QUOTE_ALREADY_USED' || 'QUOTE_UNAVAILABLE' =>
+          TransferErrorKind.quoteExpired,
+        'KYC_REQUIRED' => TransferErrorKind.verificationRequired,
+        'DAILY_LIMIT_EXCEEDED' => TransferErrorKind.dailyLimitExceeded,
+        'INSUFFICIENT_BALANCE' => TransferErrorKind.insufficientBalance,
+        _ => TransferErrorKind.networkError,
+      };
+      throw TransferException(kind, e.message);
+    }
+  }
+
+  @override
+  Future<Transfer?> get(String transferId) async {
+    try {
+      final data = await _api.get('/transfers/$transferId') as Map<String, dynamic>;
+      return _fromJson(data);
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return null;
+      throw TransferException(TransferErrorKind.networkError, e.message);
+    }
+  }
+
+  @override
+  Future<List<Transfer>> list() async {
+    final items = await _api.get('/transfers') as List<dynamic>;
+    return [
+      for (final item in items) _fromJson(item as Map<String, dynamic>),
+    ];
+  }
+
+  @override
+  Stream<TransferStatus> watch(String transferId) async* {
+    while (true) {
+      final t = await get(transferId);
+      if (t == null) break;
+      yield t.status;
+      if (t.status == TransferStatus.paidOut ||
+          t.status == TransferStatus.failed ||
+          t.status == TransferStatus.refunded ||
+          t.status == TransferStatus.cancelled) {
+        break;
+      }
+      await Future.delayed(const Duration(milliseconds: 1500));
+    }
+  }
+}
+
+final transferServiceProvider = Provider<TransferService>((ref) {
+  if (ref.watch(useBackendApiProvider)) {
+    return ApiTransferService(
+      ref.watch(apiClientProvider),
+      () => ref.read(verifiedSendPinProvider),
+      () => ref.read(verifiedSendPinProvider.notifier).state = null,
+    );
+  }
+  return MockTransferService();
+});

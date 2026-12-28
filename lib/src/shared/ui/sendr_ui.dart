@@ -6,6 +6,43 @@ import '../../features/onboarding/data/onboarding_services.dart' show Gender;
 
 export '../../features/onboarding/data/onboarding_services.dart' show Gender;
 
+/// Compact badge clearly identifying simulated pre-launch mode so test rates
+/// and simulated transfers are never mistaken for live money movement.
+class SendrTestModeBadge extends StatelessWidget {
+  final String label;
+
+  const SendrTestModeBadge({
+    super.key,
+    this.label = 'TEST MODE',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.sm,
+        vertical: AppSpace.xxs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.badgeAmber.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(
+          color: AppColors.badgeAmber.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: AppColors.warning,
+          fontSize: AppFontSize.f10,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+}
+
 class SendrLogoBadge extends StatelessWidget {
   final double size;
   final Color backgroundColor;

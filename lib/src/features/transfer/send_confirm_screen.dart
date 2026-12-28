@@ -16,6 +16,7 @@ import '../onboarding/data/onboarding_services.dart';
 import '../wallet/wallet_balance_service.dart';
 import 'data/payment_service.dart';
 import 'data/transfer_models.dart';
+import 'data/transfer_service.dart';
 import 'send_flow_controller.dart';
 
 /// Security step: biometric if enabled, otherwise the 6-digit PIN via
@@ -91,6 +92,9 @@ class _SendConfirmScreenState extends ConsumerState<SendConfirmScreen> {
     final ok = await pinService.verifyPin(_pin);
     if (!mounted) return;
     if (ok) {
+      if (_pin.length == _pinLength) {
+        ref.read(verifiedSendPinProvider.notifier).state = _pin;
+      }
       _onVerified();
       return;
     }
@@ -167,10 +171,12 @@ class _SendConfirmScreenState extends ConsumerState<SendConfirmScreen> {
       final transfer = await ref
           .read(sendFlowControllerProvider.notifier)
           .submit(corridor);
+      unawaited(ref.read(walletBalanceProvider.notifier).syncFromBackend());
       if (!mounted) return;
       // go(), not push(): Processing/Result own the back stack from here.
       context.go('/send/processing/${transfer.id}');
     } on TransferException catch (e) {
+      unawaited(ref.read(walletBalanceProvider.notifier).syncFromBackend());
       if (!mounted) return;
       setState(() {
         _submitting = false;
@@ -179,6 +185,7 @@ class _SendConfirmScreenState extends ConsumerState<SendConfirmScreen> {
         _pin = '';
       });
     } catch (_) {
+      unawaited(ref.read(walletBalanceProvider.notifier).syncFromBackend());
       if (!mounted) return;
       setState(() {
         _submitting = false;

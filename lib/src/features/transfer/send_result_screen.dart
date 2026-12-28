@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/l10n/strings.dart';
 import '../../core/theme/tokens.dart';
+import '../../shared/ui/sendr_ui.dart';
 import '../../shared/widgets/app_widgets.dart';
 import 'data/transfer_models.dart';
 import 'data/transfer_service.dart';
@@ -175,6 +176,27 @@ class _SuccessView extends StatelessWidget {
       ),
       body: Column(
         children: [
+          const Padding(
+            padding: EdgeInsets.only(bottom: AppSpace.md),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SendrTestModeBadge(label: 'TEST RECEIPT'),
+                SizedBox(width: AppSpace.sm),
+                Flexible(
+                  child: Text(
+                    'Simulated transfer — no real money moved',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: AppFontSize.f12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           AppCard(
             child: Column(
               children: [

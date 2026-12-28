@@ -12,8 +12,25 @@ import 'package:sendr/src/features/transfer/data/payment_service.dart';
 import 'package:sendr/src/features/transfer/data/quote_service.dart';
 import 'package:sendr/src/features/transfer/data/transfer_models.dart';
 import 'package:sendr/src/features/transfer/data/transfer_service.dart';
+import 'package:sendr/src/features/transfer/fx_service.dart';
 import 'package:sendr/src/features/transfer/send_flow_controller.dart';
 import 'package:sendr/src/core/routing.dart';
+
+/// Deterministic FX: NGN 1500/USD, GBP 1/1.27 per USD — reproduces the
+/// static 1905 NGN/GBP cross the quote tests were written against, and
+/// keeps `_ensureLiveRates` from waiting on the network in tests.
+class _FixedFxService extends FxService {
+  @override
+  Stream<FxRate> build() => Stream.value(
+        FxRate(
+          rate: 1500.0,
+          rates: const {'NGN': 1500.0, 'GBP': 0.7874015748031497},
+          timestamp: DateTime(2026),
+        ),
+      );
+}
+
+final _fxOverride = fxServiceProvider.overrideWith(_FixedFxService.new);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -79,7 +96,7 @@ void main() {
     late QuoteService quotes;
 
     setUp(() {
-      container = ProviderContainer();
+      container = ProviderContainer(overrides: [_fxOverride]);
       quotes = container.read(quoteServiceProvider);
     });
 
@@ -245,7 +262,7 @@ void main() {
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
-      container = ProviderContainer();
+      container = ProviderContainer(overrides: [_fxOverride]);
       transfers = container.read(transferServiceProvider);
       quotes = container.read(quoteServiceProvider);
     });
@@ -346,7 +363,7 @@ void main() {
     late CorridorConfig corridor;
 
     setUp(() {
-      container = ProviderContainer();
+      container = ProviderContainer(overrides: [_fxOverride]);
       controller = container.read(sendFlowControllerProvider.notifier);
       corridor = liveCorridor;
     });

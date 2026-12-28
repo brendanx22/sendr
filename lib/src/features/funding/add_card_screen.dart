@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/app_widgets.dart';
 import 'funding_service.dart';
-import 'funding_source.dart';
 
 class AddCardScreen extends ConsumerStatefulWidget {
   const AddCardScreen({super.key});
@@ -19,8 +19,9 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
   final _expiryController = TextEditingController();
   final _cvvController = TextEditingController();
   final _cardNameController = TextEditingController();
-  final _zipController = TextEditingController();
+  final _postcodeController = TextEditingController();
   bool _saveCard = true;
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -28,26 +29,50 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
     _expiryController.dispose();
     _cvvController.dispose();
     _cardNameController.dispose();
-    _zipController.dispose();
+    _postcodeController.dispose();
     super.dispose();
   }
 
-  void _handleAddCard() {
-    if (_formKey.currentState!.validate()) {
-      final source = FundingSource(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        type: FundingSourceType.card,
-        displayName:
-            'Card ending in ${_cardNumberController.text.substring(_cardNumberController.text.length - 4)}',
-        lastFour: _cardNumberController.text.substring(
-          _cardNumberController.text.length - 4,
-        ),
-      );
-      ref.read(fundingServiceProvider.notifier).addFundingSource(source);
+  Future<void> _handleAddCard() async {
+    if (_submitting || !_formKey.currentState!.validate()) return;
+    final cleanedCard = _cardNumberController.text.replaceAll(
+      RegExp(r'\D'),
+      '',
+    );
+    final lastFour = cleanedCard.substring(cleanedCard.length - 4);
+    final expiryParts = _expiryController.text.trim().split('/');
+    final month = int.tryParse(expiryParts.firstOrNull ?? '') ?? 12;
+    final rawYear = int.tryParse(expiryParts.length > 1 ? expiryParts[1] : '') ?? 28;
+    final year = rawYear < 100 ? 2000 + rawYear : rawYear;
+
+    setState(() => _submitting = true);
+    try {
+      await ref
+          .read(fundingServiceProvider.notifier)
+          .addCardSource(
+            label: '${_cardNameController.text.trim()} (••$lastFour)',
+            lastFour: lastFour,
+            expiryMonth: month.clamp(1, 12),
+            expiryYear: year.clamp(2025, 2050),
+            institution: 'UK Debit Card',
+          );
+      if (!mounted) return;
       context.pop();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Card added successfully!')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Simulated debit card added!')),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not add card: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -194,11 +219,15 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                         maxLength: 5,
                         counterText: '',
                         labelText: 'MM/YY',
-                        hintText: '12/25',
+                        hintText: '08/28',
                         validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Required';
+                          final v = (value ?? '').trim();
+                          final match = RegExp(r'^(\d{2})/(\d{2})$').firstMatch(v);
+                          if (match == null) {
+                            return 'Use MM/YY';
                           }
+                          final m = int.parse(match.group(1)!);
+                          if (m < 1 || m > 12) return 'Invalid month';
                           return null;
                         },
                       ),
@@ -241,15 +270,16 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                 ),
                 const SizedBox(height: AppSpace.lg),
                 AppTextField(
-                  controller: _zipController,
-                  keyboardType: TextInputType.number,
-                  maxLength: 5,
+                  controller: _postcodeController,
+                  textCapitalization: TextCapitalization.characters,
+                  maxLength: 10,
                   counterText: '',
-                  labelText: 'ZIP Code',
+                  labelText: 'UK Billing Postcode',
+                  hintText: 'SW1A 1AA',
                   prefixIcon: Icons.location_on_outlined,
                   validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter ZIP code';
+                    if (value == null || value.trim().length < 4) {
+                      return 'Please enter your billing postcode';
                     }
                     return null;
                   },
@@ -279,8 +309,8 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
                 ),
                 const SizedBox(height: AppSpace.xxxl),
                 AppButton(
-                  label: 'Add Card',
-                  onPressed: _handleAddCard,
+                  label: _submitting ? 'Saving...' : 'Add Card',
+                  onPressed: _submitting ? null : _handleAddCard,
                 ),
                 const SizedBox(height: AppSpace.lg),
                 Center(

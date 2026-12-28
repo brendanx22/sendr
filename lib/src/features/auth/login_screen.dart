@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/config/app_config.dart';
+import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
 import 'auth_form_ui.dart';
 import 'auth_service.dart';
@@ -35,7 +37,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           .read(authServiceProvider.notifier)
           .login(_emailController.text.trim(), _passwordController.text);
       if (!mounted) return;
-      context.push('/otp');
+      if (ref.read(useBackendApiProvider)) {
+        context.go('/');
+      } else {
+        context.push('/otp');
+      }
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -47,12 +58,48 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _showPasswordHelp() async {
-    final openSupport = await showDialog<bool>(
+    if (!ref.read(useBackendApiProvider)) {
+      final openSupport = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Reset your password'),
+          content: const Text(
+            'Password resets for this demo are handled by SendR support.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Contact support'),
+            ),
+          ],
+        ),
+      );
+      if (openSupport == true && mounted) context.push('/support');
+      return;
+    }
+
+    final emailCtrl = TextEditingController(text: _emailController.text.trim());
+    final sent = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Reset your password'),
-        content: const Text(
-          'Password resets for this demo are handled by SendR support.',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Enter your email to receive a password reset token (check Mailpit in local dev).',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'Email address'),
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -61,12 +108,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Contact support'),
+            child: const Text('Send reset email'),
           ),
         ],
       ),
     );
-    if (openSupport == true && mounted) context.push('/support');
+    final email = emailCtrl.text.trim();
+    emailCtrl.dispose();
+
+    if (sent == true && email.isNotEmpty && mounted) {
+      await ref.read(authServiceProvider.notifier).requestPasswordReset(email);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('If that email exists, a reset token has been sent.'),
+        ),
+      );
+    }
   }
 
   void _goBack() {

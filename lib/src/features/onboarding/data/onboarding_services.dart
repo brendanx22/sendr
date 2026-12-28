@@ -7,6 +7,9 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../../core/config/app_config.dart';
+import '../../../core/network/api_client.dart';
+
 enum Gender { male, female, other }
 
 /// Domain models for the onboarding flow.
@@ -317,7 +320,62 @@ class MockPinService implements PinService {
 
 final _secureStorage = FlutterSecureStorage();
 
-final pinServiceProvider = Provider<PinService>((ref) => MockPinService());
+class ApiPinService implements PinService {
+  ApiPinService(this._api);
+
+  final ApiClient _api;
+  DateTime? _lockedUntil;
+
+  @override
+  bool isWeak(String pin) =>
+      pin.length != 6 ||
+      pin.split('').toSet().length == 1 ||
+      MockPinService._isSequential(pin) ||
+      MockPinService._isCommon(pin);
+
+  @override
+  Future<void> setPin(String pin) async {
+    await _api.post('/me/pin', data: {'pin': pin});
+    _lockedUntil = null;
+  }
+
+  @override
+  Future<bool> verifyPin(String pin) async {
+    try {
+      await _api.post('/me/pin/verify', data: {'pin': pin});
+      _lockedUntil = null;
+      return true;
+    } on ApiException catch (e) {
+      if (e.code == 'PIN_LOCKED' || e.statusCode == 429) {
+        _lockedUntil = DateTime.now().add(const Duration(seconds: 30));
+        return false;
+      }
+      if (e.code == 'INVALID_PIN' || e.statusCode == 401) {
+        return false;
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Duration? get lockRemaining {
+    final until = _lockedUntil;
+    if (until == null) return null;
+    final remaining = until.difference(DateTime.now());
+    if (remaining.isNegative) {
+      _lockedUntil = null;
+      return null;
+    }
+    return remaining;
+  }
+}
+
+final pinServiceProvider = Provider<PinService>((ref) {
+  if (ref.watch(useBackendApiProvider)) {
+    return ApiPinService(ref.watch(apiClientProvider));
+  }
+  return MockPinService();
+});
 
 // ---------------------------------------------------------------------------
 // Biometric service
@@ -380,9 +438,63 @@ class MockProfileService implements ProfileService {
   }
 }
 
-final profileServiceProvider = Provider<ProfileService>(
-  (ref) => MockProfileService(),
-);
+class ApiProfileService implements ProfileService {
+  ApiProfileService(this._api);
+
+  final ApiClient _api;
+  PersonalDetails? _draft;
+
+  @override
+  Future<void> saveDraft(PersonalDetails details) async {
+    _draft = details;
+  }
+
+  @override
+  Future<PersonalDetails?> loadDraft() async => _draft;
+
+  @override
+  Future<void> submit(PersonalDetails details) async {
+    final dob = details.dateOfBirth;
+    final formattedDob = dob == null
+        ? null
+        : '${dob.year.toString().padLeft(4, '0')}-${dob.month.toString().padLeft(2, '0')}-${dob.day.toString().padLeft(2, '0')}';
+
+    await _api.patch(
+      '/me',
+      data: {
+        if (details.firstName.trim().isNotEmpty)
+          'firstName': details.firstName.trim(),
+        if (details.lastName.trim().isNotEmpty)
+          'lastName': details.lastName.trim(),
+        'dateOfBirth': ?formattedDob,
+        'nationalityIso': ?details.nationalityIso,
+        'countryIso': ?details.countryOfResidenceIso,
+        'gender': details.gender.name,
+        if (details.address.isNotEmpty)
+          'address': {
+            'line1': details.address['line1'] ?? '',
+            if ((details.address['line2'] ?? '').isNotEmpty)
+              'line2': details.address['line2'],
+            'city': details.address['city'] ?? '',
+            if ((details.address['region'] ?? details.address['state'] ?? '')
+                .isNotEmpty)
+              'region':
+                  details.address['region'] ?? details.address['state'] ?? '',
+            'postalCode': details.address['postal_code'] ?? '',
+          },
+        'markDetailsCompleted': true,
+      },
+    );
+    _draft = null;
+  }
+}
+
+final profileServiceProvider = Provider<ProfileService>((ref) {
+  if (ref.watch(useBackendApiProvider)) {
+    return ApiProfileService(ref.watch(apiClientProvider));
+  }
+  return MockProfileService();
+});
 
 
 class _PinHashJob {

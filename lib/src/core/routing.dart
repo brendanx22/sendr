@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../features/auth/auth_service.dart';
@@ -32,6 +33,7 @@ import '../features/transfer/send_flow_controller.dart';
 import '../features/recipients/recipient_select_screen.dart';
 import '../features/recipients/add_recipient_screen.dart';
 import '../features/history/history_screen.dart';
+import '../features/recurring/recurring_transfer.dart';
 import '../features/recurring/setup_recurring_screen.dart';
 import '../features/recurring/recurring_list_screen.dart';
 import '../features/funding/funding_screen.dart';
@@ -294,10 +296,14 @@ GoRouter router(RouterRef ref) {
     initialLocation: '/welcome',
     observers: [_SendrNavObserver()],
     redirect: (context, state) {
+      // Read through the container, not `ref`: the redirect can fire
+      // while this provider is mid-rebuild (e.g. right after login
+      // mutates auth state), and `ref.read` asserts in that window.
+      final container = ProviderScope.containerOf(context);
       return redirectForAuthState(
         authState,
         state.uri.path,
-        flow: ref.read(sendFlowControllerProvider),
+        flow: container.read(sendFlowControllerProvider),
       );
     },
     routes: [
@@ -556,7 +562,9 @@ GoRouter router(RouterRef ref) {
         path: '/setup-recurring',
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
-          child: const SetupRecurringScreen(),
+          child: SetupRecurringScreen(
+            existingTransfer: state.extra as RecurringTransfer?,
+          ),
           transitionType: SendrTransitionType.slideUp,
         ),
       ),
@@ -929,6 +937,9 @@ class SendrShellNav extends StatelessWidget {
     Icons.person_outline_rounded,
   ];
 
+  static const _buttonSize = 44.0;
+  static const _slideDuration = Duration(milliseconds: 340);
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -965,16 +976,54 @@ class SendrShellNav extends StatelessWidget {
               ),
             ],
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (var index = 0; index < _items.length; index++)
-                _SendrShellNavButton(
-                  icon: _items[index],
-                  isSelected: index == selectedIndex,
-                  onTap: () => onDestinationSelected(index),
-                ),
-            ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final gap = (constraints.maxWidth - _buttonSize * _items.length) /
+                  (_items.length - 1);
+              final indicatorLeft =
+                  selectedIndex.clamp(0, _items.length - 1) * (_buttonSize + gap);
+              return Stack(
+                alignment: Alignment.centerLeft,
+                children: [
+                  AnimatedPositioned(
+                    duration: _slideDuration,
+                    curve: Curves.easeInOutCubic,
+                    left: indicatorLeft,
+                    top: (constraints.maxHeight - _buttonSize) / 2,
+                    width: _buttonSize,
+                    height: _buttonSize,
+                    child: IgnorePointer(
+                      child: AnimatedContainer(
+                        duration: _slideDuration,
+                        curve: Curves.easeInOutCubic,
+                        decoration: BoxDecoration(
+                          color: AppColors.textOnDark,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.textOnDark.withValues(alpha: 0.28),
+                              blurRadius: 12,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      for (var index = 0; index < _items.length; index++)
+                        _SendrShellNavButton(
+                          icon: _items[index],
+                          isSelected: index == selectedIndex,
+                          onTap: () => onDestinationSelected(index),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -996,43 +1045,35 @@ class _SendrShellNavButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 44,
-      height: 44,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.textOnDark : AppColors.transparent,
-          shape: BoxShape.circle,
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: AppColors.textOnDark.withValues(alpha: 0.28),
-                    blurRadius: 12,
-                    offset: const Offset(0, 2),
+      width: SendrShellNav._buttonSize,
+      height: SendrShellNav._buttonSize,
+      child: Material(
+        color: AppColors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          splashColor: AppColors.textOnDark.withValues(alpha: 0.22),
+          highlightColor: AppColors.textOnDark.withValues(alpha: 0.12),
+          child: AnimatedScale(
+            scale: isSelected ? 1.08 : 1.0,
+            duration: SendrShellNav._slideDuration,
+            curve: Curves.easeOutBack,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: isSelected ? 1 : 0),
+              duration: SendrShellNav._slideDuration,
+              curve: Curves.easeInOutCubic,
+              builder: (context, t, _) {
+                return Icon(
+                  icon,
+                  color: Color.lerp(
+                    AppColors.textOnDark.withValues(alpha: 0.82),
+                    AppColors.warmDeep,
+                    t,
                   ),
-                ]
-              : null,
-        ),
-        child: Material(
-          color: AppColors.transparent,
-          shape: const CircleBorder(),
-          child: InkWell(
-            onTap: onTap,
-            customBorder: const CircleBorder(),
-            splashColor: AppColors.textOnDark.withValues(alpha: 0.22),
-            highlightColor: AppColors.textOnDark.withValues(alpha: 0.12),
-            child: AnimatedScale(
-              scale: isSelected ? 1.08 : 1.0,
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutBack,
-              child: Icon(
-                icon,
-                color: isSelected
-                    ? AppColors.warmDeep
-                    : AppColors.textOnDark.withValues(alpha: 0.82),
-                size: 22,
-              ),
+                  size: 22,
+                );
+              },
             ),
           ),
         ),

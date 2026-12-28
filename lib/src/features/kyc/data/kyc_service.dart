@@ -4,7 +4,9 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/config/demo_flags.dart';
+import '../../../core/network/api_client.dart';
 
 /// KYC domain types.
 enum KycStatus { notStarted, inProgress, pending, approved, rejected, needsMoreInfo }
@@ -138,7 +140,102 @@ class MockKycService implements KycService {
   }
 }
 
+class ApiKycService implements KycService {
+  ApiKycService(this._api);
+
+  final ApiClient _api;
+  final _statusController = StreamController<KycStatus>.broadcast();
+  String _lastDocumentType = 'passport';
+  String? _lastDocumentNumber;
+
+  KycStatus _mapStatus(String? raw) {
+    return switch (raw?.toUpperCase()) {
+      'PENDING' => KycStatus.pending,
+      'APPROVED' => KycStatus.approved,
+      'REJECTED' => KycStatus.rejected,
+      'REQUIRES_REVIEW' || 'EXPIRED' => KycStatus.needsMoreInfo,
+      _ => KycStatus.notStarted,
+    };
+  }
+
+  @override
+  Future<String> uploadDocument(File file, DocSide side, String idTypeId) async {
+    if (!await file.exists()) {
+      throw const KycException('Capture file is missing');
+    }
+    _lastDocumentType = idTypeId;
+    return 'doc_${side.name}_$idTypeId';
+  }
+
+  @override
+  Future<String> uploadSelfie(File file) async {
+    if (!await file.exists()) {
+      throw const KycException('Capture file is missing');
+    }
+    return 'selfie_1';
+  }
+
+  @override
+  Future<void> submitForReview({required String lastName}) async {
+    final trimmed = lastName.trim().toLowerCase();
+    final scenario = switch (trimmed) {
+      'reject' => 'REJECT',
+      'more' || 'review' => 'REQUIRES_REVIEW',
+      'pending' => 'PENDING',
+      _ => 'APPROVE',
+    };
+
+    try {
+      final data = await _api.post(
+        '/kyc/checks',
+        data: {
+          'documentType': _lastDocumentType,
+          if (_lastDocumentNumber != null && _lastDocumentNumber!.length >= 4)
+            'documentNumber': _lastDocumentNumber,
+          'scenario': scenario,
+        },
+      ) as Map<String, dynamic>;
+      final status = _mapStatus(data['kycStatus'] as String?);
+      _statusController.add(status);
+    } on ApiException catch (e) {
+      throw KycException(e.message);
+    }
+  }
+
+  @override
+  Stream<KycStatus> watchStatus() async* {
+    yield await currentStatus();
+    yield* _statusController.stream;
+  }
+
+  @override
+  Future<KycStatus> currentStatus() async {
+    try {
+      final data = await _api.get('/kyc/status') as Map<String, dynamic>;
+      final status = _mapStatus(data['kycStatus'] as String?);
+      _statusController.add(status);
+      return status;
+    } on ApiException catch (e) {
+      throw KycException(e.message);
+    }
+  }
+
+  @override
+  Future<void> cleanup(List<KycCapture> captures) async {
+    for (final capture in captures) {
+      final path = capture.filePath;
+      if (path != null) {
+        final file = File(path);
+        if (await file.exists()) await file.delete();
+      }
+    }
+  }
+}
+
 final kycServiceProvider = Provider<KycService>((ref) {
+  if (ref.watch(useBackendApiProvider)) {
+    return ApiKycService(ref.watch(apiClientProvider));
+  }
   final service = MockKycService();
   service.simulateUploadFailures = ref.watch(simulateUploadFailuresProvider);
   return service;

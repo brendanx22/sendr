@@ -208,9 +208,9 @@ class RecurringListScreen extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _buildInfoItem(
-                  Icons.attach_money_rounded,
-                  'Amount',
-                  '\$${transfer.amount.toStringAsFixed(2)}',
+                  Icons.payments_outlined,
+                  'Amount (${transfer.sendAmount.currencyCode})',
+                  transfer.sendAmount.formatSymbol(),
                 ),
                 _buildInfoItem(
                   Icons.calendar_today_outlined,
@@ -230,7 +230,7 @@ class RecurringListScreen extends ConsumerWidget {
               children: [
                 TextButton.icon(
                   onPressed: () {
-                    // Edit recurring transfer
+                    context.push('/setup-recurring', extra: transfer);
                   },
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.primary,
@@ -317,7 +317,7 @@ class RecurringListScreen extends ConsumerWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete Recurring Transfer'),
         content: Text(
-          'Are you sure you want to stop sending \$${transfer.amount.toStringAsFixed(2)} to ${transfer.recipient.name}?',
+          'Are you sure you want to stop sending ${transfer.sendAmount.formatSymbol()} to ${transfer.recipient.name}?',
         ),
         actions: [
           TextButton(
@@ -328,14 +328,24 @@ class RecurringListScreen extends ConsumerWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () {
-              ref
-                  .read(recurringServiceProvider.notifier)
-                  .deleteTransfer(transfer.id);
+            onPressed: () async {
               Navigator.of(dialogContext).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Recurring transfer deleted')),
-              );
+              try {
+                await ref
+                    .read(recurringServiceProvider.notifier)
+                    .deleteTransfer(transfer.id);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Recurring transfer deleted')),
+                  );
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Could not delete: $e')),
+                  );
+                }
+              }
             },
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.error,

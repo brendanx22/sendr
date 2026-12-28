@@ -8,7 +8,29 @@ All project markdown lives in `doc/` (see `doc/rules.md`):
 
 - [Product requirements](doc/SendR_PRD-merged.md) — merged PRD, source of truth for scope
 - [Build feature list](doc/features.md) — features derived from the PRD
+- [Architecture & backend integration](doc/architecture_and_integration.md) — Node.js/PostgreSQL backend + Flutter API wiring
 - [Project rules](doc/rules.md) — documentation conventions
+
+## Running with the SendR Backend (Simulation Mode)
+
+1. Start PostgreSQL and the Node/Express API in `../backend`:
+   ```powershell
+   cd ..\backend
+   docker compose up -d
+   npm run prisma:migrate:deploy
+   npm run db:seed
+   npm run dev
+   ```
+2. Run Flutter wired to the backend:
+   ```powershell
+   cd ..\sendr
+   flutter run --dart-define=USE_BACKEND_API=true
+   ```
+   - On Android emulator, `API_BASE_URL` defaults to `http://10.0.2.2:4000/api/v1`.
+   - On Windows/Web/iOS simulator, it defaults to `http://localhost:4000/api/v1`.
+   - Override anytime with `--dart-define=API_BASE_URL=http://<host>:4000/api/v1`.
+
+*(Running plain `flutter run` or `flutter test` without `--dart-define=USE_BACKEND_API=true` continues to use the standalone offline mock providers.)*
 
 ## Getting Started
 

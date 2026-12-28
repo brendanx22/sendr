@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sendr/src/core/money/money.dart';
+import 'package:sendr/src/features/funding/funding_screen.dart';
 import 'package:sendr/src/features/recipients/recipient.dart';
 import 'package:sendr/src/features/transfer/data/payment_service.dart';
 import 'package:sendr/src/features/transfer/data/transfer_models.dart';
 import 'package:sendr/src/features/transfer/send_flow_controller.dart';
 import 'package:sendr/src/features/transfer/send_payment_screen.dart';
 import 'package:sendr/src/features/wallet/wallet_balance_service.dart';
+import 'package:sendr/src/shared/theme/app_theme.dart';
 
 class _SeededSendFlowController extends SendFlowController {
   final SendFlowState _seed;
@@ -159,6 +161,30 @@ void main() {
       expect(find.textContaining('short)'), findsOneWidget);
       expect(find.text('Top up'), findsOneWidget);
       expect(find.text('Pay with SendR Balance'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('FundingScreen tops up simulated GBP test wallet',
+        (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.lightTheme.copyWith(
+              splashFactory: InkRipple.splashFactory,
+            ),
+            home: const FundingScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Simulated GBP Test Wallet'), findsOneWidget);
+      expect(find.text('£12,505.58'), findsOneWidget);
+
+      await tester.tap(find.text('Top up +£100'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('£12,605.58'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

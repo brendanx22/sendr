@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import '../../core/money/money.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/auth_service.dart';
 import '../../shared/ui/sendr_ui.dart';
+import '../transfer/data/quote_service.dart';
 import '../transfer/data/transfer_models.dart';
 import '../transfer/data/transfer_service.dart';
 import '../transfer/fx_service.dart';
@@ -44,25 +46,62 @@ class HomeDashboardScreen extends ConsumerStatefulWidget {
       _HomeDashboardScreenState();
 }
 
-class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
+class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
+    with TickerProviderStateMixin {
   List<Transfer> _transfers = const [];
   bool _loadingTransfers = true;
 
-  /// 1.0 = hero fully expanded, 0.0 = collapsed to the balance only.
-  /// Driven directly by scroll offset so the hero tracks the finger
-  /// instead of animating on a threshold.
-  final ValueNotifier<double> _collapseProgress = ValueNotifier(1.0);
+  /// 1 = brown hero fully open, 0 = collapsed to the amount only.
+  /// Playback is its own animation, not a mapping of scroll offset.
+  late final AnimationController _heroController;
+  bool _heroCollapsed = false;
+  double _heroDrag = 0;
 
   @override
   void initState() {
     super.initState();
+    _heroController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 480),
+      value: 1,
+    );
     _loadTransfers();
   }
 
   @override
   void dispose() {
-    _collapseProgress.dispose();
+    _heroController.dispose();
     super.dispose();
+  }
+
+  void _setHeroCollapsed(bool collapsed) {
+    if (_heroCollapsed == collapsed) return;
+    _heroCollapsed = collapsed;
+    _heroController.animateTo(
+      collapsed ? 0 : 1,
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth != 0) return false;
+    if (notification is UserScrollNotification &&
+        notification.direction == ScrollDirection.reverse) {
+      // Any scroll up the page plays the full collapse. Distance does not
+      // decide how far the brown area moves.
+      _setHeroCollapsed(true);
+      return false;
+    }
+    if (notification is ScrollUpdateNotification &&
+        notification.dragDetails != null) {
+      final delta = notification.scrollDelta ?? 0;
+      if (delta > 1) {
+        _setHeroCollapsed(true);
+      } else if (delta < -1 && notification.metrics.pixels <= 24) {
+        _setHeroCollapsed(false);
+      }
+    }
+    return false;
   }
 
   Future<void> _loadTransfers() async {
@@ -79,9 +118,10 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
     }
   }
 
-  ({int num, int den}) _gbpToNgnRate(double? liveFx) {
-    // Derive GBP -> NGN rational rate cleanly in integer basis points.
-    final ratePerPound = liveFx != null ? liveFx * 1.28 : 1924.50;
+  ({int num, int den}) _gbpToNgnRate(Map<String, double>? liveRates) {
+    // Same cross-rate math the quote engine uses, so the dashboard
+    // never shows a different price than the send flow charges.
+    final ratePerPound = fxRateValue('GBP', 'NGN', liveRates);
     return (num: (ratePerPound * 100).round(), den: 100);
   }
 
@@ -271,7 +311,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
     final country = ref.watch(countryConfigProvider);
     final corridor = ref.watch(corridorProvider);
     final fxAsync = ref.watch(fxServiceProvider);
-    final liveFx = fxAsync.valueOrNull?.rate;
+    final liveRates = fxAsync.valueOrNull?.rates;
     final hasUnreadNotifications = ref
         .watch(notificationsServiceProvider)
         .any((n) => !n.isRead);
@@ -281,7 +321,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
         : 'Jane Cooper';
 
     final baseGbpBalance = ref.watch(currencyBalanceProvider('GBP'));
-    final rate = _gbpToNgnRate(liveFx);
+    final rate = _gbpToNgnRate(liveRates);
     final ngnBalance = baseGbpBalance.convert(
       rateNum: rate.num,
       rateDen: rate.den,
@@ -303,6 +343,13 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
     final locationLabel =
         '${country.flagEmoji} ${country.name} • ${country.currencyCode}';
 
+    final topInset = MediaQuery.paddingOf(context).top;
+    final amountBand = AppFontSize.f38 * 1.08 + AppSpace.lg * 2;
+    final collapsedHeight = topInset + amountBand;
+    final expandedHeight = (MediaQuery.sizeOf(context).height * 0.56)
+        .clamp(355.0, 500.0)
+        .clamp(collapsedHeight, 500.0);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -311,21 +358,39 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AnimatedBuilder(
-              animation: _collapseProgress,
-              builder: (context, child) {
-                return _HeroBalancePanel(
-                  userName: userName,
-                  locationLabel: locationLabel,
-                  primaryBalance: primaryBalance,
-                  equivalentText: equivalentText,
-                  onAvatarTap: () => context.go('/profile'),
-                  onNotificationsTap: () => context.push('/notifications'),
-                  onReceiveTap: () => _openReceiveSheet(userName, country),
-                  onPlusTap: _openQuickActionsSheet,
-                  onSendTap: () => context.go('/send'),
-                  gender: authState.gender,
-                  hasUnreadNotifications: hasUnreadNotifications,
-                  collapseProgress: _collapseProgress.value,
+              animation: _heroController,
+              builder: (context, _) {
+                final t = _heroController.value;
+                final height =
+                    collapsedHeight + (expandedHeight - collapsedHeight) * t;
+                return Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: (_) => _heroDrag = 0,
+                  onPointerMove: (event) {
+                    _heroDrag += event.delta.dy;
+                    if (_heroDrag < -12) {
+                      _heroDrag = 0;
+                      _setHeroCollapsed(true);
+                    } else if (_heroDrag > 12) {
+                      _heroDrag = 0;
+                      _setHeroCollapsed(false);
+                    }
+                  },
+                  child: _HeroBalancePanel(
+                    userName: userName,
+                    locationLabel: locationLabel,
+                    primaryBalance: primaryBalance,
+                    equivalentText: equivalentText,
+                    onAvatarTap: () => context.go('/profile'),
+                    onNotificationsTap: () => context.push('/notifications'),
+                    onReceiveTap: () => _openReceiveSheet(userName, country),
+                    onPlusTap: _openQuickActionsSheet,
+                    onSendTap: () => context.go('/send'),
+                    gender: authState.gender,
+                    hasUnreadNotifications: hasUnreadNotifications,
+                    collapseProgress: t,
+                    height: height,
+                  ),
                 );
               },
             ),
@@ -335,20 +400,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                 color: AppColors.primary,
                 backgroundColor: AppColors.background,
                 child: NotificationListener<ScrollNotification>(
-                  onNotification: (notification) {
-                    if (notification is ScrollUpdateNotification) {
-                      // Map scroll offset directly to collapse progress:
-                      // fully expanded at the top, fully collapsed after
-                      // ~120px of scrolling. Tracks the finger 1:1.
-                      final target =
-                          (1.0 - notification.metrics.pixels / 120.0)
-                              .clamp(0.0, 1.0);
-                      if ((target - _collapseProgress.value).abs() > 0.001) {
-                        _collapseProgress.value = target;
-                      }
-                    }
-                    return false;
-                  },
+                  onNotification: _onScroll,
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(
                       parent: BouncingScrollPhysics(),
@@ -496,6 +548,7 @@ class _HeroBalancePanel extends StatelessWidget {
   final Gender gender;
   final bool hasUnreadNotifications;
   final double collapseProgress;
+  final double height;
 
   const _HeroBalancePanel({
     required this.userName,
@@ -510,6 +563,7 @@ class _HeroBalancePanel extends StatelessWidget {
     required this.gender,
     required this.hasUnreadNotifications,
     required this.collapseProgress,
+    required this.height,
   });
 
   String get _greeting {
@@ -521,146 +575,115 @@ class _HeroBalancePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.sizeOf(context).height;
-    final targetHeroHeight = (screenHeight * 0.56).clamp(355.0, 500.0);
-    final extraSpace = (targetHeroHeight - 310.0).clamp(0.0, 190.0);
-    final topGap = AppSpace.xxl + extraSpace * 0.28;
-    final actionsGap = AppSpace.twentyeight + extraSpace * 0.34;
-    final bottomPad = AppSpace.twentyeight + extraSpace * 0.38;
+    final t = collapseProgress.clamp(0.0, 1.0);
+    final topInset = MediaQuery.paddingOf(context).top;
 
-    // Calculate collapsed height (only showing amount)
-    final collapsedHeight = 120.0;
-    final visibleHeight = collapsedHeight + (targetHeroHeight - collapsedHeight) * collapseProgress;
-
-    return ClipRect(
-      child: Container(
-        height: visibleHeight,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(AppRadius.heroSheet * (1.0 - collapseProgress)),
-          ),
-        ),
-        child: SendrWarmHeroContainer(
-          child: SafeArea(
-            bottom: false,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpace.xl,
-                    AppSpace.md,
-                    AppSpace.xl,
-                    bottomPad * collapseProgress,
-                  ),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      return SingleChildScrollView(
-                        physics: const NeverScrollableScrollPhysics(),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: constraints.maxHeight,
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.max,
-                            children: [
-                      // Top bar: avatar + greeting + bell (collapses on scroll)
-                      _Collapse(
-                        factor: collapseProgress,
-                        child: IgnorePointer(
-                          ignoring: collapseProgress < 0.5,
-                          child: Row(
-                            children: [
-                              SendrGeometricAvatar(
-                                onTap: onAvatarTap,
-                                gender: gender,
-                              ),
-                              const SizedBox(width: AppSpace.md),
-                              Expanded(
-                                child: GestureDetector(
+    return SizedBox(
+      height: height,
+      child: SendrWarmHeroContainer(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.xl),
+              child: Column(
+                children: [
+                  SizedBox(height: topInset),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        _Collapse(
+                          factor: t,
+                          child: IgnorePointer(
+                            ignoring: t < 0.5,
+                            child: Row(
+                              children: [
+                                SendrGeometricAvatar(
                                   onTap: onAvatarTap,
-                                  behavior: HitTestBehavior.opaque,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        _greeting,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: AppColors.textOnDarkMuted,
-                                          fontSize: AppFontSize.f12,
-                                          fontWeight: FontWeight.w500,
-                                          height: 1.15,
+                                  gender: gender,
+                                ),
+                                const SizedBox(width: AppSpace.md),
+                                Expanded(
+                                  child: GestureDetector(
+                                    onTap: onAvatarTap,
+                                    behavior: HitTestBehavior.opaque,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          _greeting,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: AppColors.textOnDarkMuted,
+                                            fontSize: AppFontSize.f12,
+                                            fontWeight: FontWeight.w500,
+                                            height: 1.15,
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(height: AppSpace.xxs),
-                                      Text(
-                                        userName,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: AppColors.textOnDark,
-                                          fontSize: AppFontSize.f16,
-                                          fontWeight: FontWeight.w700,
-                                          height: 1.15,
+                                        const SizedBox(height: AppSpace.xxs),
+                                        Text(
+                                          userName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: AppColors.textOnDark,
+                                            fontSize: AppFontSize.f16,
+                                            fontWeight: FontWeight.w700,
+                                            height: 1.15,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: AppSpace.md),
-                              _HeroNotificationButton(
-                                onTap: onNotificationsTap,
-                                hasUnread: hasUnreadNotifications,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: topGap * collapseProgress),
-
-                      // Location-locked currency label (non-switchable)
-                      _Collapse(
-                        factor: collapseProgress,
-                        child: IgnorePointer(
-                          ignoring: collapseProgress < 0.5,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpace.lg,
-                              vertical: AppSpace.seven,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.textOnDark.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(AppRadius.pill),
-                              border: Border.all(
-                                color: AppColors.authHeroLine
-                                    .withValues(alpha: 0.18),
-                              ),
-                            ),
-                            child: Text(
-                              locationLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.textOnDarkSoft,
-                                fontSize: AppFontSize.f14,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.1,
-                              ),
+                                const SizedBox(width: AppSpace.md),
+                                _HeroNotificationButton(
+                                  onTap: onNotificationsTap,
+                                  hasUnread: hasUnreadNotifications,
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpace.lg),
-
-                      // Hero Balance (balanced, never oversized)
-                      Opacity(
-                        opacity: 0.7 + collapseProgress * 0.3,
-                        child: FittedBox(
+                        const Spacer(),
+                        _Collapse(
+                          factor: t,
+                          child: IgnorePointer(
+                            ignoring: t < 0.5,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpace.lg,
+                                vertical: AppSpace.seven,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.textOnDark
+                                    .withValues(alpha: 0.08),
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.pill),
+                                border: Border.all(
+                                  color: AppColors.authHeroLine
+                                      .withValues(alpha: 0.18),
+                                ),
+                              ),
+                              child: Text(
+                                locationLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.textOnDarkSoft,
+                                  fontSize: AppFontSize.f14,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.1,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: AppSpace.lg * t),
+                        FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
                             primaryBalance.formatSymbol(),
@@ -675,14 +698,9 @@ class _HeroBalancePanel extends StatelessWidget {
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpace.ten),
-
-                      // Read-only corridor equivalent
-                      _Collapse(
-                        factor: collapseProgress,
-                        child: IgnorePointer(
-                          ignoring: collapseProgress < 0.5,
+                        SizedBox(height: AppSpace.ten * t),
+                        _Collapse(
+                          factor: t,
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
@@ -697,45 +715,42 @@ class _HeroBalancePanel extends StatelessWidget {
                             ),
                           ),
                         ),
-                      ),
-                      SizedBox(height: actionsGap * collapseProgress),
-
-                      // Trio action buttons: Receive | + | Send (collapses on scroll)
-                      _Collapse(
-                        factor: collapseProgress,
-                        child: IgnorePointer(
-                          ignoring: collapseProgress < 0.5,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Flexible(
-                                child: _HeroActionPill(
-                                  icon: Icons.south_west_rounded,
-                                  label: 'Receive',
-                                  onTap: onReceiveTap,
+                        const Spacer(),
+                        _Collapse(
+                          factor: t,
+                          child: IgnorePointer(
+                            ignoring: t < 0.5,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Flexible(
+                                  child: _HeroActionPill(
+                                    icon: Icons.south_west_rounded,
+                                    label: 'Receive',
+                                    onTap: onReceiveTap,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: AppSpace.lg),
-                              _HeroCirclePlusButton(onTap: onPlusTap),
-                              const SizedBox(width: AppSpace.lg),
-                              Flexible(
-                                child: _HeroActionPill(
-                                  icon: Icons.north_east_rounded,
-                                  label: 'Send',
-                                  onTap: onSendTap,
+                                const SizedBox(width: AppSpace.lg),
+                                _HeroCirclePlusButton(onTap: onPlusTap),
+                                const SizedBox(width: AppSpace.lg),
+                                Flexible(
+                                  child: _HeroActionPill(
+                                    icon: Icons.north_east_rounded,
+                                    label: 'Send',
+                                    onTap: onSendTap,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                          ),
-                        ),
-                      );
-                    },
+                        // Breathing room below the action row — fades out as
+                        // the hero collapses so the balance stays centered.
+                        SizedBox(height: AppSpace.sm + AppSpace.xxl * t),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
@@ -1039,15 +1054,23 @@ class _CorridorRateCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      corridorPair,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textMutedLight,
-                        fontSize: AppFontSize.f12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            corridorPair,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.textMutedLight,
+                              fontSize: AppFontSize.f12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpace.sm),
+                        const SendrTestModeBadge(),
+                      ],
                     ),
                     const SizedBox(height: AppSpace.xs),
                     FittedBox(

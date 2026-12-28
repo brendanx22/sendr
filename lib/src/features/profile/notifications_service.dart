@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/config/app_config.dart';
+import '../../core/network/api_client.dart';
+
 enum NotificationType {
   transferSent,
   transferDelivered,
@@ -42,6 +45,11 @@ class NotificationItem {
 class NotificationsService extends Notifier<List<NotificationItem>> {
   @override
   List<NotificationItem> build() {
+    if (ref.watch(useBackendApiProvider)) {
+      Future.microtask(refresh);
+      return const [];
+    }
+
     final now = DateTime.now();
 
     return [
@@ -49,7 +57,7 @@ class NotificationsService extends Notifier<List<NotificationItem>> {
         id: '1',
         title: 'Transfer Delivered',
         message:
-            'Your transfer of \$240.00 to Aisha Bello has been delivered successfully.',
+            'Your transfer of £240.00 to Aisha Bello has been delivered successfully.',
         type: NotificationType.transferDelivered,
         timestamp: now.subtract(const Duration(hours: 2)),
         isRead: false,
@@ -58,7 +66,7 @@ class NotificationsService extends Notifier<List<NotificationItem>> {
       NotificationItem(
         id: '2',
         title: 'Transfer Sent',
-        message: 'You sent \$85.50 to Mobile top-up.',
+        message: 'You sent £85.50 to Aisha Bello.',
         type: NotificationType.transferSent,
         timestamp: now.subtract(const Duration(days: 1)),
         isRead: true,
@@ -73,9 +81,9 @@ class NotificationsService extends Notifier<List<NotificationItem>> {
       ),
       NotificationItem(
         id: '4',
-        title: 'Special Offer',
+        title: 'Test Mode Active',
         message:
-            'Send \$500 or more this week and get zero fees on your next transfer!',
+            'SendR is running in pre-launch simulation mode. No real funds are moved.',
         type: NotificationType.promo,
         timestamp: now.subtract(const Duration(days: 3)),
         isRead: true,
@@ -83,8 +91,39 @@ class NotificationsService extends Notifier<List<NotificationItem>> {
     ];
   }
 
+  NotificationType _mapType(String? raw) {
+    return switch (raw?.toUpperCase()) {
+      'TRANSFER_PAID' => NotificationType.transferDelivered,
+      'TRANSFER_FAILED' || 'TRANSFER_REFUNDED' => NotificationType.transferFailed,
+      'SECURITY' => NotificationType.security,
+      _ => NotificationType.transferSent,
+    };
+  }
+
+  Future<void> refresh() async {
+    if (!ref.read(useBackendApiProvider)) return;
+    try {
+      final list = await ref.read(apiClientProvider).get('/notifications') as List<dynamic>;
+      state = [
+        for (final raw in list)
+          NotificationItem(
+            id: (raw as Map<String, dynamic>)['id'] as String,
+            title: raw['title'] as String,
+            message: raw['message'] as String,
+            type: _mapType(raw['type'] as String?),
+            timestamp: DateTime.parse(raw['createdAt'] as String),
+            isRead: raw['isRead'] == true,
+            route: '/history',
+          ),
+      ];
+    } catch (_) {}
+  }
+
   void markAllRead() {
     state = [for (final notification in state) notification.copyWith(isRead: true)];
+    if (ref.read(useBackendApiProvider)) {
+      ref.read(apiClientProvider).post('/notifications/read-all', data: {}).catchError((_) => null);
+    }
   }
 
   void markRead(String id) {
@@ -95,6 +134,9 @@ class NotificationsService extends Notifier<List<NotificationItem>> {
         else
           notification,
     ];
+    if (ref.read(useBackendApiProvider)) {
+      ref.read(apiClientProvider).patch('/notifications/$id/read', data: {}).catchError((_) => null);
+    }
   }
 }
 

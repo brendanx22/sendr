@@ -69,7 +69,7 @@ class _BillingScreenState extends State<BillingScreen> {
   @override
   Widget build(BuildContext context) {
     final totalFees = _feeRecords.fold<double>(0, (sum, record) => sum + record.feeAmount);
-    final currencyFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
+    final currencyFormat = NumberFormat.currency(symbol: '£', decimalDigits: 2);
 
     return AppScaffold(
       title: 'Billing & Fees',
@@ -163,7 +163,7 @@ class _FeeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currencyFormat = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
+    final currencyFormat = NumberFormat.currency(symbol: '£', decimalDigits: 2);
     final dateFormat = DateFormat('MMM d, yyyy');
 
     return Container(

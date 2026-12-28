@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/network/api_client.dart';
 import '../../shared/widgets/app_widgets.dart';
 import '../auth/auth_service.dart';
+import '../onboarding/data/onboarding_services.dart';
 
 enum TwoFactorMethod { sms, authenticator }
 
@@ -21,40 +23,69 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
 
   Future<void> _setPin() async {
     final controller = TextEditingController();
-    final saved = await showDialog<bool>(
+    String? errorText;
+    final chosenPin = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Set transfer PIN'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          maxLength: 4,
-          obscureText: true,
-          decoration: const InputDecoration(labelText: 'Choose a 4-digit PIN'),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Set 6-digit transfer PIN'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            obscureText: true,
+            decoration: InputDecoration(
+              labelText: 'Choose a 6-digit PIN',
+              errorText: errorText,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final pin = controller.text.trim();
+                if (!RegExp(r'^\d{6}$').hasMatch(pin)) {
+                  setDialogState(() => errorText = 'Enter exactly 6 digits');
+                  return;
+                }
+                if (ref.read(pinServiceProvider).isWeak(pin)) {
+                  setDialogState(
+                    () => errorText = 'Avoid repeated or sequential digits',
+                  );
+                  return;
+                }
+                Navigator.pop(dialogContext, pin);
+              },
+              child: const Text('Save PIN'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, controller.text.length == 4),
-            child: const Text('Save PIN'),
-          ),
-        ],
       ),
     );
-    final valid = saved == true;
     controller.dispose();
-    if (!mounted) return;
-    if (valid) {
+    if (chosenPin == null || !mounted) return;
+    try {
+      await ref.read(pinServiceProvider).setPin(chosenPin);
+      if (!mounted) return;
       ref.read(authServiceProvider.notifier).markPinConfigured();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Transfer PIN saved for this demo session.'),
+          content: Text('6-digit transfer PIN saved.'),
         ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save PIN: $e')),
       );
     }
   }

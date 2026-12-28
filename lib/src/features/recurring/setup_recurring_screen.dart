@@ -3,6 +3,9 @@ import '../../core/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../core/config/corridors.dart';
+import '../../core/money/money.dart';
+import '../../core/network/api_client.dart';
 import '../recipients/recipient_service.dart';
 import '../recipients/recipient.dart';
 import 'recurring_service.dart';
@@ -11,7 +14,9 @@ import '../../shared/widgets/app_widgets.dart';
 import 'recurring_transfer.dart';
 
 class SetupRecurringScreen extends ConsumerStatefulWidget {
-  const SetupRecurringScreen({super.key});
+  final RecurringTransfer? existingTransfer;
+
+  const SetupRecurringScreen({super.key, this.existingTransfer});
 
   @override
   ConsumerState<SetupRecurringScreen> createState() =>
@@ -20,10 +25,25 @@ class SetupRecurringScreen extends ConsumerStatefulWidget {
 
 class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _amountController = TextEditingController(text: '100');
+  final _amountController = TextEditingController(text: '100.00');
   Recipient? _selectedRecipient;
   RecurringFrequency _frequency = RecurringFrequency.monthly;
   DateTime _startDate = DateTime.now();
+  bool _submitting = false;
+
+  bool get _isEditing => widget.existingTransfer != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingTransfer;
+    if (existing != null) {
+      _selectedRecipient = existing.recipient;
+      _amountController.text = existing.sendAmount.majorUnits.toStringAsFixed(2);
+      _frequency = existing.frequency;
+      _startDate = existing.startDate;
+    }
+  }
 
   @override
   void dispose() {
@@ -31,31 +51,75 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
     super.dispose();
   }
 
-  void _handleSetup() {
-    if (_formKey.currentState!.validate() && _selectedRecipient != null) {
-      final transfer = RecurringTransfer(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        recipient: _selectedRecipient!,
-        amount: double.tryParse(_amountController.text) ?? 0,
-        frequency: _frequency,
-        startDate: _startDate,
-      );
-      ref.read(recurringServiceProvider.notifier).addTransfer(transfer);
+  Future<void> _handleSetup() async {
+    if (_submitting) return;
+    if (!_formKey.currentState!.validate() || _selectedRecipient == null) {
+      return;
+    }
+
+    final corridor = kCorridors.first;
+    final parsed = Money.parse(_amountController.text, corridor.sendCurrency);
+    if (parsed == null) return;
+
+    setState(() => _submitting = true);
+    try {
+      final notifier = ref.read(recurringServiceProvider.notifier);
+      if (_isEditing) {
+        final updated = widget.existingTransfer!.copyWith(
+          recipient: _selectedRecipient!,
+          sendAmount: parsed,
+          frequency: _frequency,
+          startDate: _startDate,
+        );
+        await notifier.updateTransfer(updated);
+      } else {
+        final transfer = RecurringTransfer(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          recipient: _selectedRecipient!,
+          sendAmount: parsed,
+          destinationCurrency: corridor.receiveCurrency,
+          frequency: _frequency,
+          startDate: _startDate,
+          isSimulated: true,
+        );
+        await notifier.addTransfer(transfer);
+      }
+      if (!mounted) return;
       context.pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Recurring transfer set up successfully!'),
+        SnackBar(
+          content: Text(
+            _isEditing
+                ? 'Recurring transfer updated!'
+                : 'Recurring transfer set up successfully!',
+          ),
         ),
       );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save recurring transfer: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final recipients = ref.watch(recipientsListProvider).valueOrNull ?? const <Recipient>[];
+    final corridor = kCorridors.first;
+    final matchedInitialRecipient = _selectedRecipient == null
+        ? null
+        : recipients.where((r) => r.id == _selectedRecipient!.id).firstOrNull;
 
     return AppScaffold(
-      title: 'Set Up Recurring',
+      title: _isEditing ? 'Edit Recurring' : 'Set Up Recurring',
       scrollable: true,
       padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.xxxl),
       leading: SendrHeroIconButton(
@@ -132,7 +196,7 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                     child: DropdownButtonFormField<Recipient>(
                       dropdownColor: AppColors.card,
                       borderRadius: BorderRadius.circular(AppRadius.xl),
-                      initialValue: _selectedRecipient,
+                      initialValue: matchedInitialRecipient,
                       decoration: InputDecoration(
                         hintText: 'Select recipient',
                         prefixIcon: const Icon(
@@ -204,10 +268,12 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                   borderRadius: BorderRadius.circular(AppRadius.xl),
                   child: TextFormField(
                     controller: _amountController,
-                    keyboardType: TextInputType.number,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     decoration: InputDecoration(
-                      labelText: 'Amount (USD)',
-                      prefixText: '\$ ',
+                      labelText: 'Amount (${corridor.sendCurrency})',
+                      prefixText: '£ ',
                       prefixStyle: const TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: AppFontSize.f16,
@@ -244,12 +310,15 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                       if (value == null || value.isEmpty) {
                         return 'Please enter an amount';
                       }
-                      final amount = double.tryParse(value);
-                      if (amount == null || amount <= 0) {
+                      final money = Money.parse(value, corridor.sendCurrency);
+                      if (money == null || !money.isPositive) {
                         return 'Please enter a valid amount';
                       }
-                      if (amount < 10) {
-                        return 'Minimum amount is \$10';
+                      if (money < corridor.minSend) {
+                        return 'Minimum amount is ${corridor.minSend.formatSymbol()}';
+                      }
+                      if (money > corridor.maxSendPerTransfer) {
+                        return 'Maximum amount is ${corridor.maxSendPerTransfer.formatSymbol()}';
                       }
                       return null;
                     },
@@ -420,10 +489,14 @@ class _SetupRecurringScreenState extends ConsumerState<SetupRecurringScreen> {
                 ),
                 const SizedBox(height: AppSpace.xxxl),
 
-                // Setup Button
+                // Setup / Update Button
                 _SubmitButton(
                   onPressed: _handleSetup,
-                  label: 'Set Up Recurring Transfer',
+                  label: _submitting
+                      ? 'Saving...'
+                      : (_isEditing
+                            ? 'Save Recurring Transfer'
+                            : 'Set Up Recurring Transfer'),
                 ),
               ],
             ),

@@ -1,25 +1,83 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/money/money.dart';
+import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/ui/sendr_ui.dart';
 import '../../shared/widgets/app_widgets.dart';
+import '../wallet/wallet_balance_service.dart';
 import 'funding_service.dart';
 import 'funding_source.dart';
 
-class FundingScreen extends ConsumerWidget {
+class FundingScreen extends ConsumerStatefulWidget {
   const FundingScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FundingScreen> createState() => _FundingScreenState();
+}
+
+class _FundingScreenState extends ConsumerState<FundingScreen> {
+  bool _toppingUp = false;
+
+  Future<void> _topUp(int minorUnits) async {
+    if (_toppingUp) return;
+    setState(() => _toppingUp = true);
+    final amount = Money(minorUnits, 'GBP');
+    try {
+      await ref.read(walletBalanceProvider.notifier).topUpSimulated(amount);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Added ${amount.formatSymbol()} to simulated GBP test wallet.',
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not top up test wallet: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _toppingUp = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final fundingSources = ref.watch(fundingServiceProvider);
+    final gbpBalance = ref.watch(currencyBalanceProvider('GBP'));
 
     return AppScaffold(
       title: 'Funding Sources',
       padding: EdgeInsets.zero,
-      body: fundingSources.isEmpty
-          ? _buildEmptyState(context)
-          : _buildFundingList(fundingSources, ref, context),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.xl,
+          AppSpace.sm,
+          AppSpace.xl,
+          AppSpace.fabClearance,
+        ),
+        children: [
+          _SimulatedWalletCard(
+            balance: gbpBalance,
+            busy: _toppingUp,
+            onTopUp: _topUp,
+          ),
+          const SizedBox(height: AppSpace.lg),
+          if (fundingSources.isEmpty)
+            _buildEmptyState(context)
+          else
+            for (final source in fundingSources)
+              _buildFundingCard(source, ref, context),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddOptions(context),
         backgroundColor: AppColors.primary,
@@ -38,82 +96,68 @@ class FundingScreen extends ConsumerWidget {
   }
 
   Widget _buildEmptyState(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.xxxl),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.08),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.account_balance_wallet_outlined,
-                size: 48,
-                color: AppColors.primary,
-              ),
-            ),
-            const SizedBox(height: AppSpace.xxl),
-            const Text(
-              'No Funding Sources',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: AppFontSize.f20,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: AppSpace.sm),
-            const Text(
-              'Add a bank account or card to start sending money.',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: AppFontSize.f14,
-                fontWeight: FontWeight.w500,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpace.twentyeight),
-            SizedBox(
-              width: 220,
-              child: ElevatedButton.icon(
-                onPressed: () => _showAddOptions(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.textOnDark,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  minimumSize: const Size.fromHeight(50),
-                ),
-                icon: const Icon(Icons.add_rounded, size: 20),
-                label: const Text(
-                  'Add Source',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f15),
-                ),
-              ),
-            ),
-          ],
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.xl,
       ),
-    );
-  }
-
-  Widget _buildFundingList(
-    List<FundingSource> sources,
-    WidgetRef ref,
-    BuildContext context,
-  ) {
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.sm, AppSpace.xl, AppSpace.fabClearance),
-      itemCount: sources.length,
-      itemBuilder: (context, index) {
-        final source = sources[index];
-        return _buildFundingCard(source, ref, context);
-      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 68,
+            height: 68,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.08),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.account_balance_wallet_outlined,
+              size: 34,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+          const Text(
+            'No Funding Sources',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: AppFontSize.f18,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: AppSpace.xs),
+          const Text(
+            'Add a UK bank account or debit card to start sending money.',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: AppFontSize.f13,
+              fontWeight: FontWeight.w500,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpace.lg),
+          SizedBox(
+            width: 220,
+            child: ElevatedButton.icon(
+              onPressed: () => _showAddOptions(context),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.textOnDark,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                minimumSize: const Size.fromHeight(46),
+              ),
+              icon: const Icon(Icons.add_rounded, size: 20),
+              label: const Text(
+                'Add Source',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f15),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -194,7 +238,11 @@ class FundingScreen extends ConsumerWidget {
         subtitle: Padding(
           padding: const EdgeInsets.only(top: AppSpace.xs),
           child: Text(
-            source.lastFour != null ? '•••• ${source.lastFour}' : 'Connected',
+            [
+              if (source.sortCodeMasked != null) source.sortCodeMasked!,
+              source.lastFour != null ? '•••• ${source.lastFour}' : 'Connected',
+              source.currency,
+            ].join(' · '),
             style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: AppFontSize.f13,
@@ -283,14 +331,24 @@ class FundingScreen extends ConsumerWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () {
-              ref
-                  .read(fundingServiceProvider.notifier)
-                  .removeFundingSource(source.id);
+            onPressed: () async {
               Navigator.of(dialogContext).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Funding source removed')),
-              );
+              try {
+                await ref
+                    .read(fundingServiceProvider.notifier)
+                    .removeFundingSource(source.id);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Funding source removed')),
+                  );
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Could not remove source: $e')),
+                  );
+                }
+              }
             },
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.error,
@@ -323,7 +381,7 @@ class FundingScreen extends ConsumerWidget {
             icon: Icons.account_balance_rounded,
             badgeColor: AppColors.badgeTeal,
             title: 'Bank Account',
-            subtitle: 'Link via Plaid',
+            subtitle: 'UK GBP sort code & account (simulated)',
             onTap: () {
               Navigator.of(sheetContext).pop();
               context.push('/add-bank');
@@ -416,6 +474,129 @@ class _FundingOptionTile extends StatelessWidget {
                 color: AppColors.textMutedLight,
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SimulatedWalletCard extends StatelessWidget {
+  final Money balance;
+  final bool busy;
+  final Future<void> Function(int minorUnits) onTopUp;
+
+  const _SimulatedWalletCard({
+    required this.balance,
+    required this.busy,
+    required this.onTopUp,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.md),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSoft,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.warmLineSoft),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Simulated GBP Test Wallet',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: AppFontSize.f12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.xxs),
+                    Text(
+                      balance.formatSymbol(),
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: AppFontSize.f22,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SendrTestModeBadge(label: 'TEST FUNDS'),
+            ],
+          ),
+          const SizedBox(height: AppSpace.sm),
+          Row(
+            children: [
+              Expanded(
+                child: _TopUpPresetChip(
+                  label: 'Top up +£50',
+                  onTap: busy ? null : () => onTopUp(5000),
+                ),
+              ),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: _TopUpPresetChip(
+                  label: 'Top up +£100',
+                  onTap: busy ? null : () => onTopUp(10000),
+                ),
+              ),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: _TopUpPresetChip(
+                  label: 'Top up +£250',
+                  onTap: busy ? null : () => onTopUp(25000),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TopUpPresetChip extends StatelessWidget {
+  final String label;
+  final VoidCallback? onTap;
+
+  const _TopUpPresetChip({required this.label, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.sm,
+            vertical: AppSpace.sm,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: Border.all(color: AppColors.warmLine),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontSize: AppFontSize.f12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
         ),
       ),

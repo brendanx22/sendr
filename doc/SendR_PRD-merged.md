@@ -4,6 +4,9 @@
 **Status:** MVP Definition
 **Owner:** Fortune (Flutter/iOS + Backend), Collaborator (Android)
 
+> **Architecture & Corridor Alignment Note (Updated 2026-12-28):**  
+> While this historical PRD originally drafted a US (`USD`) → Nigeria corridor on Firebase + USDC/Base, the active implementation targets **United Kingdom (`GBP`) → Nigeria (`NGN`)** backed by a **Node.js + TypeScript + Express + PostgreSQL + Prisma** modular monolith in `backend/` (see [architecture_and_integration.md](architecture_and_integration.md)). Both frontend and backend currently operate strictly in **pre-launch simulation mode** with no live money movement or USDC settlement enabled.
+
 ---
 
 ## 1. Overview

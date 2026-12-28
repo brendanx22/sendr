@@ -1,12 +1,59 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/config/app_config.dart';
+import '../../core/config/corridors.dart';
+import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/app_widgets.dart';
 
-class LimitsScreen extends StatelessWidget {
+class LimitsScreen extends ConsumerStatefulWidget {
   const LimitsScreen({super.key});
 
   @override
+  ConsumerState<LimitsScreen> createState() => _LimitsScreenState();
+}
+
+class _LimitsScreenState extends ConsumerState<LimitsScreen> {
+  double _dailyUsed = 0;
+  double _dailyMax = 1000;
+  double _singleMax = 5000;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_loadLimits);
+  }
+
+  Future<void> _loadLimits() async {
+    if (!ref.read(useBackendApiProvider)) return;
+    final api = ref.read(apiClientProvider);
+    final token = await api.tokenStorage.readAccessToken();
+    if (token == null || token.isEmpty) return;
+    try {
+      final data = await api.get(
+        '/quotes/rate',
+        queryParameters: {'sourceCurrency': 'GBP', 'destinationCurrency': 'NGN'},
+      ) as Map<String, dynamic>;
+      final limits = data['limits'] as Map<String, dynamic>?;
+      if (limits != null && mounted) {
+        setState(() {
+          _dailyUsed = ((limits['sentTodayMinor'] as num?)?.toDouble() ?? 0) / 100;
+          _dailyMax = ((limits['dailyLimitMinor'] as num?)?.toDouble() ?? 100000) / 100;
+          _singleMax = ((limits['maxSendMinor'] as num?)?.toDouble() ?? 500000) / 100;
+        });
+      }
+    } catch (_) {
+      // Fall back to corridor defaults when offline.
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final corridor = kCorridors.first;
+    final dailyMax = _dailyMax > 0 ? _dailyMax : 1000.0;
+    final monthlyMax = dailyMax * 10;
+    final singleMax = _singleMax > 0 ? _singleMax : corridor.maxSendPerTransfer.majorUnits;
+
     return AppScaffold(
       title: 'Limits & Verification',
       scrollable: true,
@@ -20,7 +67,7 @@ class LimitsScreen extends StatelessWidget {
 
               // Limits Progress
               const Text(
-                'Your Limits',
+                'Your Limits (GBP)',
                 style: TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: AppFontSize.f18,
@@ -30,23 +77,23 @@ class LimitsScreen extends StatelessWidget {
               const SizedBox(height: AppSpace.lg),
               _LimitProgressTile(
                 label: 'Daily sending limit',
-                current: 2500,
-                max: 5000,
-                currency: '\$',
+                current: _dailyUsed,
+                max: dailyMax,
+                currency: '£',
               ),
               const SizedBox(height: AppSpace.fourteen),
               _LimitProgressTile(
                 label: 'Monthly sending limit',
-                current: 8500,
-                max: 15000,
-                currency: '\$',
+                current: _dailyUsed,
+                max: monthlyMax,
+                currency: '£',
               ),
               const SizedBox(height: AppSpace.fourteen),
               _LimitProgressTile(
                 label: 'Single transfer limit',
                 current: 0,
-                max: 2500,
-                currency: '\$',
+                max: singleMax,
+                currency: '£',
               ),
               const SizedBox(height: AppSpace.xxxl),
 
@@ -64,7 +111,7 @@ class LimitsScreen extends StatelessWidget {
                 tier: 'Tier 1',
                 title: 'Basic',
                 status: 'Completed',
-                limits: ['\$5,000 daily', '\$15,000 monthly', '\$2,500 per transfer'],
+                limits: ['£1,000 daily', '£10,000 monthly', '£5,000 per transfer'],
                 icon: Icons.check_circle_rounded,
                 iconColor: AppColors.success,
                 isCurrent: true,
@@ -73,8 +120,8 @@ class LimitsScreen extends StatelessWidget {
               _VerificationTierCard(
                 tier: 'Tier 2',
                 title: 'Enhanced',
-                status: 'Not verified',
-                limits: ['\$25,000 daily', '\$75,000 monthly', '\$10,000 per transfer'],
+                status: 'Approved KYC unlocks higher daily limit',
+                limits: ['£10,000 daily', '£100,000 monthly', '£5,000 per transfer'],
                 icon: Icons.lock_rounded,
                 iconColor: AppColors.textSecondary,
                 isCurrent: false,
@@ -84,8 +131,8 @@ class LimitsScreen extends StatelessWidget {
               _VerificationTierCard(
                 tier: 'Tier 3',
                 title: 'Premium',
-                status: 'Not verified',
-                limits: ['\$100,000 daily', '\$300,000 monthly', '\$50,000 per transfer'],
+                status: 'Requires compliance review',
+                limits: ['£25,000 daily (planned)', '£250,000 monthly (planned)', 'Subject to partner approval'],
                 icon: Icons.lock_rounded,
                 iconColor: AppColors.textSecondary,
                 isCurrent: false,
@@ -221,7 +268,7 @@ class _LimitProgressTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final progress = current / max;
+    final progress = (current / max).clamp(0.0, 1.0);
     final percentage = (progress * 100).toInt();
 
     return Container(

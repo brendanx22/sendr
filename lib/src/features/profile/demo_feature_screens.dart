@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/config/app_config.dart';
+import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/app_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -545,19 +547,49 @@ class NotificationPreferencesScreen extends ConsumerWidget {
   }
 }
 
-class HelpSupportScreen extends StatefulWidget {
+class HelpSupportScreen extends ConsumerStatefulWidget {
   const HelpSupportScreen({super.key});
 
   @override
-  State<HelpSupportScreen> createState() => _HelpSupportScreenState();
+  ConsumerState<HelpSupportScreen> createState() => _HelpSupportScreenState();
 }
 
-class _HelpSupportScreenState extends State<HelpSupportScreen> {
+class _HelpSupportScreenState extends ConsumerState<HelpSupportScreen> {
   final _message = TextEditingController();
+  bool _sending = false;
   @override
   void dispose() {
     _message.dispose();
     super.dispose();
+  }
+
+  Future<void> _submitSupport() async {
+    final text = _message.text.trim();
+    if (text.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      if (ref.read(useBackendApiProvider)) {
+        await ref.read(apiClientProvider).post(
+          '/support',
+          data: {
+            'subject': 'In-app Support Request',
+            'message': text,
+          },
+        );
+      }
+      if (!mounted) return;
+      _message.clear();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Support request sent.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not send support request: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
@@ -611,15 +643,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         ),
         const SizedBox(height: AppSpace.md),
         FilledButton.icon(
-          onPressed: () {
-            if (_message.text.trim().isEmpty) return;
-            _message.clear();
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Support request sent.')),
-            );
-          },
+          onPressed: _sending ? null : _submitSupport,
           icon: const Icon(Icons.send_rounded),
-          label: const Text('Send message'),
+          label: Text(_sending ? 'Sending...' : 'Send message'),
         ),
       ],
     ),

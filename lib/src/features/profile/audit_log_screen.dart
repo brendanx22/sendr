@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/tokens.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../core/config/app_config.dart';
+import '../../core/network/api_client.dart';
+import '../../core/theme/tokens.dart';
 import '../../shared/ui/sendr_ui.dart';
 import '../../shared/widgets/app_widgets.dart';
 
@@ -32,75 +35,113 @@ class ActivityLog {
   });
 }
 
-class AuditLogScreen extends StatefulWidget {
+class AuditLogScreen extends ConsumerStatefulWidget {
   const AuditLogScreen({super.key});
 
   @override
-  State<AuditLogScreen> createState() => _AuditLogScreenState();
+  ConsumerState<AuditLogScreen> createState() => _AuditLogScreenState();
 }
 
-class _AuditLogScreenState extends State<AuditLogScreen> {
-  final List<ActivityLog> _activityLogs = [
+class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
+  ActivityType? _filterType;
+  List<ActivityLog> _activityLogs = [
     ActivityLog(
       id: '1',
       type: ActivityType.transferInitiated,
-      description: 'Transfer of \$240.00 initiated to Aisha Bello',
+      description: 'Simulated transfer of £240.00 initiated to Aisha Bello',
       timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-      ipAddress: '192.168.1.100',
-      device: 'iPhone 15 Pro',
+      ipAddress: '127.0.0.1',
+      device: 'Local Sandbox',
     ),
     ActivityLog(
       id: '2',
       type: ActivityType.login,
-      description: 'Successful login from new device',
+      description: 'Successful login from local device',
       timestamp: DateTime.now().subtract(const Duration(hours: 5)),
-      ipAddress: '192.168.1.100',
-      device: 'iPhone 15 Pro',
+      ipAddress: '127.0.0.1',
+      device: 'Local Sandbox',
     ),
     ActivityLog(
       id: '3',
       type: ActivityType.settingsChanged,
-      description: 'Two-factor authentication enabled',
+      description: 'Two-factor authentication preferences updated',
       timestamp: DateTime.now().subtract(const Duration(days: 1)),
-      ipAddress: '192.168.1.105',
-      device: 'MacBook Pro',
     ),
     ActivityLog(
       id: '4',
       type: ActivityType.recipientAdded,
-      description: 'New recipient added: Aisha Bello',
+      description: 'New Nigerian beneficiary added: Aisha Bello',
       timestamp: DateTime.now().subtract(const Duration(days: 2)),
-      ipAddress: '192.168.1.105',
-      device: 'MacBook Pro',
     ),
     ActivityLog(
       id: '5',
       type: ActivityType.fundingSourceAdded,
-      description: 'New card added: **** 9918',
+      description: 'Simulated UK debit card added: •••• 9918',
       timestamp: DateTime.now().subtract(const Duration(days: 3)),
-      ipAddress: '192.168.1.105',
-      device: 'MacBook Pro',
-    ),
-    ActivityLog(
-      id: '6',
-      type: ActivityType.securityAlert,
-      description: 'Password changed successfully',
-      timestamp: DateTime.now().subtract(const Duration(days: 5)),
-      ipAddress: '192.168.1.105',
-      device: 'MacBook Pro',
-    ),
-    ActivityLog(
-      id: '7',
-      type: ActivityType.logout,
-      description: 'Account logged out',
-      timestamp: DateTime.now().subtract(const Duration(days: 7)),
-      ipAddress: '192.168.1.105',
-      device: 'MacBook Pro',
     ),
   ];
 
   @override
+  void initState() {
+    super.initState();
+    Future.microtask(_loadSecurityAuditLogs);
+  }
+
+  ActivityType _mapAction(String action) {
+    final upper = action.toUpperCase();
+    if (upper.contains('LOGIN')) return ActivityType.login;
+    if (upper.contains('LOGOUT') || upper.contains('SESSION')) {
+      return ActivityType.logout;
+    }
+    if (upper.contains('TRANSFER') || upper.contains('RECURRING')) {
+      return ActivityType.transferInitiated;
+    }
+    if (upper.contains('BENEFICIARY')) return ActivityType.recipientAdded;
+    if (upper.contains('FUNDING') || upper.contains('WALLET')) {
+      return ActivityType.fundingSourceAdded;
+    }
+    if (upper.contains('PIN') || upper.contains('PASSWORD') || upper.contains('LOCK')) {
+      return ActivityType.securityAlert;
+    }
+    return ActivityType.settingsChanged;
+  }
+
+  Future<void> _loadSecurityAuditLogs() async {
+    if (!ref.read(useBackendApiProvider)) return;
+    final api = ref.read(apiClientProvider);
+    final token = await api.tokenStorage.readAccessToken();
+    if (token == null || token.isEmpty) return;
+    try {
+      final data = await api.get('/me/security') as Map<String, dynamic>;
+      final events = data['recentAuditEvents'] as List<dynamic>? ?? const [];
+      if (events.isNotEmpty && mounted) {
+        setState(() {
+          _activityLogs = [
+            for (final raw in events.whereType<Map<String, dynamic>>())
+              ActivityLog(
+                id: raw['id'] as String? ?? '',
+                type: _mapAction(raw['action'] as String? ?? ''),
+                description:
+                    '${raw['action'] ?? 'EVENT'} (${raw['targetType'] ?? 'Account'})',
+                timestamp:
+                    DateTime.tryParse(raw['createdAt'] as String? ?? '') ??
+                    DateTime.now(),
+                ipAddress: raw['ipAddress'] as String?,
+              ),
+          ];
+        });
+      }
+    } catch (_) {
+      // Keep local fallback when offline.
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final visibleLogs = _filterType == null
+        ? _activityLogs
+        : _activityLogs.where((e) => e.type == _filterType).toList();
+
     return AppScaffold(
       title: 'Activity Log',
       padding: EdgeInsets.zero,
@@ -115,10 +156,10 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
       ],
       body: ListView.separated(
           padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxxl),
-          itemCount: _activityLogs.length,
+          itemCount: visibleLogs.length,
           separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),
           itemBuilder: (context, index) {
-            final log = _activityLogs[index];
+            final log = visibleLogs[index];
             return _ActivityLogTile(log: log);
           },
         ),
@@ -135,22 +176,34 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
           children: [
             _FilterOption(
               label: 'All Activity',
-              onTap: () => Navigator.pop(dialogContext),
+              onTap: () {
+                setState(() => _filterType = null);
+                Navigator.pop(dialogContext);
+              },
             ),
             const SizedBox(height: AppSpace.sm),
             _FilterOption(
               label: 'Security Events',
-              onTap: () => Navigator.pop(dialogContext),
+              onTap: () {
+                setState(() => _filterType = ActivityType.securityAlert);
+                Navigator.pop(dialogContext);
+              },
             ),
             const SizedBox(height: AppSpace.sm),
             _FilterOption(
               label: 'Transfers',
-              onTap: () => Navigator.pop(dialogContext),
+              onTap: () {
+                setState(() => _filterType = ActivityType.transferInitiated);
+                Navigator.pop(dialogContext);
+              },
             ),
             const SizedBox(height: AppSpace.sm),
             _FilterOption(
               label: 'Settings Changes',
-              onTap: () => Navigator.pop(dialogContext),
+              onTap: () {
+                setState(() => _filterType = ActivityType.settingsChanged);
+                Navigator.pop(dialogContext);
+              },
             ),
           ],
         ),

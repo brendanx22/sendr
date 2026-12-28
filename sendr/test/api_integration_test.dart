@@ -1,0 +1,598 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sendr/src/core/config/app_config.dart';
+import 'package:sendr/src/core/config/corridors.dart';
+import 'package:sendr/src/core/money/money.dart';
+import 'package:sendr/src/core/network/api_client.dart';
+import 'package:sendr/src/features/funding/funding_service.dart';
+import 'package:sendr/src/features/funding/funding_source.dart';
+import 'package:sendr/src/features/recipients/recipient.dart';
+import 'package:sendr/src/features/recipients/recipient_service.dart';
+import 'package:sendr/src/features/recurring/recurring_service.dart';
+import 'package:sendr/src/features/recurring/recurring_transfer.dart';
+import 'package:sendr/src/features/transfer/data/quote_service.dart';
+import 'package:sendr/src/features/transfer/data/transfer_models.dart';
+import 'package:sendr/src/features/transfer/data/transfer_service.dart';
+import 'package:sendr/src/features/wallet/wallet_balance_service.dart';
+
+class _InMemoryTokenStorage implements TokenStorage {
+  String? access;
+  String? refresh;
+
+  @override
+  Future<void> clear() async {
+    access = null;
+    refresh = null;
+  }
+
+  @override
+  Future<String?> readAccessToken() async => access;
+
+  @override
+  Future<String?> readRefreshToken() async => refresh;
+
+  @override
+  Future<void> saveTokens({
+    required String accessToken,
+    required String refreshToken,
+  }) async {
+    access = accessToken;
+    refresh = refreshToken;
+  }
+}
+
+typedef _StubHandler = ({int statusCode, Map<String, dynamic> body}) Function(
+  RequestOptions options,
+);
+
+class _StubAdapter implements HttpClientAdapter {
+  _StubAdapter(this.handler);
+
+  final _StubHandler handler;
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final res = handler(options);
+    return ResponseBody.fromString(
+      jsonEncode(res.body),
+      res.statusCode,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+}
+
+void main() {
+  group('ApiClient & Backend Service Adapters', () {
+    final liveCorridor = kCorridors.firstWhere((c) => c.isLive);
+
+    test('ApiClient refreshes expired access token once on 401 and retries',
+        () async {
+      final storage = _InMemoryTokenStorage()
+        ..access = 'expired_access'
+        ..refresh = 'valid_refresh';
+      var refreshCalls = 0;
+
+      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+      dio.httpClientAdapter = _StubAdapter((options) {
+        if (options.path == '/auth/refresh') {
+          refreshCalls++;
+          return (
+            statusCode: 200,
+            body: {
+              'success': true,
+              'data': {
+                'accessToken': 'fresh_access',
+                'refreshToken': 'fresh_refresh',
+              },
+            },
+          );
+        }
+        if (options.path == '/me') {
+          if (options.headers['Authorization'] == 'Bearer expired_access') {
+            return (
+              statusCode: 401,
+              body: {
+                'success': false,
+                'error': {'code': 'INVALID_TOKEN', 'message': 'Expired'},
+              },
+            );
+          }
+          return (
+            statusCode: 200,
+            body: {
+              'success': true,
+              'data': {'id': 'u1', 'email': 'ada@sendr.test'},
+            },
+          );
+        }
+        return (statusCode: 404, body: {'success': false});
+      });
+
+      final client = ApiClient(
+        baseUrl: 'http://localhost:4000/api/v1',
+        tokenStorage: storage,
+        dio: dio,
+      );
+
+      final me = await client.get('/me') as Map<String, dynamic>;
+      expect(me['email'], 'ada@sendr.test');
+      expect(refreshCalls, 1);
+      expect(storage.access, 'fresh_access');
+      expect(storage.refresh, 'fresh_refresh');
+    });
+
+    test('ApiQuoteService parses minor-unit quotes and maps limit errors',
+        () async {
+      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+      dio.httpClientAdapter = _StubAdapter((options) {
+        final body = options.data as Map<String, dynamic>;
+        final minor = body['sendAmountMinor'] as int;
+        if (minor < 100) {
+          return (
+            statusCode: 422,
+            body: {
+              'success': false,
+              'error': {
+                'code': 'BELOW_MINIMUM_SEND',
+                'message': 'Minimum send is 100 pence',
+              },
+            },
+          );
+        }
+        return (
+          statusCode: 201,
+          body: {
+            'success': true,
+            'data': {
+              'id': 'q-1',
+              'sourceCurrency': 'GBP',
+              'destinationCurrency': 'NGN',
+              'sendAmountMinor': 5000,
+              'feeMinor': 174,
+              'totalToPayMinor': 5174,
+              'receiveAmountMinor': 9526250,
+              'rateNum': 19052500,
+              'rateDen': 10000,
+              'rateLabel': '1 GBP = 1,905.25 NGN',
+              'createdAt': DateTime.now().toIso8601String(),
+              'expiresAt':
+                  DateTime.now().add(const Duration(minutes: 10)).toIso8601String(),
+            },
+          },
+        );
+      });
+
+      final client = ApiClient(
+        baseUrl: 'http://localhost:4000/api/v1',
+        tokenStorage: _InMemoryTokenStorage(),
+        dio: dio,
+      );
+      final quotes = ApiQuoteService(client);
+
+      final quote = await quotes.getQuote(
+        sendAmount: const Money(5000, 'GBP'),
+        corridor: liveCorridor,
+      );
+      expect(quote.id, 'q-1');
+      expect(quote.fee, const Money(174, 'GBP'));
+      expect(quote.totalToPay, const Money(5174, 'GBP'));
+      expect(quote.receiveAmount, const Money(9526250, 'NGN'));
+
+      await expectLater(
+        quotes.getQuote(
+          sendAmount: const Money(50, 'GBP'),
+          corridor: liveCorridor,
+        ),
+        throwsA(
+          isA<TransferException>().having(
+            (e) => e.kind,
+            'kind',
+            TransferErrorKind.belowMinimum,
+          ),
+        ),
+      );
+    });
+
+    test('ApiRecipientService resolves NUBAN and maps accountNotFound',
+        () async {
+      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+      dio.httpClientAdapter = _StubAdapter((options) {
+        final body = options.data as Map<String, dynamic>;
+        if (body['accountNumber'] == '0000000000') {
+          return (
+            statusCode: 404,
+            body: {
+              'success': false,
+              'error': {
+                'code': 'ACCOUNT_NOT_FOUND',
+                'message': 'We could not find an account with that number.',
+              },
+            },
+          );
+        }
+        return (
+          statusCode: 200,
+          body: {
+            'success': true,
+            'data': {'accountName': 'Chidi Eze', 'verified': true},
+          },
+        );
+      });
+
+      final client = ApiClient(
+        baseUrl: 'http://localhost:4000/api/v1',
+        tokenStorage: _InMemoryTokenStorage(),
+        dio: dio,
+      );
+      final service = ApiRecipientService(client);
+
+      final ok = await service.resolveAccountName(
+        bankId: 'gtb',
+        accountNumber: '0123456781',
+      );
+      expect(ok.accountName, 'Chidi Eze');
+      expect(ok.verified, isTrue);
+
+      await expectLater(
+        service.resolveAccountName(
+          bankId: 'gtb',
+          accountNumber: '0000000000',
+        ),
+        throwsA(
+          isA<TransferException>().having(
+            (e) => e.kind,
+            'kind',
+            TransferErrorKind.accountNotFound,
+          ),
+        ),
+      );
+    });
+
+    test('ApiTransferService maps backend transfer payload & statuses',
+        () async {
+      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+      dio.httpClientAdapter = _StubAdapter((options) {
+        expect(options.headers['Idempotency-Key'], 'idem-key-1234');
+        return (
+          statusCode: 201,
+          body: {
+            'success': true,
+            'data': {
+              'id': 'tx-1',
+              'reference': 'SR-ABCDEF',
+              'idempotencyKey': 'idem-key-1234',
+              'sourceCurrency': 'GBP',
+              'destinationCurrency': 'NGN',
+              'sendAmountMinor': 5000,
+              'feeMinor': 174,
+              'totalToPayMinor': 5174,
+              'exchangeRate': '1905.2500',
+              'expectedPayoutMinor': 9526250,
+              'status': 'PAID',
+              'purpose': 'Family support',
+              'beneficiary': {
+                'id': 'ben-1',
+                'fullName': 'Aisha Bello',
+                'bankName': 'GTBank',
+                'maskedAccount': '•••• 6781',
+              },
+              'transitions': [
+                {'toStatus': 'DRAFT', 'createdAt': '2026-12-28T09:00:00Z'},
+                {'toStatus': 'PAID', 'createdAt': '2026-12-28T09:00:01Z'},
+              ],
+              'fundingAttempts': [
+                {'method': 'CARD'},
+              ],
+              'refunds': <dynamic>[],
+              'createdAt': '2026-12-28T09:00:00Z',
+              'completedAt': '2026-12-28T09:00:01Z',
+            },
+          },
+        );
+      });
+
+      final client = ApiClient(
+        baseUrl: 'http://localhost:4000/api/v1',
+        tokenStorage: _InMemoryTokenStorage(),
+        dio: dio,
+      );
+      final service = ApiTransferService(client, () => '482913');
+
+      final transfer = await service.create(
+        quote: Quote(
+          id: 'q-1',
+          sendAmount: const Money(5000, 'GBP'),
+          fee: const Money(174, 'GBP'),
+          totalToPay: const Money(5174, 'GBP'),
+          receiveAmount: const Money(9526250, 'NGN'),
+          rateNum: 19052500,
+          rateDen: 10000,
+          rateLabel: '1 GBP = 1,905.25 NGN',
+          createdAt: DateTime.now(),
+          expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+        ),
+        recipient: Recipient(
+          id: 'ben-1',
+          name: 'Aisha Bello',
+          bankName: 'GTBank',
+          accountNumber: '0123456781',
+        ),
+        method: const PaymentMethodRef(
+          kind: PaymentMethodKind.card,
+          id: 'card',
+          displayName: 'Card',
+        ),
+        purpose: 'Family support',
+        sourceOfFunds: null,
+        idempotencyKey: 'idem-key-1234',
+      );
+
+      expect(transfer.reference, 'SR-ABCDEF');
+      expect(transfer.status, TransferStatus.paidOut);
+      expect(transfer.receiveAmount, const Money(9526250, 'NGN'));
+    });
+
+    test('ApiTransferService maps INSUFFICIENT_BALANCE error code', () async {
+      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+      dio.httpClientAdapter = _StubAdapter((_) {
+        return (
+          statusCode: 422,
+          body: {
+            'success': false,
+            'error': {
+              'code': 'INSUFFICIENT_BALANCE',
+              'message': 'Insufficient simulated GBP wallet balance.',
+            },
+          },
+        );
+      });
+
+      final client = ApiClient(
+        baseUrl: 'http://localhost:4000/api/v1',
+        tokenStorage: _InMemoryTokenStorage(),
+        dio: dio,
+      );
+      final service = ApiTransferService(client);
+
+      await expectLater(
+        () => service.create(
+          quote: Quote(
+            id: 'q-1',
+            sendAmount: const Money(5000, 'GBP'),
+            fee: const Money(174, 'GBP'),
+            totalToPay: const Money(5174, 'GBP'),
+            receiveAmount: const Money(9526250, 'NGN'),
+            rateNum: 19052500,
+            rateDen: 10000,
+            rateLabel: '1 GBP = 1,905.25 NGN',
+            createdAt: DateTime.now(),
+            expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+          ),
+          recipient: Recipient(
+            id: 'ben-1',
+            name: 'Aisha Bello',
+            bankName: 'GTBank',
+            accountNumber: '0123456781',
+          ),
+          method: const PaymentMethodRef(
+            kind: PaymentMethodKind.wallet,
+            id: 'wallet',
+            displayName: 'SendR Wallet',
+          ),
+          purpose: 'Family support',
+          sourceOfFunds: null,
+          idempotencyKey: 'idem-key-5678',
+        ),
+        throwsA(
+          isA<TransferException>().having(
+            (e) => e.kind,
+            'kind',
+            TransferErrorKind.insufficientBalance,
+          ),
+        ),
+      );
+    });
+
+    test(
+      'FundingService, WalletBalanceNotifier, and RecurringService wire to backend APIs with GBP minor units',
+      () async {
+        final storage = _InMemoryTokenStorage()..access = 'token-123';
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+        dio.httpClientAdapter = _StubAdapter((options) {
+          switch ('${options.method} ${options.path}') {
+            case 'GET /funding-sources':
+              return (
+                statusCode: 200,
+                body: {
+                  'success': true,
+                  'data': {
+                    'items': [
+                      {
+                        'id': 'fs-1',
+                        'type': 'BANK_ACCOUNT',
+                        'label': 'Monzo Current',
+                        'institution': 'Monzo',
+                        'currency': 'GBP',
+                        'lastFour': '5678',
+                        'sortCodeMasked': '••-••-04',
+                        'isDefault': true,
+                        'isSimulated': true,
+                      },
+                    ],
+                  },
+                },
+              );
+            case 'POST /funding-sources':
+              return (
+                statusCode: 201,
+                body: {
+                  'success': true,
+                  'data': {
+                    'id': 'fs-2',
+                    'type': 'BANK_ACCOUNT',
+                    'label': 'Starling GBP',
+                    'institution': 'Starling Bank',
+                    'currency': 'GBP',
+                    'lastFour': '8765',
+                    'sortCodeMasked': '••-••-80',
+                    'isDefault': false,
+                    'isSimulated': true,
+                  },
+                },
+              );
+            case 'GET /wallet/balance':
+              return (
+                statusCode: 200,
+                body: {
+                  'success': true,
+                  'data': {
+                    'isSimulated': true,
+                    'balances': [
+                      {'currency': 'GBP', 'balanceMinor': 50000},
+                    ],
+                  },
+                },
+              );
+            case 'POST /wallet/top-up':
+              return (
+                statusCode: 200,
+                body: {
+                  'success': true,
+                  'data': {
+                    'isSimulated': true,
+                    'balances': [
+                      {'currency': 'GBP', 'balanceMinor': 60000},
+                    ],
+                  },
+                },
+              );
+            case 'GET /recurring':
+              return (
+                statusCode: 200,
+                body: {
+                  'success': true,
+                  'data': {'items': <dynamic>[]},
+                },
+              );
+            case 'POST /recurring':
+              return (
+                statusCode: 201,
+                body: {
+                  'success': true,
+                  'data': {
+                    'id': 'rec-1',
+                    'beneficiaryId': 'ben-1',
+                    'sourceCurrency': 'GBP',
+                    'destinationCurrency': 'NGN',
+                    'sendAmountMinor': 25000,
+                    'frequency': 'MONTHLY',
+                    'nextRunAt': '2027-01-15T10:00:00Z',
+                    'isActive': true,
+                    'isSimulated': true,
+                    'purpose': 'Family support',
+                    'beneficiary': {
+                      'id': 'ben-1',
+                      'fullName': 'Aisha Bello',
+                      'bankName': 'GTBank',
+                      'bankCode': 'gtb',
+                      'maskedAccount': '•••• 6781',
+                      'countryCode': 'NG',
+                    },
+                  },
+                },
+              );
+            case 'DELETE /recurring/rec-1':
+              return (
+                statusCode: 200,
+                body: {
+                  'success': true,
+                  'data': {'deleted': true},
+                },
+              );
+            default:
+              return (statusCode: 404, body: {'success': false});
+          }
+        });
+
+        final client = ApiClient(
+          baseUrl: 'http://localhost:4000/api/v1',
+          tokenStorage: storage,
+          dio: dio,
+        );
+        final container = ProviderContainer(
+          overrides: [
+            useBackendApiProvider.overrideWithValue(true),
+            apiClientProvider.overrideWithValue(client),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        container.listen(fundingServiceProvider, (_, _) {});
+        container.listen(recurringServiceProvider, (_, _) {});
+
+        await container.read(fundingServiceProvider.notifier).refresh();
+        expect(container.read(fundingServiceProvider), hasLength(1));
+        expect(
+          container.read(fundingServiceProvider).first.type,
+          FundingSourceType.bankAccount,
+        );
+        expect(
+          container.read(fundingServiceProvider).first.sortCodeMasked,
+          '••-••-04',
+        );
+
+        await container
+            .read(walletBalanceProvider.notifier)
+            .syncFromBackend();
+        expect(
+          container.read(walletBalanceProvider)['GBP'],
+          const Money(50000, 'GBP'),
+        );
+        await container
+            .read(walletBalanceProvider.notifier)
+            .topUpSimulated(const Money(10000, 'GBP'));
+        expect(
+          container.read(walletBalanceProvider)['GBP'],
+          const Money(60000, 'GBP'),
+        );
+
+        final recNotifier = container.read(recurringServiceProvider.notifier);
+        await recNotifier.refresh();
+        await recNotifier.addTransfer(
+          RecurringTransfer(
+            id: 'tmp',
+            recipient: Recipient(
+              id: 'ben-1',
+              name: 'Aisha Bello',
+              bankName: 'GTBank',
+              accountNumber: '0123456781',
+            ),
+            sendAmount: const Money(25000, 'GBP'),
+            frequency: RecurringFrequency.monthly,
+            startDate: DateTime.utc(2027, 1, 15, 10),
+          ),
+        );
+        final recs = container.read(recurringServiceProvider);
+        expect(recs, hasLength(1));
+        expect(recs.first.sendAmount, const Money(25000, 'GBP'));
+        expect(recs.first.sendAmount.formatSymbol(), '£250.00');
+
+        await recNotifier.deleteTransfer('rec-1');
+        expect(container.read(recurringServiceProvider), isEmpty);
+      },
+    );
+  });
+}

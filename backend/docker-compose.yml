@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sendr_postgres_dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sendr
+      POSTGRES_PASSWORD: sendr_local_dev
+      POSTGRES_DB: sendr_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - sendr_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sendr -d sendr_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: sendr_mailpit_dev
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # Web UI
+
+volumes:
+  sendr_pgdata:

@@ -155,6 +155,7 @@ class AuthService extends _$AuthService {
           ? parts.sublist(1).join(' ')
           : firstName;
 
+      final cleanedPhone = phone.replaceAll(RegExp(r'[\s\-().]'), '');
       final data = await _api.post(
         '/auth/register',
         authenticated: false,
@@ -162,7 +163,7 @@ class AuthService extends _$AuthService {
           'firstName': firstName,
           'lastName': lastName,
           'email': email.trim(),
-          if (phone.trim().isNotEmpty) 'phone': phone.trim(),
+          if (cleanedPhone.isNotEmpty) 'phone': cleanedPhone,
           'password': password,
           'countryIso': 'GB',
           'acceptTerms': true,

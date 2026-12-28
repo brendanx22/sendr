@@ -7,15 +7,23 @@ const passwordSchema = z
 
 const emailSchema = z.string().trim().email('Valid email is required').max(255);
 
+const phoneSchema = z.preprocess(
+  (value) => {
+    if (typeof value !== 'string') return value;
+    const cleaned = value.trim().replaceAll(/[\s\-().]/g, '');
+    return cleaned === '' ? undefined : cleaned;
+  },
+  z
+    .string()
+    .regex(/^\+?[0-9]\d{6,14}$/, 'Enter a valid phone number (7–15 digits)')
+    .optional()
+);
+
 export const registerSchema = z.object({
   firstName: z.string().trim().min(1, 'First name is required').max(60),
   lastName: z.string().trim().min(1, 'Last name is required').max(60),
   email: emailSchema,
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\+?[1-9]\d{6,14}$/, 'Enter a valid phone number')
-    .optional(),
+  phone: phoneSchema,
   password: passwordSchema,
   countryIso: z
     .string()

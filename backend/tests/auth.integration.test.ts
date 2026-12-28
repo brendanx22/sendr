@@ -81,7 +81,7 @@ describe('Auth & Users API (PostgreSQL integration)', () => {
       firstName: 'Adaeze',
       lastName: 'Nwosu',
       email,
-      phone: `+4477${Math.floor(10000000 + Math.random() * 89999999)}`,
+      phone: `+44 7700-${Math.floor(100000 + Math.random() * 899999)}`,
       password: 'StrongPassword123!',
       countryIso: 'gb',
       acceptTerms: true,

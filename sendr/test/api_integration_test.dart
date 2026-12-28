@@ -134,6 +134,43 @@ void main() {
       expect(storage.refresh, 'fresh_refresh');
     });
 
+    test('ApiClient surfaces field-level VALIDATION_ERROR details clearly',
+        () async {
+      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+      dio.httpClientAdapter = _StubAdapter((_) {
+        return (
+          statusCode: 400,
+          body: {
+            'success': false,
+            'error': {
+              'code': 'VALIDATION_ERROR',
+              'message': 'Request validation failed',
+              'details': [
+                {'path': 'phone', 'message': 'Enter a valid phone number'},
+              ],
+            },
+          },
+        );
+      });
+
+      final client = ApiClient(
+        baseUrl: 'http://localhost:4000/api/v1',
+        tokenStorage: _InMemoryTokenStorage(),
+        dio: dio,
+      );
+
+      await expectLater(
+        () => client.post('/auth/register', authenticated: false, data: {}),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            'phone: Enter a valid phone number',
+          ),
+        ),
+      );
+    });
+
     test('ApiQuoteService parses minor-unit quotes and maps limit errors',
         () async {
       final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));

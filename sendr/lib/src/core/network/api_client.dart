@@ -214,11 +214,7 @@ class ApiClient {
       }
       final error = payload['error'];
       if (error is Map) {
-        throw ApiException(
-          code: '${error['code'] ?? 'API_ERROR'}',
-          message: '${error['message'] ?? 'Request failed'}',
-          details: error['details'],
-        );
+        throw _buildApiException(error: error);
       }
     }
     return payload;
@@ -271,12 +267,7 @@ class ApiClient {
     if (body is Map) {
       final err = body['error'];
       if (err is Map) {
-        return ApiException(
-          statusCode: status,
-          code: '${err['code'] ?? 'API_ERROR'}',
-          message: '${err['message'] ?? 'Request failed'}',
-          details: err['details'],
-        );
+        return _buildApiException(statusCode: status, error: err);
       }
     }
     if (e.type == DioExceptionType.connectionTimeout ||
@@ -292,6 +283,35 @@ class ApiClient {
       statusCode: status,
       code: 'HTTP_ERROR',
       message: e.message ?? 'Unexpected network error',
+    );
+  }
+
+  ApiException _buildApiException({
+    int? statusCode,
+    required Map<dynamic, dynamic> error,
+  }) {
+    final code = '${error['code'] ?? 'API_ERROR'}';
+    final rawMessage = '${error['message'] ?? 'Request failed'}';
+    final details = error['details'];
+    var message = rawMessage;
+    if (details is List && details.isNotEmpty) {
+      final fieldErrors = <String>[];
+      for (final item in details.whereType<Map>()) {
+        final path = '${item['path'] ?? ''}'.trim();
+        final msg = '${item['message'] ?? ''}'.trim();
+        if (msg.isNotEmpty) {
+          fieldErrors.add(path.isNotEmpty ? '$path: $msg' : msg);
+        }
+      }
+      if (fieldErrors.isNotEmpty) {
+        message = fieldErrors.join('; ');
+      }
+    }
+    return ApiException(
+      statusCode: statusCode,
+      code: code,
+      message: message,
+      details: details,
     );
   }
 }

@@ -12,11 +12,17 @@ export const updateProfileSchema = z
   .object({
     firstName: z.string().trim().min(1).max(60).optional(),
     lastName: z.string().trim().min(1).max(60).optional(),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^\+?[1-9]\d{6,14}$/, 'Enter a valid phone number')
-      .optional(),
+    phone: z.preprocess(
+      (value) => {
+        if (typeof value !== 'string') return value;
+        const cleaned = value.trim().replaceAll(/[\s\-().]/g, '');
+        return cleaned === '' ? undefined : cleaned;
+      },
+      z
+        .string()
+        .regex(/^\+?[0-9]\d{6,14}$/, 'Enter a valid phone number (7–15 digits)')
+        .optional()
+    ),
     dateOfBirth: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD date format')

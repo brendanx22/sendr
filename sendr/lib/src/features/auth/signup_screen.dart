@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
 
 import 'auth_form_ui.dart';
@@ -68,6 +69,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           );
       if (!mounted) return;
       context.push('/onboarding/country');
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -191,14 +197,17 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         AuthTextField(
           controller: _phoneController,
           label: 'Phone number',
-          hint: '+1 555 000 0000',
+          hint: '+44 7700 900077',
           icon: Icons.phone_outlined,
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.telephoneNumber],
           validator: (value) {
             final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
-            return digits.length < 7 ? 'Enter a valid phone number' : null;
+            if (digits.length < 7 || digits.length > 15) {
+              return 'Enter a valid phone number (7–15 digits)';
+            }
+            return null;
           },
         ),
         const SizedBox(height: AppSpace.xl),

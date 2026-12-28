@@ -288,6 +288,18 @@ export function buildOpenApiSpec(apiPrefix: string): Record<string, unknown> {
           },
         },
       },
+      [`${apiPrefix}/me/change-password`]: {
+        post: {
+          tags: ['Users'],
+          security: bearerSecurity,
+          summary: 'Change current password while signed in',
+          responses: {
+            '200': { description: 'Password updated' },
+            '400': { description: 'Invalid password input' },
+            '401': { description: 'Current password is incorrect' },
+          },
+        },
+      },
       [`${apiPrefix}/kyc/status`]: {
         get: {
           tags: ['KYC'],

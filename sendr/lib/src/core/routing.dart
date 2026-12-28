@@ -7,6 +7,7 @@ import '../core/theme/tokens.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/auth/signup_screen.dart';
 import '../features/auth/login_screen.dart';
+import '../features/auth/forgot_password_screen.dart';
 import '../features/auth/otp_verification_screen.dart';
 import '../features/auth/create_pin_screen.dart';
 import '../features/auth/pin_unlock_screen.dart';
@@ -470,8 +471,20 @@ GoRouter router(RouterRef ref) {
         path: '/login',
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
-          child: const LoginScreen(),
+          child: LoginScreen(
+            initialEmail: state.uri.queryParameters['email'],
+          ),
           transitionType: SendrTransitionType.slideUp,
+        ),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        pageBuilder: (context, state) => buildSendrTransitionPage(
+          state: state,
+          child: ForgotPasswordScreen(
+            initialEmail: state.uri.queryParameters['email'],
+          ),
+          transitionType: SendrTransitionType.slideRight,
         ),
       ),
       GoRoute(
@@ -797,6 +810,7 @@ String? redirectForAuthState(
     '/welcome',
     '/signup',
     '/login',
+    '/forgot-password',
     '/intro',
     '/terms',
     '/privacy',

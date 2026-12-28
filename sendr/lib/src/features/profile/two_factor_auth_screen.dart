@@ -138,6 +138,192 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
     }
   }
 
+  Future<void> _changePassword() async {
+    final currentCtrl = TextEditingController();
+    final nextCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    String? errorText;
+
+    final result = await showDialog<({String current, String next})>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Change password'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: currentCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Current password'),
+              ),
+              const SizedBox(height: AppSpace.sm),
+              TextField(
+                controller: nextCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'New password (min 8 chars)',
+                ),
+              ),
+              const SizedBox(height: AppSpace.sm),
+              TextField(
+                controller: confirmCtrl,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: 'Confirm new password',
+                  errorText: errorText,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (currentCtrl.text.isEmpty) {
+                  setDialogState(() => errorText = 'Enter your current password');
+                  return;
+                }
+                if (nextCtrl.text.length < 8) {
+                  setDialogState(
+                    () => errorText = 'New password must be at least 8 characters',
+                  );
+                  return;
+                }
+                if (nextCtrl.text != confirmCtrl.text) {
+                  setDialogState(() => errorText = 'Passwords do not match');
+                  return;
+                }
+                Navigator.pop(dialogContext, (
+                  current: currentCtrl.text,
+                  next: nextCtrl.text,
+                ));
+              },
+              child: const Text('Update password'),
+            ),
+          ],
+        ),
+      ),
+    );
+    currentCtrl.dispose();
+    nextCtrl.dispose();
+    confirmCtrl.dispose();
+
+    if (result == null || !mounted) return;
+    try {
+      await ref.read(authServiceProvider.notifier).changePassword(
+            currentPassword: result.current,
+            newPassword: result.next,
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Password updated.')),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    }
+  }
+
+  Future<void> _verifyEmail() async {
+    final tokenCtrl = TextEditingController();
+    String? errorText;
+    final token = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Verify your email'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Paste the verification token sent to your email (check Mailpit in local dev), or resend a fresh token.',
+              ),
+              const SizedBox(height: AppSpace.md),
+              TextField(
+                controller: tokenCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Verification token',
+                  errorText: errorText,
+                ),
+              ),
+              const SizedBox(height: AppSpace.sm),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () async {
+                    try {
+                      final already = await ref
+                          .read(authServiceProvider.notifier)
+                          .resendEmailVerification();
+                      if (!dialogContext.mounted) return;
+                      if (already) {
+                        Navigator.pop(dialogContext);
+                      }
+                      if (mounted) {
+                        ScaffoldMessenger.of(this.context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              already
+                                  ? 'Your email is already verified.'
+                                  : 'Verification email sent.',
+                            ),
+                          ),
+                        );
+                      }
+                    } catch (_) {}
+                  },
+                  child: const Text('Resend verification email'),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final raw = tokenCtrl.text.trim();
+                if (raw.length < 20) {
+                  setDialogState(
+                    () => errorText = 'Paste the full verification token',
+                  );
+                  return;
+                }
+                Navigator.pop(dialogContext, raw);
+              },
+              child: const Text('Verify'),
+            ),
+          ],
+        ),
+      ),
+    );
+    tokenCtrl.dispose();
+
+    if (token == null || !mounted) return;
+    try {
+      await ref.read(authServiceProvider.notifier).verifyEmailToken(token);
+      await _loadSecurityOverview();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Email verified.')),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final pinConfigured = ref.watch(authServiceProvider).pinConfigured;
@@ -171,6 +357,58 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
                         child: Text(pinConfigured ? 'Change' : 'Set up'),
                       ),
                     ),
+                    if (ref.watch(useBackendApiProvider)) ...[
+                      const Divider(height: 1),
+                      ListTile(
+                        key: const ValueKey('security-change-password-tile'),
+                        leading: const Icon(
+                          Icons.lock_reset_rounded,
+                          color: AppColors.primary,
+                        ),
+                        title: const Text(
+                          'Account password',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: const Text(
+                          'Update your sign-in password',
+                        ),
+                        trailing: TextButton(
+                          onPressed: _changePassword,
+                          child: const Text('Change'),
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        key: const ValueKey('security-verify-email-tile'),
+                        leading: Icon(
+                          _emailVerified
+                              ? Icons.mark_email_read_outlined
+                              : Icons.mark_email_unread_outlined,
+                          color: _emailVerified
+                              ? AppColors.success
+                              : AppColors.warning,
+                        ),
+                        title: const Text(
+                          'Email verification',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          _emailVerified
+                              ? 'Email address verified'
+                              : 'Verify your email with token',
+                        ),
+                        trailing: _emailVerified
+                            ? const Icon(
+                                Icons.check_circle_rounded,
+                                color: AppColors.success,
+                                size: 20,
+                              )
+                            : TextButton(
+                                onPressed: _verifyEmail,
+                                child: const Text('Verify'),
+                              ),
+                      ),
+                    ],
                     const Divider(height: 1),
                     SwitchListTile(
                       secondary: const Icon(

@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
@@ -44,6 +47,10 @@ final notificationPreferencesProvider = StateProvider<Map<String, bool>>(
     'Offers and rewards': false,
   },
 );
+
+const _prefLangKey = 'sendr.pref.language.v1';
+const _prefCurrencyKey = 'sendr.pref.currency.v1';
+const _prefNotifsKey = 'sendr.pref.notifications.v1';
 
 class IntroCarouselScreen extends StatefulWidget {
   const IntroCarouselScreen({super.key});
@@ -349,6 +356,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late final TextEditingController _name;
   late final TextEditingController _email;
   late final TextEditingController _phone;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -367,9 +375,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
+    if (_saving) return;
+    final usingBackend = ref.read(useBackendApiProvider);
     if (_name.text.trim().isEmpty ||
-        !_email.text.contains('@') ||
+        (!usingBackend && !_email.text.contains('@')) ||
         _phone.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -378,59 +388,85 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       );
       return;
     }
-    ref.read(authServiceProvider.notifier).updateProfile(
-      fullName: _name.text.trim(),
-      email: _email.text.trim(),
-      phone: _phone.text.trim(),
-    );
-    context.pop();
+    setState(() => _saving = true);
+    try {
+      await ref.read(authServiceProvider.notifier).updateProfile(
+            fullName: _name.text.trim(),
+            email: usingBackend ? null : _email.text.trim(),
+            phone: _phone.text.trim(),
+          );
+      if (!mounted) return;
+      context.pop();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not update profile: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
-  Widget build(BuildContext context) => AppScaffold(
-    title: 'Personal details',
-    padding: EdgeInsets.zero,
-    body: ListView(
-      padding: const EdgeInsets.all(AppSpace.xxl),
-      children: [
-        const Text(
-          'Edit your details',
-          style: TextStyle(fontSize: AppFontSize.f24, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: AppSpace.xxl),
-        _ProfileField(controller: _name, label: 'Full name'),
-        const SizedBox(height: AppSpace.fourteen),
-        _ProfileField(
-          controller: _email,
-          label: 'Email',
-          keyboardType: TextInputType.emailAddress,
-        ),
-        const SizedBox(height: AppSpace.fourteen),
-        _ProfileField(
-          controller: _phone,
-          label: 'Phone',
-          keyboardType: TextInputType.phone,
-        ),
-        const SizedBox(height: AppSpace.xxl),
-        FilledButton(onPressed: _save, child: const Text('Save changes')),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final usingBackend = ref.watch(useBackendApiProvider);
+    return AppScaffold(
+      title: 'Personal details',
+      padding: EdgeInsets.zero,
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpace.xxl),
+        children: [
+          const Text(
+            'Edit your details',
+            style: TextStyle(fontSize: AppFontSize.f24, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: AppSpace.xxl),
+          _ProfileField(controller: _name, label: 'Full name'),
+          const SizedBox(height: AppSpace.fourteen),
+          _ProfileField(
+            controller: _email,
+            label: usingBackend ? 'Email (read-only)' : 'Email',
+            keyboardType: TextInputType.emailAddress,
+            readOnly: usingBackend,
+          ),
+          const SizedBox(height: AppSpace.fourteen),
+          _ProfileField(
+            controller: _phone,
+            label: 'Phone',
+            keyboardType: TextInputType.phone,
+          ),
+          const SizedBox(height: AppSpace.xxl),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: Text(_saving ? 'Saving...' : 'Save changes'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ProfileField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
   final TextInputType? keyboardType;
+  final bool readOnly;
   const _ProfileField({
     required this.controller,
     required this.label,
     this.keyboardType,
+    this.readOnly = false,
   });
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
     keyboardType: keyboardType,
+    readOnly: readOnly,
     decoration: InputDecoration(
       labelText: label,
       filled: true,
@@ -440,11 +476,45 @@ class _ProfileField extends StatelessWidget {
   );
 }
 
-class AppPreferencesScreen extends ConsumerWidget {
+class AppPreferencesScreen extends ConsumerStatefulWidget {
   const AppPreferencesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AppPreferencesScreen> createState() =>
+      _AppPreferencesScreenState();
+}
+
+class _AppPreferencesScreenState extends ConsumerState<AppPreferencesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_loadPrefs);
+  }
+
+  Future<void> _loadPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedLang = prefs.getString(_prefLangKey);
+      final savedCurrency = prefs.getString(_prefCurrencyKey);
+      if (!mounted) return;
+      if (savedLang != null) {
+        ref.read(demoLanguageProvider.notifier).state = savedLang;
+      }
+      if (savedCurrency != null) {
+        ref.read(demoCurrencyProvider.notifier).state = savedCurrency;
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveString(String key, String value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(key, value);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final language = ref.watch(demoLanguageProvider);
     final currency = ref.watch(demoCurrencyProvider);
     return AppScaffold(
@@ -473,6 +543,7 @@ class AppPreferencesScreen extends ConsumerWidget {
             onChanged: (value) {
               if (value != null) {
                 ref.read(demoLanguageProvider.notifier).state = value;
+                _saveString(_prefLangKey, value);
               }
             },
           ),
@@ -492,6 +563,7 @@ class AppPreferencesScreen extends ConsumerWidget {
             onChanged: (value) {
               if (value != null) {
                 ref.read(demoCurrencyProvider.notifier).state = value;
+                _saveString(_prefCurrencyKey, value);
               }
             },
           ),
@@ -506,11 +578,49 @@ class AppPreferencesScreen extends ConsumerWidget {
   }
 }
 
-class NotificationPreferencesScreen extends ConsumerWidget {
+class NotificationPreferencesScreen extends ConsumerStatefulWidget {
   const NotificationPreferencesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationPreferencesScreen> createState() =>
+      _NotificationPreferencesScreenState();
+}
+
+class _NotificationPreferencesScreenState
+    extends ConsumerState<NotificationPreferencesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_loadNotifPrefs);
+  }
+
+  Future<void> _loadNotifPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_prefNotifsKey);
+      if (raw == null || !mounted) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        final current = ref.read(notificationPreferencesProvider);
+        ref.read(notificationPreferencesProvider.notifier).state = {
+          for (final entry in current.entries)
+            entry.key: decoded[entry.key] is bool
+                ? decoded[entry.key] as bool
+                : entry.value,
+        };
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveNotifPrefs(Map<String, bool> next) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefNotifsKey, jsonEncode(next));
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final preferences = ref.watch(notificationPreferencesProvider);
     return AppScaffold(
       title: 'Notification preferences',
@@ -534,10 +644,12 @@ class NotificationPreferencesScreen extends ConsumerWidget {
                 value: entry.value,
                 activeThumbColor: AppColors.primary,
                 onChanged: (value) {
-                  ref.read(notificationPreferencesProvider.notifier).state = {
+                  final next = {
                     ...preferences,
                     entry.key: value,
                   };
+                  ref.read(notificationPreferencesProvider.notifier).state = next;
+                  _saveNotifPrefs(next);
                 },
               ),
             ),

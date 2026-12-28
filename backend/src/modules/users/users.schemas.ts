@@ -55,6 +55,14 @@ export const verifyPinSchema = z.object({
   pin: z.string().regex(/^\d{6}$/, 'PIN must be exactly 6 digits'),
 });
 
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required').max(128),
+  newPassword: z
+    .string()
+    .min(8, 'New password must be at least 8 characters')
+    .max(128, 'New password must be at most 128 characters'),
+});
+
 export const sessionIdParamsSchema = z.object({
   id: z.string().uuid('Invalid session ID'),
 });
@@ -62,3 +70,4 @@ export const sessionIdParamsSchema = z.object({
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type SetPinInput = z.infer<typeof setPinSchema>;
 export type VerifyPinInput = z.infer<typeof verifyPinSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

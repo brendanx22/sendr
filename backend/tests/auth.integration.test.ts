@@ -321,5 +321,28 @@ describe('Auth & Users API (PostgreSQL integration)', () => {
       .post('/api/v1/auth/login')
       .send({ email, password: 'NewStrongPassword456!' });
     expect(newLogin.status).toBe(200);
+
+    // Signed-in password change rejects wrong current password and succeeds with valid one
+    const freshAccess = newLogin.body.data.accessToken as string;
+    const badChange = await request(app)
+      .post('/api/v1/me/change-password')
+      .set('Authorization', `Bearer ${freshAccess}`)
+      .send({ currentPassword: 'WrongPassword!', newPassword: 'ChangedPassword789!' });
+    expect(badChange.status).toBe(401);
+
+    const goodChange = await request(app)
+      .post('/api/v1/me/change-password')
+      .set('Authorization', `Bearer ${freshAccess}`)
+      .send({
+        currentPassword: 'NewStrongPassword456!',
+        newPassword: 'ChangedPassword789!',
+      });
+    expect(goodChange.status).toBe(200);
+    expect(goodChange.body.data.passwordChanged).toBe(true);
+
+    const changedLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email, password: 'ChangedPassword789!' });
+    expect(changedLogin.status).toBe(200);
   });
 });

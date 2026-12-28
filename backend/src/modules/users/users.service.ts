@@ -10,7 +10,12 @@ import {
 } from '../../shared/errors';
 import { isWeakPin } from '../../shared/pin';
 import { RequestMeta } from '../auth/auth.service';
-import { SetPinInput, UpdateProfileInput, VerifyPinInput } from './users.schemas';
+import {
+  ChangePasswordInput,
+  SetPinInput,
+  UpdateProfileInput,
+  VerifyPinInput,
+} from './users.schemas';
 
 const MAX_PIN_ATTEMPTS = 5;
 const PIN_LOCKOUT_MS = 30_000;
@@ -308,5 +313,59 @@ export class UsersService {
     }
 
     return { verified: true };
+  }
+
+  async changePassword(
+    userId: string,
+    currentSessionId: string,
+    input: ChangePasswordInput,
+    meta: RequestMeta
+  ) {
+    if (input.currentPassword === input.newPassword) {
+      throw new BadRequestError(
+        'New password must be different from your current password',
+        'PASSWORD_UNCHANGED'
+      );
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+
+    const matches = await verifySecret(input.currentPassword, user.passwordHash);
+    if (!matches) {
+      throw new UnauthorizedError('Current password is incorrect', 'INVALID_CREDENTIALS');
+    }
+
+    const passwordHash = await hashSecret(input.newPassword);
+    const now = new Date();
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          passwordHash,
+          failedLoginAttempts: 0,
+          loginLockedUntil: null,
+        },
+      });
+      // Revoke other sessions while keeping the caller's current session active.
+      await tx.session.updateMany({
+        where: { userId, id: { not: currentSessionId }, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      await recordAuditEvent(tx, {
+        actorUserId: userId,
+        actorRole: user.role,
+        action: 'PASSWORD_CHANGED',
+        targetType: 'User',
+        targetId: userId,
+        ipAddress: meta.ipAddress,
+        requestId: meta.requestId,
+      });
+    });
+
+    return { passwordChanged: true };
   }
 }

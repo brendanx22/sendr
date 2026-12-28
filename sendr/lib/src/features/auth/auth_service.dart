@@ -565,6 +565,27 @@ class AuthService extends _$AuthService {
     );
   }
 
+  Future<bool> resendEmailVerification() async {
+    if (!_useBackend) return false;
+    final res = await _api.post('/auth/resend-verification', data: {})
+        as Map<String, dynamic>?;
+    return res?['alreadyVerified'] == true;
+  }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    if (!_useBackend) return;
+    await _api.post(
+      '/me/change-password',
+      data: {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      },
+    );
+  }
+
   Future<void> verifyOtp(String otp) async {
     // Mock OTP verification — '000000' simulates an invalid code so the
     // error state can be exercised in the demo.

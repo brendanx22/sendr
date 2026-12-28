@@ -10,6 +10,7 @@ void main() {
       expect(redirectForAuthState(authState, '/welcome'), isNull);
       expect(redirectForAuthState(authState, '/signup'), isNull);
       expect(redirectForAuthState(authState, '/login'), isNull);
+      expect(redirectForAuthState(authState, '/forgot-password'), isNull);
     });
 
     test('sends unauthenticated users away from protected routes', () {

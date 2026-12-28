@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../core/config/app_config.dart';
 import '../../core/config/corridors.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/app_widgets.dart';
+import '../auth/auth_service.dart';
 
 class LimitsScreen extends ConsumerStatefulWidget {
   const LimitsScreen({super.key});
@@ -49,6 +51,8 @@ class _LimitsScreenState extends ConsumerState<LimitsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final kycStatus = ref.watch(authServiceProvider.select((a) => a.kycStatus));
+    final isApproved = kycStatus == KycStatus.approved;
     final corridor = kCorridors.first;
     final dailyMax = _dailyMax > 0 ? _dailyMax : 1000.0;
     final monthlyMax = dailyMax * 10;
@@ -62,7 +66,7 @@ class _LimitsScreenState extends ConsumerState<LimitsScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Current Tier Card
-              _CurrentTierCard(),
+              _CurrentTierCard(kycStatus: kycStatus),
               const SizedBox(height: AppSpace.xxl),
 
               // Limits Progress
@@ -110,22 +114,24 @@ class _LimitsScreenState extends ConsumerState<LimitsScreen> {
               _VerificationTierCard(
                 tier: 'Tier 1',
                 title: 'Basic',
-                status: 'Completed',
+                status: isApproved ? 'Completed' : 'Current tier',
                 limits: ['£1,000 daily', '£10,000 monthly', '£5,000 per transfer'],
                 icon: Icons.check_circle_rounded,
                 iconColor: AppColors.success,
-                isCurrent: true,
+                isCurrent: !isApproved,
               ),
               const SizedBox(height: AppSpace.fourteen),
               _VerificationTierCard(
                 tier: 'Tier 2',
                 title: 'Enhanced',
-                status: 'Approved KYC unlocks higher daily limit',
+                status: isApproved
+                    ? 'Active (KYC Approved)'
+                    : 'Approved KYC unlocks higher daily limit',
                 limits: ['£10,000 daily', '£100,000 monthly', '£5,000 per transfer'],
-                icon: Icons.lock_rounded,
-                iconColor: AppColors.textSecondary,
-                isCurrent: false,
-                onTap: () => _showUpgradeDialog(context),
+                icon: isApproved ? Icons.verified_rounded : Icons.lock_rounded,
+                iconColor: isApproved ? AppColors.success : AppColors.textSecondary,
+                isCurrent: isApproved,
+                onTap: isApproved ? null : () => _showUpgradeDialog(context, kycStatus),
               ),
               const SizedBox(height: AppSpace.fourteen),
               _VerificationTierCard(
@@ -136,7 +142,7 @@ class _LimitsScreenState extends ConsumerState<LimitsScreen> {
                 icon: Icons.lock_rounded,
                 iconColor: AppColors.textSecondary,
                 isCurrent: false,
-                onTap: () => _showUpgradeDialog(context),
+                onTap: () => _showUpgradeDialog(context, kycStatus),
               ),
               const SizedBox(height: AppSpace.xxxl),
 
@@ -154,13 +160,16 @@ class _LimitsScreenState extends ConsumerState<LimitsScreen> {
     );
   }
 
-  void _showUpgradeDialog(BuildContext context) {
+  void _showUpgradeDialog(BuildContext context, KycStatus kycStatus) {
+    final needsKyc = kycStatus != KycStatus.approved;
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Upgrade Verification'),
-        content: const Text(
-          'To upgrade your verification level, you\'ll need to provide additional documentation. This process typically takes 1-2 business days.',
+        content: Text(
+          needsKyc
+              ? 'Complete simulated identity verification (KYC) to unlock Tier 2 limits, or reach out to support for assistance.'
+              : 'Higher limits require manual compliance review once authorised partner tiers launch. Contact support to register interest.',
         ),
         actions: [
           TextButton(
@@ -171,11 +180,9 @@ class _LimitsScreenState extends ConsumerState<LimitsScreen> {
           FilledButton(
             onPressed: () {
               Navigator.pop(dialogContext);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Verification flow initiated')),
-              );
+              context.push(needsKyc ? '/kyc/document' : '/support');
             },
-            child: const Text('Start Upgrade'),
+            child: Text(needsKyc ? 'Start Upgrade' : 'Contact support'),
           ),
         ],
       ),
@@ -185,8 +192,22 @@ class _LimitsScreenState extends ConsumerState<LimitsScreen> {
 }
 
 class _CurrentTierCard extends StatelessWidget {
+  final KycStatus kycStatus;
+
+  const _CurrentTierCard({required this.kycStatus});
+
   @override
   Widget build(BuildContext context) {
+    final isApproved = kycStatus == KycStatus.approved;
+    final tierTitle = isApproved ? 'Tier 2 - Enhanced' : 'Tier 1 - Basic';
+    final tierDesc = switch (kycStatus) {
+      KycStatus.approved => 'Identity verified (Test Mode)',
+      KycStatus.pending || KycStatus.inProgress =>
+        'Identity verification is pending review',
+      KycStatus.rejected || KycStatus.needsMoreInfo =>
+        'Additional identity verification details required',
+      KycStatus.notStarted => 'Complete identity verification to unlock higher limits',
+    };
     return Container(
       padding: const EdgeInsets.all(AppSpace.xxl),
       decoration: BoxDecoration(
@@ -230,18 +251,18 @@ class _CurrentTierCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpace.lg),
-          const Text(
-            'Tier 1 - Basic',
-            style: TextStyle(
+          Text(
+            tierTitle,
+            style: const TextStyle(
               color: AppColors.textOnDark,
               fontSize: AppFontSize.f24,
               fontWeight: FontWeight.w900,
             ),
           ),
           const SizedBox(height: AppSpace.sm),
-          const Text(
-            'You have completed basic verification',
-            style: TextStyle(
+          Text(
+            tierDesc,
+            style: const TextStyle(
               color: AppColors.textOnDarkBright,
               fontSize: AppFontSize.f14,
               fontWeight: FontWeight.w500,

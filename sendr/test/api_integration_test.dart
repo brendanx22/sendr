@@ -14,6 +14,7 @@ import 'package:sendr/src/core/config/countries.dart';
 import 'package:sendr/src/core/money/money.dart';
 import 'package:sendr/src/core/network/api_client.dart';
 import 'package:sendr/src/features/auth/auth_service.dart';
+import 'package:sendr/src/features/auth/forgot_password_screen.dart';
 import 'package:sendr/src/features/auth/login_screen.dart';
 import 'package:sendr/src/features/auth/pin_unlock_screen.dart';
 import 'package:sendr/src/features/auth/signup_screen.dart';
@@ -1449,6 +1450,92 @@ void main() {
 
         expect(revoked, isTrue);
         expect(find.text('Chrome on Windows'), findsNothing);
+        expect(find.byKey(const ValueKey('security-change-password-tile')), findsOneWidget);
+        expect(find.byKey(const ValueKey('security-verify-email-tile')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'ForgotPasswordScreen requests reset token and submits new password',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final storage = _InMemoryTokenStorage();
+        var forgotCalled = false;
+        var resetCalled = false;
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+        dio.httpClientAdapter = _StubAdapter((options) {
+          if (options.path == '/auth/forgot-password') {
+            forgotCalled = true;
+            expect((options.data as Map)['email'], 'ada@sendr.test');
+            return (
+              statusCode: 200,
+              body: {'success': true, 'data': {'message': 'Sent'}},
+            );
+          }
+          if (options.path == '/auth/reset-password') {
+            resetCalled = true;
+            final body = options.data as Map<String, dynamic>;
+            expect(body['token'], 'tok_12345678901234567890');
+            expect(body['newPassword'], 'NewPass123!');
+            return (
+              statusCode: 200,
+              body: {'success': true, 'data': {'passwordReset': true}},
+            );
+          }
+          return (statusCode: 404, body: {'success': false});
+        });
+
+        final client = ApiClient(
+          baseUrl: 'http://localhost:4000/api/v1',
+          tokenStorage: storage,
+          dio: dio,
+        );
+        final container = ProviderContainer(
+          overrides: [
+            useBackendApiProvider.overrideWithValue(true),
+            apiClientProvider.overrideWithValue(client),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme.copyWith(
+                splashFactory: InkRipple.splashFactory,
+              ),
+              home: const ForgotPasswordScreen(initialEmail: 'ada@sendr.test'),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.byKey(const ValueKey('forgot-email-field')), findsOneWidget);
+        await tester.tap(find.text('Send reset token'));
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(forgotCalled, isTrue);
+        expect(find.byKey(const ValueKey('forgot-token-field')), findsOneWidget);
+
+        await tester.enterText(
+          find.byKey(const ValueKey('forgot-token-field')),
+          'tok_12345678901234567890',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('forgot-new-password-field')),
+          'NewPass123!',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('forgot-confirm-password-field')),
+          'NewPass123!',
+        );
+
+        await container.read(authServiceProvider.notifier).confirmPasswordReset(
+              token: 'tok_12345678901234567890',
+              newPassword: 'NewPass123!',
+            );
+        expect(resetCalled, isTrue);
       },
     );
   });

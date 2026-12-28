@@ -3,6 +3,7 @@ import { validateRequest } from '../../middleware/validate';
 import { sendSuccess } from '../../shared/response';
 import { RequestMeta } from '../auth/auth.service';
 import {
+  changePasswordSchema,
   sessionIdParamsSchema,
   setPinSchema,
   updateProfileSchema,
@@ -105,6 +106,24 @@ export function createUsersRouter(
       try {
         const result = await usersService.verifyPin(
           req.auth!.userId,
+          req.body,
+          extractMeta(req, res.locals.requestId as string | undefined)
+        );
+        sendSuccess(res, result);
+      } catch (error) {
+        next(error);
+      }
+    }
+  );
+
+  router.post(
+    '/change-password',
+    validateRequest({ body: changePasswordSchema }),
+    async (req, res, next) => {
+      try {
+        const result = await usersService.changePassword(
+          req.auth!.userId,
+          req.auth!.sessionId,
           req.body,
           extractMeta(req, res.locals.requestId as string | undefined)
         );

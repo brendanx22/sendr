@@ -8,7 +8,9 @@ import 'auth_form_ui.dart';
 import 'auth_service.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  final String? initialEmail;
+
+  const LoginScreen({super.key, this.initialEmail});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -28,6 +30,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   void initState() {
     super.initState();
+    final initial = widget.initialEmail?.trim() ?? '';
+    if (initial.isNotEmpty) {
+      _emailController.text = initial;
+    }
     Future.microtask(() async {
       final remembered = await ref
           .read(authServiceProvider.notifier)
@@ -88,74 +94,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  Future<void> _showPasswordHelp() async {
-    if (!ref.read(useBackendApiProvider)) {
-      final openSupport = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Reset your password'),
-          content: const Text(
-            'Password resets for this demo are handled by SendR support.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Contact support'),
-            ),
-          ],
-        ),
-      );
-      if (openSupport == true && mounted) context.push('/support');
-      return;
-    }
-
-    final emailCtrl = TextEditingController(text: _emailController.text.trim());
-    final sent = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Reset your password'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Enter your email to receive a password reset token (check Mailpit in local dev).',
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Email address'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Send reset email'),
-          ),
-        ],
-      ),
+  void _openForgotPassword() {
+    final email = _emailController.text.trim();
+    context.push(
+      Uri(
+        path: '/forgot-password',
+        queryParameters: email.isEmpty ? null : {'email': email},
+      ).toString(),
     );
-    final email = emailCtrl.text.trim();
-    emailCtrl.dispose();
-
-    if (sent == true && email.isNotEmpty && mounted) {
-      await ref.read(authServiceProvider.notifier).requestPasswordReset(email);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('If that email exists, a reset token has been sent.'),
-        ),
-      );
-    }
   }
 
   void _goBack() {
@@ -280,7 +226,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const Spacer(),
                     TextButton(
-                      onPressed: _showPasswordHelp,
+                      key: const ValueKey('login-forgot-password-button'),
+                      onPressed: _openForgotPassword,
                       style: TextButton.styleFrom(
                         foregroundColor: authAccentColor,
                         padding: EdgeInsets.zero,

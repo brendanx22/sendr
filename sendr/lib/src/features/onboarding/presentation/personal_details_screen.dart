@@ -811,40 +811,43 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
                           ],
                         ),
                       )
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (var i = 0; i < _inlineSuggestions.length && i < 5; i++) ...[
-                            if (i > 0) const Divider(height: 1),
-                            ListTile(
-                              dense: true,
-                              leading: const Icon(
-                                Icons.location_on_outlined,
-                                color: AppColors.primary,
-                                size: 20,
-                              ),
-                              title: Text(
-                                _inlineSuggestions[i].line1,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
-                                  fontSize: AppFontSize.f13,
-                                ),
-                              ),
-                              subtitle: Text(
-                                _inlineSuggestions[i].displaySubtitle,
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: AppFontSize.f12,
-                                ),
-                              ),
-                              onTap: () => _applySuggestion(
-                                _inlineSuggestions[i],
-                                config,
+                    : ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 280),
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          padding: EdgeInsets.zero,
+                          itemCount: _inlineSuggestions.length > 10
+                              ? 10
+                              : _inlineSuggestions.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          itemBuilder: (_, i) => ListTile(
+                            dense: true,
+                            leading: const Icon(
+                              Icons.location_on_outlined,
+                              color: AppColors.primary,
+                              size: 20,
+                            ),
+                            title: Text(
+                              _inlineSuggestions[i].line1,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                                fontSize: AppFontSize.f13,
                               ),
                             ),
-                          ],
-                        ],
+                            subtitle: Text(
+                              _inlineSuggestions[i].displaySubtitle,
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: AppFontSize.f12,
+                              ),
+                            ),
+                            onTap: () => _applySuggestion(
+                              _inlineSuggestions[i],
+                              config,
+                            ),
+                          ),
+                        ),
                       ),
               ),
             ],

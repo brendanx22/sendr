@@ -690,6 +690,51 @@ void main() {
       expect(ngResults.first.postalCode, '900001');
     });
 
+    test('AddressLookupService merges Photon prefix autocomplete with country bias',
+        () async {
+      final dio = Dio();
+      dio.httpClientAdapter = _StubAdapter((options) {
+        if (options.uri.host.contains('photon.komoot.io')) {
+          expect(options.queryParameters['limit'], 25);
+          return (
+            statusCode: 200,
+            body: {
+              'features': [
+                {
+                  'properties': {
+                    'countrycode': 'NG',
+                    'housenumber': '47',
+                    'street': 'Adeola Odeku Street',
+                    'name': 'Spar',
+                    'city': 'Lagos',
+                    'state': 'Lagos',
+                    'postcode': '101241',
+                  },
+                },
+                {
+                  'properties': {
+                    'countrycode': 'GB',
+                    'street': 'Adeola Test UK',
+                    'city': 'London',
+                  },
+                },
+              ],
+            },
+          );
+        }
+        return (statusCode: 404, body: {'status': 404});
+      });
+
+      final service = AddressLookupService(dio: dio);
+      final results = await service.search(
+        countryIso: 'NG',
+        query: 'Adeola',
+      );
+
+      expect(results.any((r) => r.line1.contains('Spar, 47 Adeola Odeku Street')), isTrue);
+      expect(results.every((r) => r.countryIso == 'NG'), isTrue);
+    });
+
     testWidgets(
       'PersonalDetails address step uses selected residence country and Find my address fills fields',
       (tester) async {

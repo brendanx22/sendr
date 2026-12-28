@@ -53,9 +53,11 @@ typedef PositionFetcher = Future<({double latitude, double longitude})> Function
 
 /// Country-filtered live address autocomplete + device GPS reverse geocoding.
 ///
-/// Uses free OpenStreetMap Nominatim + Photon search APIs filtered by the
-/// chosen residence country (`countrycodes=<iso>`) and `postcodes.io` for UK
-/// postcodes, falling back cleanly to a country-matched local catalog when offline.
+/// Queries OpenStreetMap Photon (prefix-matching autocomplete biased to the
+/// chosen country), OpenStreetMap Nominatim (`countrycodes=<iso>`), and
+/// `postcodes.io` (for UK partial & full postcodes) in parallel, merging and
+/// deduplicating up to 15 results. Falls back cleanly to a local catalog when
+/// offline.
 class AddressLookupService {
   AddressLookupService({
     Dio? dio,
@@ -77,6 +79,15 @@ class AddressLookupService {
   final Dio _dio;
   final bool enableNetworkLookup;
   final PositionFetcher? _positionFetcher;
+
+  static const Map<String, ({String name, double lat, double lon})>
+      _countryBias = {
+    'GB': (name: 'United Kingdom', lat: 51.5074, lon: -0.1278),
+    'NG': (name: 'Nigeria', lat: 6.5244, lon: 3.3792),
+    'US': (name: 'United States', lat: 40.7128, lon: -74.0060),
+    'CA': (name: 'Canada', lat: 43.6532, lon: -79.3832),
+    'GH': (name: 'Ghana', lat: 5.6037, lon: -0.1870),
+  };
 
   static const List<AddressSuggestion> _catalog = [
     // United Kingdom (GB)
@@ -240,41 +251,61 @@ class AddressLookupService {
       return _catalog.where((item) => item.countryIso == iso).toList();
     }
 
-    if (enableNetworkLookup && rawQuery.length >= 2) {
-      // 1. Live Google-Maps-style autocomplete via OpenStreetMap Nominatim
-      final nominatim = await _searchNominatim(iso, rawQuery);
-      if (nominatim.isNotEmpty) {
-        return nominatim;
-      }
+    final merged = <AddressSuggestion>[];
+    final seen = <String>{};
 
-      // 2. Fallback autocomplete via Photon (Komoot) filtered to country
-      final photon = await _searchPhoton(iso, rawQuery);
-      if (photon.isNotEmpty) {
-        return photon;
-      }
-
-      // 3. UK postcode fallback via postcodes.io
-      if (iso == 'GB' &&
-          compactQuery.length >= 5 &&
-          RegExp(r'^[a-z]{1,2}\d[a-z\d]?\d[a-z]{2}$').hasMatch(compactQuery)) {
-        final live = await _lookupUkPostcodeIo(compactQuery);
-        if (live.isNotEmpty) {
-          return live;
+    void addAllUnique(Iterable<AddressSuggestion> items) {
+      for (final s in items) {
+        if (s.countryIso.toUpperCase() != iso || s.line1.isEmpty) continue;
+        final key = '${s.line1}|${s.city}|${s.postalCode}'.toLowerCase();
+        if (seen.add(key)) {
+          merged.add(s);
         }
       }
     }
 
-    // Offline / test deterministic catalog fallback
+    if (enableNetworkLookup && rawQuery.length >= 2) {
+      final ukPostcodeFuture = (iso == 'GB' &&
+              RegExp(r'^[a-z]{1,2}\d').hasMatch(compactQuery))
+          ? _searchUkPostcodePrefixOrFull(compactQuery)
+          : Future<List<AddressSuggestion>>.value(const []);
+
+      // Run Photon (fast prefix autocomplete), Nominatim, and UK Postcodes.io
+      // concurrently and combine all unique country-matched results.
+      final results = await Future.wait([
+        _searchPhoton(iso, rawQuery),
+        _searchNominatim(iso, rawQuery),
+        ukPostcodeFuture,
+      ]);
+
+      addAllUnique(results[2]);
+      addAllUnique(results[0]);
+      addAllUnique(results[1]);
+
+      if (merged.length < 3) {
+        final countryName = _countryBias[iso]?.name;
+        if (countryName != null &&
+            !normalizedQuery.contains(countryName.toLowerCase())) {
+          final extraPhoton = await _searchPhoton(iso, '$rawQuery, $countryName');
+          addAllUnique(extraPhoton);
+        }
+      }
+    }
+
+    // Include matching local catalog items as instant fallback / supplement.
     final countryItems =
         _catalog.where((item) => item.countryIso == iso).toList();
-    return countryItems.where((item) {
+    final catalogMatches = countryItems.where((item) {
       final postcodeCompact =
           item.postalCode.toLowerCase().replaceAll(' ', '');
       return item.line1.toLowerCase().contains(normalizedQuery) ||
           item.city.toLowerCase().contains(normalizedQuery) ||
           item.regionOrState.toLowerCase().contains(normalizedQuery) ||
           postcodeCompact.contains(compactQuery);
-    }).toList();
+    });
+    addAllUnique(catalogMatches);
+
+    return merged.take(15).toList();
   }
 
   /// Requests device location permission, reads GPS coordinates, and reverse-
@@ -388,18 +419,15 @@ class AddressLookupService {
           'countrycodes': countryIso.toLowerCase(),
           'format': 'jsonv2',
           'addressdetails': 1,
-          'limit': 8,
+          'limit': 12,
         },
       );
       final items = response.data;
       if (items == null) return const [];
       final parsed = <AddressSuggestion>[];
-      final seen = <String>{};
       for (final raw in items.whereType<Map<String, dynamic>>()) {
         final s = _fromNominatimMap(raw, fallbackCountryIso: countryIso);
-        if (s == null || s.line1.isEmpty) continue;
-        final key = '${s.line1}|${s.city}|${s.postalCode}'.toLowerCase();
-        if (seen.add(key)) {
+        if (s != null && s.line1.isNotEmpty) {
           parsed.add(s);
         }
       }
@@ -414,43 +442,61 @@ class AddressLookupService {
     String query,
   ) async {
     try {
+      final bias = _countryBias[countryIso];
       final response = await _dio.get<Map<String, dynamic>>(
         'https://photon.komoot.io/api/',
-        queryParameters: {'q': query, 'limit': 12},
+        queryParameters: {
+          'q': query,
+          'limit': 25,
+          if (bias != null) 'lat': bias.lat,
+          if (bias != null) 'lon': bias.lon,
+        },
       );
       final features = response.data?['features'] as List<dynamic>? ?? const [];
       final parsed = <AddressSuggestion>[];
-      final seen = <String>{};
       for (final raw in features.whereType<Map<String, dynamic>>()) {
         final props = raw['properties'] as Map<String, dynamic>?;
         if (props == null) continue;
         final iso = (props['countrycode'] as String? ?? '').toUpperCase();
         if (iso != countryIso) continue;
+
         final house = (props['housenumber'] as String? ?? '').trim();
-        final street =
-            (props['street'] as String? ?? props['name'] as String? ?? '').trim();
-        final line1 = [house, street].where((s) => s.isNotEmpty).join(' ');
-        final city = (props['city'] as String? ??
-                props['county'] as String? ??
+        final street = (props['street'] as String? ?? '').trim();
+        final name = (props['name'] as String? ?? '').trim();
+        final streetPart = [house, street].where((s) => s.isNotEmpty).join(' ');
+        final line1 = switch ((streetPart.isNotEmpty, name.isNotEmpty)) {
+          (true, true) when !streetPart.toLowerCase().contains(name.toLowerCase()) =>
+            '$name, $streetPart',
+          (true, _) => streetPart,
+          (false, true) => name,
+          _ => '',
+        };
+
+        final locality = (props['locality'] as String? ??
                 props['district'] as String? ??
                 '')
             .trim();
-        final region = (props['state'] as String? ?? '').trim();
+        final city = (props['city'] as String? ??
+                props['county'] as String? ??
+                locality)
+            .trim();
+        final region = (props['state'] as String? ??
+                props['county'] as String? ??
+                '')
+            .trim();
         final postal = (props['postcode'] as String? ?? '').trim();
         if (line1.isEmpty) continue;
-        final suggestion = AddressSuggestion(
-          countryIso: iso,
-          line1: line1,
-          city: city.isNotEmpty ? city : region,
-          regionOrState: region,
-          postalCode: postal,
+
+        parsed.add(
+          AddressSuggestion(
+            countryIso: iso,
+            line1: line1,
+            line2: locality.isNotEmpty && locality != city ? locality : '',
+            city: city.isNotEmpty ? city : region,
+            regionOrState: region,
+            postalCode: postal,
+          ),
         );
-        final key =
-            '${suggestion.line1}|${suggestion.city}|${suggestion.postalCode}'
-                .toLowerCase();
-        if (seen.add(key)) {
-          parsed.add(suggestion);
-        }
       }
       return parsed;
     } catch (_) {
@@ -505,6 +551,29 @@ class AddressLookupService {
     );
   }
 
+  Future<List<AddressSuggestion>> _searchUkPostcodePrefixOrFull(
+    String compactPostcode,
+  ) async {
+    if (compactPostcode.length >= 5 &&
+        RegExp(r'^[a-z]{1,2}\d[a-z\d]?\d[a-z]{2}$').hasMatch(compactPostcode)) {
+      return _lookupUkPostcodeIo(compactPostcode);
+    }
+    try {
+      final ac = await _dio.get<Map<String, dynamic>>(
+        'https://api.postcodes.io/postcodes/${Uri.encodeComponent(compactPostcode)}/autocomplete',
+      );
+      final list = ac.data?['result'] as List<dynamic>? ?? const [];
+      if (list.isEmpty) return const [];
+      final firstFive = list.cast<String>().take(5).toList();
+      final detailResults = await Future.wait(
+        firstFive.map((pc) => _lookupUkPostcodeIo(pc.replaceAll(' ', '').toLowerCase())),
+      );
+      return [for (final batch in detailResults) ...batch];
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<List<AddressSuggestion>> _lookupUkPostcodeIo(
     String compactPostcode,
   ) async {
@@ -542,9 +611,7 @@ class AddressLookupService {
       return [
         AddressSuggestion(
           countryIso: 'GB',
-          line1: ward != null && ward.isNotEmpty
-              ? '1 High Street, $ward'
-              : '1 High Street',
+          line1: ward != null && ward.isNotEmpty ? '$ward ($formattedPostcode)' : formattedPostcode,
           city: city,
           regionOrState: region,
           postalCode: formattedPostcode,

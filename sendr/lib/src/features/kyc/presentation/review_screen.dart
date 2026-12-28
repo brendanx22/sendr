@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -72,9 +72,7 @@ class ReviewScreen extends ConsumerWidget {
             ),
           AppButton(
             label: AppStrings.kycSubmit,
-            onPressed: complete
-                ? () => context.go('/kyc/uploading')
-                : null,
+            onPressed: complete ? () => context.go('/kyc/uploading') : null,
           ),
         ],
       ),
@@ -107,7 +105,9 @@ class _CaptureRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Icon(
-              captured ? Icons.check_circle_rounded : Icons.photo_camera_outlined,
+              captured
+                  ? Icons.check_circle_rounded
+                  : Icons.photo_camera_outlined,
               color: captured ? AppColors.success : AppColors.textHint,
             ),
           ),

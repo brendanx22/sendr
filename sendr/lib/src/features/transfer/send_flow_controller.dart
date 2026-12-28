@@ -61,22 +61,22 @@ class SendFlowState {
     bool clearRecipient = false,
     bool clearPaymentMethod = false,
     bool clearError = false,
-  }) =>
-      SendFlowState(
-        sendAmount: clearAmount ? null : (sendAmount ?? this.sendAmount),
-        quote: clearQuote ? null : (quote ?? this.quote),
-        recipient: clearRecipient ? null : (recipient ?? this.recipient),
-        payoutMethod: payoutMethod ?? this.payoutMethod,
-        paymentMethod:
-            clearPaymentMethod ? null : (paymentMethod ?? this.paymentMethod),
-        purpose: purpose ?? this.purpose,
-        sourceOfFunds: sourceOfFunds ?? this.sourceOfFunds,
-        idempotencyKey: idempotencyKey ?? this.idempotencyKey,
-        transferId: transferId ?? this.transferId,
-        lastTransfer: lastTransfer ?? this.lastTransfer,
-        amountError: clearError ? null : (amountError ?? this.amountError),
-        quoteLoading: quoteLoading ?? this.quoteLoading,
-      );
+  }) => SendFlowState(
+    sendAmount: clearAmount ? null : (sendAmount ?? this.sendAmount),
+    quote: clearQuote ? null : (quote ?? this.quote),
+    recipient: clearRecipient ? null : (recipient ?? this.recipient),
+    payoutMethod: payoutMethod ?? this.payoutMethod,
+    paymentMethod: clearPaymentMethod
+        ? null
+        : (paymentMethod ?? this.paymentMethod),
+    purpose: purpose ?? this.purpose,
+    sourceOfFunds: sourceOfFunds ?? this.sourceOfFunds,
+    idempotencyKey: idempotencyKey ?? this.idempotencyKey,
+    transferId: transferId ?? this.transferId,
+    lastTransfer: lastTransfer ?? this.lastTransfer,
+    amountError: clearError ? null : (amountError ?? this.amountError),
+    quoteLoading: quoteLoading ?? this.quoteLoading,
+  );
 }
 
 class SendFlowController extends Notifier<SendFlowState?> {
@@ -266,5 +266,5 @@ class SendFlowController extends Notifier<SendFlowState?> {
 
 final sendFlowControllerProvider =
     NotifierProvider<SendFlowController, SendFlowState?>(
-  SendFlowController.new,
-);
+      SendFlowController.new,
+    );

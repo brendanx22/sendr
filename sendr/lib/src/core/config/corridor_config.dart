@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../money/money.dart';
@@ -106,8 +106,7 @@ class CorridorConfig {
   });
 
   /// Display helpers resolved from the country configs.
-  String get sendCountryName =>
-      countryNameFor(sendCountry) ?? sendCountry;
+  String get sendCountryName => countryNameFor(sendCountry) ?? sendCountry;
   String get receiveCountryName =>
       countryNameFor(receiveCountry) ?? receiveCountry;
   String get sendFlag => countryFlagFor(sendCountry);
@@ -162,8 +161,8 @@ class ReceiveCountrySelection extends Notifier<String?> {
 
 final receiveCountryProvider =
     NotifierProvider<ReceiveCountrySelection, String?>(
-  ReceiveCountrySelection.new,
-);
+      ReceiveCountrySelection.new,
+    );
 
 /// The active corridor: selected receive country if set and live, else the
 /// first live corridor for the user's send country.

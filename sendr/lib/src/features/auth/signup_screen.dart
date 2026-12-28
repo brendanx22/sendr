@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/config/countries.dart';
 import '../../core/config/country_config.dart';
 import '../../core/network/api_client.dart';
@@ -97,9 +98,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       context.push('/onboarding/country');
     } on ApiException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -160,7 +161,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             Flexible(
               child: Text(
                 'Already have an account?',
-                style: TextStyle(color: authMutedTextColor, fontSize: AppFontSize.f11),
+                style: TextStyle(
+                  color: authMutedTextColor,
+                  fontSize: AppFontSize.f11,
+                ),
               ),
             ),
             TextButton(
@@ -171,7 +175,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 minimumSize: const Size(0, 32),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              child: const Text('Sign in', style: TextStyle(fontSize: AppFontSize.f11)),
+              child: const Text(
+                'Sign in',
+                style: TextStyle(fontSize: AppFontSize.f11),
+              ),
             ),
           ],
         ),
@@ -362,7 +369,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       context: context,
       backgroundColor: AppColors.card,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.card),
+        ),
       ),
       builder: (sheetContext) => SafeArea(
         child: Padding(
@@ -571,24 +580,37 @@ class _TermsAgreement extends StatelessWidget {
             children: [
               Text(
                 'I agree to SendR’s',
-                style: TextStyle(color: authTextColor, fontSize: AppFontSize.f13),
+                style: TextStyle(
+                  color: authTextColor,
+                  fontSize: AppFontSize.f13,
+                ),
               ),
               TextButton(
                 onPressed: () => context.push('/terms'),
                 style: TextButton.styleFrom(
                   foregroundColor: authAccentColor,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.five),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.five,
+                  ),
                   minimumSize: const Size(0, 34),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: const Text('Terms'),
               ),
-              Text('and', style: TextStyle(color: authTextColor, fontSize: AppFontSize.f13)),
+              Text(
+                'and',
+                style: TextStyle(
+                  color: authTextColor,
+                  fontSize: AppFontSize.f13,
+                ),
+              ),
               TextButton(
                 onPressed: () => context.push('/privacy'),
                 style: TextButton.styleFrom(
                   foregroundColor: authAccentColor,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.five),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.five,
+                  ),
                   minimumSize: const Size(0, 34),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),

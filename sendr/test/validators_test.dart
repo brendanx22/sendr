@@ -70,18 +70,9 @@ void main() {
 
   group('validateField', () {
     test('required fields', () {
-      expect(
-        Validators.validateField(value: '', required: true),
-        isNotNull,
-      );
-      expect(
-        Validators.validateField(value: '  ', required: true),
-        isNotNull,
-      );
-      expect(
-        Validators.validateField(value: '', required: false),
-        isNull,
-      );
+      expect(Validators.validateField(value: '', required: true), isNotNull);
+      expect(Validators.validateField(value: '  ', required: true), isNotNull);
+      expect(Validators.validateField(value: '', required: false), isNull);
     });
 
     test('pattern validation uses custom error', () {
@@ -108,7 +99,13 @@ void main() {
 
   group('isValidName', () {
     test('accepts letters, accents, hyphens, apostrophes', () {
-      for (final name in ['John', 'Mary-Jane', "D'Angelo", 'José', 'Anne Marie']) {
+      for (final name in [
+        'John',
+        'Mary-Jane',
+        "D'Angelo",
+        'José',
+        'Anne Marie',
+      ]) {
         expect(Validators.isValidName(name), isTrue, reason: name);
       }
     });

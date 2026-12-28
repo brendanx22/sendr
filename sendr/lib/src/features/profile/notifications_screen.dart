@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../core/theme/tokens.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+
 import '../../shared/widgets/app_widgets.dart';
 import 'notifications_service.dart';
 
@@ -48,19 +51,24 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         ),
       ],
       body: notifications.isEmpty
-            ? const _EmptyNotifications()
-            : ListView.separated(
-                padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxxl),
-                itemCount: notifications.length,
-                separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),
-                itemBuilder: (context, index) {
-                  final notification = notifications[index];
-                  return _NotificationTile(
-                    notification: notification,
-                    onTap: () => _handleNotificationTap(notification),
-                  );
-                },
+          ? const _EmptyNotifications()
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.xxl,
+                AppSpace.sm,
+                AppSpace.xxl,
+                AppSpace.xxxl,
               ),
+              itemCount: notifications.length,
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),
+              itemBuilder: (context, index) {
+                final notification = notifications[index];
+                return _NotificationTile(
+                  notification: notification,
+                  onTap: () => _handleNotificationTap(notification),
+                );
+              },
+            ),
     );
   }
 
@@ -81,10 +89,7 @@ class _NotificationTile extends StatelessWidget {
   final NotificationItem notification;
   final VoidCallback onTap;
 
-  const _NotificationTile({
-    required this.notification,
-    required this.onTap,
-  });
+  const _NotificationTile({required this.notification, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +128,9 @@ class _NotificationTile extends StatelessWidget {
                             style: TextStyle(
                               color: AppColors.textPrimary,
                               fontSize: AppFontSize.f16,
-                              fontWeight: notification.isRead ? FontWeight.w600 : FontWeight.w800,
+                              fontWeight: notification.isRead
+                                  ? FontWeight.w600
+                                  : FontWeight.w800,
                             ),
                           ),
                         ),

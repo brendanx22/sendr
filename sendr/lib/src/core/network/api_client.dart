@@ -42,7 +42,7 @@ class SecureTokenStorage implements TokenStorage {
   String? _memRefresh;
 
   SecureTokenStorage([FlutterSecureStorage? storage])
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   @override
   Future<String?> readAccessToken() async {
@@ -93,71 +93,54 @@ class ApiClient {
   final TokenStorage tokenStorage;
   Future<bool>? _refreshInFlight;
 
-  ApiClient({
-    required String baseUrl,
-    TokenStorage? tokenStorage,
-    Dio? dio,
-  })  : tokenStorage = tokenStorage ?? SecureTokenStorage(),
-        _dio = dio ??
-            Dio(
-              BaseOptions(
-                baseUrl: baseUrl,
-                connectTimeout: const Duration(seconds: 10),
-                receiveTimeout: const Duration(seconds: 15),
-                headers: const {
-                  'Content-Type': 'application/json',
-                  'Accept': 'application/json',
-                },
-              ),
-            );
+  ApiClient({required String baseUrl, TokenStorage? tokenStorage, Dio? dio})
+    : tokenStorage = tokenStorage ?? SecureTokenStorage(),
+      _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              baseUrl: baseUrl,
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 15),
+              headers: const {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+              },
+            ),
+          );
 
   Future<dynamic> get(
     String path, {
     Map<String, dynamic>? queryParameters,
     bool authenticated = true,
-  }) =>
-      _request(
-        'GET',
-        path,
-        queryParameters: queryParameters,
-        authenticated: authenticated,
-      );
+  }) => _request(
+    'GET',
+    path,
+    queryParameters: queryParameters,
+    authenticated: authenticated,
+  );
 
   Future<dynamic> post(
     String path, {
     Object? data,
     Map<String, String>? headers,
     bool authenticated = true,
-  }) =>
-      _request(
-        'POST',
-        path,
-        data: data,
-        headers: headers,
-        authenticated: authenticated,
-      );
+  }) => _request(
+    'POST',
+    path,
+    data: data,
+    headers: headers,
+    authenticated: authenticated,
+  );
 
   Future<dynamic> patch(
     String path, {
     Object? data,
     bool authenticated = true,
-  }) =>
-      _request(
-        'PATCH',
-        path,
-        data: data,
-        authenticated: authenticated,
-      );
+  }) => _request('PATCH', path, data: data, authenticated: authenticated);
 
-  Future<dynamic> delete(
-    String path, {
-    bool authenticated = true,
-  }) =>
-      _request(
-        'DELETE',
-        path,
-        authenticated: authenticated,
-      );
+  Future<dynamic> delete(String path, {bool authenticated = true}) =>
+      _request('DELETE', path, authenticated: authenticated);
 
   Future<dynamic> _request(
     String method,
@@ -181,10 +164,7 @@ class ApiClient {
         path,
         data: data,
         queryParameters: queryParameters,
-        options: Options(
-          method: method,
-          headers: requestHeaders,
-        ),
+        options: Options(method: method, headers: requestHeaders),
       );
       return _unwrapSuccess(response.data);
     } on DioException catch (e) {

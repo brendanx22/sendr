@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -56,51 +56,49 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       padding: EdgeInsets.zero,
       body: _loading
           ? const Center(
-              child: CircularProgressIndicator(
-                color: AppColors.primary,
-              ),
+              child: CircularProgressIndicator(color: AppColors.primary),
             )
           : transfers.isEmpty
-              ? const _EmptyHistory()
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  color: AppColors.primary,
-                  backgroundColor: AppColors.background,
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(
-                      parent: BouncingScrollPhysics(),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpace.xl,
-                      AppSpace.lg,
-                      AppSpace.xl,
-                      AppSpace.bottomNavClearance,
-                    ),
-                    children: [
-                      for (final entry in groups.entries) ...[
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            top: AppSpace.md,
-                            bottom: AppSpace.sm,
-                          ),
-                          child: Text(
-                            entry.key,
-                            style: const TextStyle(
-                              color: AppColors.textMutedLight,
-                              fontSize: AppFontSize.f13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        for (final t in entry.value)
-                          _TransferTile(
-                            transfer: t,
-                            onTap: () => context.push('/transfer-detail/${t.id}'),
-                          ),
-                      ],
-                    ],
-                  ),
+          ? const _EmptyHistory()
+          : RefreshIndicator(
+              onRefresh: _load,
+              color: AppColors.primary,
+              backgroundColor: AppColors.background,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.xl,
+                  AppSpace.lg,
+                  AppSpace.xl,
+                  AppSpace.bottomNavClearance,
+                ),
+                children: [
+                  for (final entry in groups.entries) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        top: AppSpace.md,
+                        bottom: AppSpace.sm,
+                      ),
+                      child: Text(
+                        entry.key,
+                        style: const TextStyle(
+                          color: AppColors.textMutedLight,
+                          fontSize: AppFontSize.f13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    for (final t in entry.value)
+                      _TransferTile(
+                        transfer: t,
+                        onTap: () => context.push('/transfer-detail/${t.id}'),
+                      ),
+                  ],
+                ],
+              ),
+            ),
     );
   }
 }
@@ -112,39 +110,38 @@ class _TransferTile extends StatelessWidget {
   const _TransferTile({required this.transfer, required this.onTap});
 
   Color _badgeColor(TransferStatus s) => switch (s) {
-        TransferStatus.paidOut => AppColors.badgeTeal,
-        TransferStatus.failed || TransferStatus.cancelled => AppColors.badgeCoral,
-        TransferStatus.refunded => AppColors.badgeAmber,
-        _ => AppColors.badgeIndigo,
-      };
+    TransferStatus.paidOut => AppColors.badgeTeal,
+    TransferStatus.failed || TransferStatus.cancelled => AppColors.badgeCoral,
+    TransferStatus.refunded => AppColors.badgeAmber,
+    _ => AppColors.badgeIndigo,
+  };
 
   IconData _icon(TransferStatus s) => switch (s) {
-        TransferStatus.paidOut => Icons.check_rounded,
-        TransferStatus.failed || TransferStatus.cancelled => Icons.close_rounded,
-        TransferStatus.refunded => Icons.replay_rounded,
-        _ => Icons.north_east_rounded,
-      };
+    TransferStatus.paidOut => Icons.check_rounded,
+    TransferStatus.failed || TransferStatus.cancelled => Icons.close_rounded,
+    TransferStatus.refunded => Icons.replay_rounded,
+    _ => Icons.north_east_rounded,
+  };
 
   StatusTone _tone(TransferStatus s) => switch (s) {
-        TransferStatus.paidOut => StatusTone.success,
-        TransferStatus.failed ||
-        TransferStatus.cancelled ||
-        TransferStatus.refunded =>
-          StatusTone.error,
-        _ => StatusTone.info,
-      };
+    TransferStatus.paidOut => StatusTone.success,
+    TransferStatus.failed ||
+    TransferStatus.cancelled ||
+    TransferStatus.refunded => StatusTone.error,
+    _ => StatusTone.info,
+  };
 
   String _statusLabel(TransferStatus s) => switch (s) {
-        TransferStatus.created => 'Created',
-        TransferStatus.paymentPending => 'Payment pending',
-        TransferStatus.paymentReceived => 'Payment received',
-        TransferStatus.converting => 'Converting',
-        TransferStatus.sending => 'Sending',
-        TransferStatus.paidOut => 'Paid out',
-        TransferStatus.failed => 'Failed',
-        TransferStatus.refunded => 'Refunded',
-        TransferStatus.cancelled => 'Cancelled',
-      };
+    TransferStatus.created => 'Created',
+    TransferStatus.paymentPending => 'Payment pending',
+    TransferStatus.paymentReceived => 'Payment received',
+    TransferStatus.converting => 'Converting',
+    TransferStatus.sending => 'Sending',
+    TransferStatus.paidOut => 'Paid out',
+    TransferStatus.failed => 'Failed',
+    TransferStatus.refunded => 'Refunded',
+    TransferStatus.cancelled => 'Cancelled',
+  };
 
   @override
   Widget build(BuildContext context) {

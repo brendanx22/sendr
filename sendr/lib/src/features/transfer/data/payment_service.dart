@@ -34,8 +34,7 @@ class MockPaymentService implements PaymentService {
   final _chargedKeys = <String, PaymentResult>{};
   static const _uuid = Uuid();
 
-  Duration _latency() =>
-      Duration(milliseconds: 400 + _random.nextInt(500));
+  Duration _latency() => Duration(milliseconds: 400 + _random.nextInt(500));
 
   @override
   Future<PaymentResult> charge({
@@ -99,7 +98,8 @@ class ApiPaymentService implements PaymentService {
       );
     }
     return PaymentResult(
-      paymentRef: 'api_${idempotencyKey.substring(0, idempotencyKey.length.clamp(0, 8))}',
+      paymentRef:
+          'api_${idempotencyKey.substring(0, idempotencyKey.length.clamp(0, 8))}',
       chargedAt: DateTime.now(),
     );
   }

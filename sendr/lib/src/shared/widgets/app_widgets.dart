@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+
 import '../../core/theme/tokens.dart';
 import '../ui/sendr_ui.dart';
 
@@ -30,20 +31,20 @@ class AppButton extends StatelessWidget {
 
     final (background, foreground, side) = switch (variant) {
       AppButtonVariant.primary => (
-          AppColors.primary,
-          AppColors.textOnDark,
-          null,
-        ),
+        AppColors.primary,
+        AppColors.textOnDark,
+        null,
+      ),
       AppButtonVariant.secondary => (
-          AppColors.secondary,
-          AppColors.textOnDark,
-          null,
-        ),
+        AppColors.secondary,
+        AppColors.textOnDark,
+        null,
+      ),
       AppButtonVariant.outline => (
-          AppColors.surfaceSoft,
-          AppColors.textPrimary,
-          const BorderSide(color: AppColors.warmLine),
-        ),
+        AppColors.surfaceSoft,
+        AppColors.textPrimary,
+        const BorderSide(color: AppColors.warmLine),
+      ),
     };
     final disabledBackground = switch (variant) {
       AppButtonVariant.primary => AppColors.surfaceSoft,
@@ -91,12 +92,7 @@ class AppButton extends StatelessWidget {
                     Icon(icon, size: 20),
                     const SizedBox(width: AppSpace.sm),
                   ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
+                  Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
                 ],
               ),
       ),
@@ -260,7 +256,8 @@ class AppScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
-    final effectivePadding = padding ??
+    final effectivePadding =
+        padding ??
         const EdgeInsets.fromLTRB(
           AppSpace.xl,
           AppSpace.xl,
@@ -285,14 +282,13 @@ class AppScaffold extends StatelessWidget {
         : SafeArea(
             top: !showAppBar,
             bottom: bottomNavigationBar == null,
-            child: Padding(
-              padding: effectivePadding,
-              child: constrainedBody,
-            ),
+            child: Padding(padding: effectivePadding, child: constrainedBody),
           );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: showAppBar ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      value: showAppBar
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: backgroundColor ?? AppColors.background,
         bottomNavigationBar: bottomNavigationBar,
@@ -330,7 +326,8 @@ class AppScaffold extends StatelessWidget {
                                   )
                                 else if (showBackButton && canPop)
                                   SendrHeroIconButton(
-                                    onTap: () => Navigator.of(context).maybePop(),
+                                    onTap: () =>
+                                        Navigator.of(context).maybePop(),
                                   )
                                 else
                                   const SizedBox(width: 44),
@@ -346,13 +343,16 @@ class AppScaffold extends StatelessWidget {
                                           : TextAlign.start,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: (titleStyle ??
-                                              const TextStyle(
-                                                fontSize: AppFontSize.f18,
-                                                fontWeight: FontWeight.w700,
-                                                letterSpacing: -0.2,
-                                              ))
-                                          .copyWith(color: AppColors.textOnDark),
+                                      style:
+                                          (titleStyle ??
+                                                  const TextStyle(
+                                                    fontSize: AppFontSize.f18,
+                                                    fontWeight: FontWeight.w700,
+                                                    letterSpacing: -0.2,
+                                                  ))
+                                              .copyWith(
+                                                color: AppColors.textOnDark,
+                                              ),
                                     ),
                                   ),
                                 ),
@@ -446,9 +446,18 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (bg, fg) = switch (tone) {
       StatusTone.success => (AppColors.successSoft, AppColors.success),
-      StatusTone.warning => (AppColors.warning.withValues(alpha: 0.14), AppColors.warning),
-      StatusTone.error => (AppColors.error.withValues(alpha: 0.12), AppColors.error),
-      StatusTone.info => (AppColors.primary.withValues(alpha: 0.1), AppColors.primary),
+      StatusTone.warning => (
+        AppColors.warning.withValues(alpha: 0.14),
+        AppColors.warning,
+      ),
+      StatusTone.error => (
+        AppColors.error.withValues(alpha: 0.12),
+        AppColors.error,
+      ),
+      StatusTone.info => (
+        AppColors.primary.withValues(alpha: 0.1),
+        AppColors.primary,
+      ),
       StatusTone.neutral => (AppColors.surfaceMuted, AppColors.textSecondary),
     };
 
@@ -557,7 +566,10 @@ class RecipientTile extends StatelessWidget {
                       Row(
                         children: [
                           if (flag != null) ...[
-                            Text(flag!, style: const TextStyle(fontSize: AppFontSize.f12)),
+                            Text(
+                              flag!,
+                              style: const TextStyle(fontSize: AppFontSize.f12),
+                            ),
                             const SizedBox(width: AppSpace.xs),
                           ],
                           Expanded(

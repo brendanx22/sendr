@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -21,8 +21,7 @@ class RecipientSelectScreen extends ConsumerStatefulWidget {
       _RecipientSelectScreenState();
 }
 
-class _RecipientSelectScreenState
-    extends ConsumerState<RecipientSelectScreen> {
+class _RecipientSelectScreenState extends ConsumerState<RecipientSelectScreen> {
   final _searchController = TextEditingController();
   String _query = '';
   List<Recipient> _recipients = [];
@@ -60,7 +59,9 @@ class _RecipientSelectScreenState
         action: SnackBarAction(
           label: 'Undo',
           onPressed: () async {
-            await ref.read(recipientServiceProvider).add(
+            await ref
+                .read(recipientServiceProvider)
+                .add(
                   NewRecipient(
                     name: r.name,
                     payoutMethod: r.payoutMethod,
@@ -106,8 +107,7 @@ class _RecipientSelectScreenState
             r.receiveCountry == corridor.receiveCountry)
           r,
     ];
-    final favourites =
-        visible.where((r) => r.isFavourite).toList();
+    final favourites = visible.where((r) => r.isFavourite).toList();
     final rest = visible.where((r) => !r.isFavourite).toList();
 
     return AppScaffold(
@@ -258,8 +258,7 @@ class _RecipientTile extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 24,
-                    backgroundColor:
-                        AppColors.primary.withValues(alpha: 0.12),
+                    backgroundColor: AppColors.primary.withValues(alpha: 0.12),
                     child: Text(
                       initials,
                       style: const TextStyle(
@@ -310,9 +309,7 @@ class _RecipientTile extends StatelessWidget {
                     selected
                         ? Icons.radio_button_checked_rounded
                         : Icons.chevron_right_rounded,
-                    color: selected
-                        ? AppColors.primary
-                        : AppColors.textHint,
+                    color: selected ? AppColors.primary : AppColors.textHint,
                   ),
                 ],
               ),

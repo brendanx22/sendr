@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
@@ -15,7 +15,8 @@ import '../../../shared/widgets/onboarding_widgets.dart';
 import '../../auth/auth_service.dart';
 import '../../kyc/data/kyc_service.dart';
 import '../data/address_lookup_service.dart';
-import '../data/onboarding_services.dart' show Gender, PersonalDetails, profileServiceProvider;
+import '../data/onboarding_services.dart'
+    show Gender, PersonalDetails, profileServiceProvider;
 
 CountryConfig _resolveResidenceConfig(WidgetRef ref, PersonalDetails draft) {
   final countries = ref.read(allCountriesProvider);
@@ -86,8 +87,8 @@ class PersonalDetailsDraft extends Notifier<PersonalDetails> {
 
 final personalDetailsProvider =
     NotifierProvider<PersonalDetailsDraft, PersonalDetails>(
-  PersonalDetailsDraft.new,
-);
+      PersonalDetailsDraft.new,
+    );
 
 /// KYC capture draft shared across document/capture/selfie/review/uploading.
 class KycDraft extends Notifier<List<KycCapture>> {
@@ -109,9 +110,7 @@ class KycDraft extends Notifier<List<KycCapture>> {
   }
 
   void replaceCapture(KycCapture old, KycCapture replacement) {
-    state = [
-      for (final c in state) c == old ? replacement : c,
-    ];
+    state = [for (final c in state) c == old ? replacement : c];
   }
 
   void reset() {
@@ -195,7 +194,8 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
       _dob = draft.dateOfBirth;
       _nationalityIso = draft.nationalityIso;
       _residenceIso =
-          draft.countryOfResidenceIso ?? ref.read(countryConfigProvider).isoCode;
+          draft.countryOfResidenceIso ??
+          ref.read(countryConfigProvider).isoCode;
       _gender = draft.gender;
       _revalidate();
     });
@@ -225,7 +225,8 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
   void _revalidate() {
     final draft = ref.read(personalDetailsProvider);
     final minAge = _country.minAge;
-    final valid = Validators.isValidName(_firstName.text) &&
+    final valid =
+        Validators.isValidName(_firstName.text) &&
         Validators.isValidName(_lastName.text) &&
         _dob != null &&
         Validators.meetsMinAge(_dob!, minAge) &&
@@ -233,7 +234,9 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
         _residenceIso != null;
     if (mounted) setState(() => _identityValid = valid);
     ref.read(personalDetailsProvider.notifier).setIdentityValid(valid);
-    ref.read(personalDetailsProvider.notifier).update(
+    ref
+        .read(personalDetailsProvider.notifier)
+        .update(
           draft.copyWith(
             firstName: _firstName.text.trim().isNotEmpty
                 ? _firstName.text.trim()
@@ -329,10 +332,15 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
                 decoration: InputDecoration(
                   labelText: AppStrings.detailsDob,
                   errorText: _submitted ? error : null,
-                  suffixIcon: const Icon(Icons.calendar_today_outlined, size: 20),
+                  suffixIcon: const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 20,
+                  ),
                 ),
                 child: Text(
-                  _dob == null ? 'Select date' : DateFormat('d MMMM y').format(_dob!),
+                  _dob == null
+                      ? 'Select date'
+                      : DateFormat('d MMMM y').format(_dob!),
                 ),
               ),
             ),
@@ -373,13 +381,17 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
             onChanged: (v) {
               if (v != null && v != _residenceIso) {
                 final draft = ref.read(personalDetailsProvider);
-                ref.read(personalDetailsProvider.notifier).update(
+                ref
+                    .read(personalDetailsProvider.notifier)
+                    .update(
                       draft.copyWith(
                         countryOfResidenceIso: v,
                         address: const {},
                       ),
                     );
-                ref.read(personalDetailsProvider.notifier).setAddressValid(false);
+                ref
+                    .read(personalDetailsProvider.notifier)
+                    .setAddressValid(false);
               }
               setState(() => _residenceIso = v);
               _revalidate();
@@ -389,13 +401,14 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
           DropdownButtonFormField<Gender>(
             key: ValueKey('gen_$_gender'),
             initialValue: _gender,
-            decoration: const InputDecoration(
-              labelText: 'Gender',
-            ),
+            decoration: const InputDecoration(labelText: 'Gender'),
             items: const [
               DropdownMenuItem(value: Gender.male, child: Text('Male')),
               DropdownMenuItem(value: Gender.female, child: Text('Female')),
-              DropdownMenuItem(value: Gender.other, child: Text('Prefer not to say')),
+              DropdownMenuItem(
+                value: Gender.other,
+                child: Text('Prefer not to say'),
+              ),
             ],
             onChanged: (v) {
               if (v != null) {
@@ -458,7 +471,8 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
     for (final field in config.addressFields) {
       final reused = old.remove(field.key);
       if (reused != null) {
-        if (reused.text.isEmpty && (draft.address[field.key] ?? '').isNotEmpty) {
+        if (reused.text.isEmpty &&
+            (draft.address[field.key] ?? '').isNotEmpty) {
           reused.text = draft.address[field.key]!;
         }
         _controllers[field.key] = reused;
@@ -523,9 +537,9 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
     if (mounted) setState(() => _addressValid = valid);
     ref.read(personalDetailsProvider.notifier).setAddressValid(valid);
     if (valid) {
-      ref.read(personalDetailsProvider.notifier).update(
-            draft.copyWith(address: address),
-          );
+      ref
+          .read(personalDetailsProvider.notifier)
+          .update(draft.copyWith(address: address));
     }
   }
 
@@ -624,9 +638,9 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
             ),
           );
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(message)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(message)));
         }
         return;
       }
@@ -639,7 +653,8 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
         final matchedCountry = countries
             .where(
               (c) =>
-                  c.isoCode.toUpperCase() == suggestion.countryIso.toUpperCase(),
+                  c.isoCode.toUpperCase() ==
+                  suggestion.countryIso.toUpperCase(),
             )
             .firstOrNull;
         if (matchedCountry != null && mounted) {
@@ -666,7 +681,9 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
           );
           if (switchCountry == true && mounted) {
             final draft = ref.read(personalDetailsProvider);
-            ref.read(personalDetailsProvider.notifier).update(
+            ref
+                .read(personalDetailsProvider.notifier)
+                .update(
                   draft.copyWith(
                     countryOfResidenceIso: matchedCountry.isoCode,
                     address: const {},
@@ -805,7 +822,8 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
               errorText: _submitted ? _errors[field.key] : null,
             ),
             if (field.key == 'line1' &&
-                (_loadingInlineSuggestions || _inlineSuggestions.isNotEmpty)) ...[
+                (_loadingInlineSuggestions ||
+                    _inlineSuggestions.isNotEmpty)) ...[
               const SizedBox(height: AppSpace.xs),
               Material(
                 color: AppColors.card,
@@ -866,10 +884,8 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
                                 fontSize: AppFontSize.f12,
                               ),
                             ),
-                            onTap: () => _applySuggestion(
-                              _inlineSuggestions[i],
-                              config,
-                            ),
+                            onTap: () =>
+                                _applySuggestion(_inlineSuggestions[i], config),
                           ),
                         ),
                       ),
@@ -994,9 +1010,7 @@ class _ConfirmStepState extends ConsumerState<_ConfirmStep> {
             onPressed: _checked
                 ? () async {
                     setState(() => _isSubmitting = true);
-                    await ref
-                        .read(personalDetailsProvider.notifier)
-                        .submit();
+                    await ref.read(personalDetailsProvider.notifier).submit();
                     if (context.mounted) {
                       context.go('/kyc/document');
                     }
@@ -1051,9 +1065,7 @@ class _SummaryCard extends StatelessWidget {
                     width: 110,
                     child: Text(label, style: AppText.bodySmall),
                   ),
-                  Expanded(
-                    child: Text(value, style: AppText.body),
-                  ),
+                  Expanded(child: Text(value, style: AppText.body)),
                 ],
               ),
             ),
@@ -1081,8 +1093,9 @@ class _AddressSearchSheet extends StatefulWidget {
 }
 
 class _AddressSearchSheetState extends State<_AddressSearchSheet> {
-  late final TextEditingController _searchController =
-      TextEditingController(text: widget.initialQuery);
+  late final TextEditingController _searchController = TextEditingController(
+    text: widget.initialQuery,
+  );
   late List<AddressSuggestion> _results = widget.initialResults;
   Timer? _debounce;
   bool _searching = false;
@@ -1134,10 +1147,7 @@ class _AddressSearchSheetState extends State<_AddressSearchSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Find ${config.name} address',
-                style: AppText.heading,
-              ),
+              Text('Find ${config.name} address', style: AppText.heading),
               const SizedBox(height: AppSpace.sm),
               AppTextField(
                 controller: _searchController,

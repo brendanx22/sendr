@@ -48,13 +48,15 @@ class WalletBalanceNotifier extends Notifier<Map<String, Money>> {
       return;
     }
     final api = ref.read(apiClientProvider);
-    final data = await api.post(
-      '/wallet/top-up',
-      data: {
-        'currency': amount.currencyCode.toUpperCase(),
-        'amountMinor': amount.minorUnits,
-      },
-    ) as Map<String, dynamic>;
+    final data =
+        await api.post(
+              '/wallet/top-up',
+              data: {
+                'currency': amount.currencyCode.toUpperCase(),
+                'amountMinor': amount.minorUnits,
+              },
+            )
+            as Map<String, dynamic>;
     final balances = data['balances'] as List<dynamic>? ?? const [];
     final next = <String, Money>{...state};
     for (final raw in balances.whereType<Map<String, dynamic>>()) {

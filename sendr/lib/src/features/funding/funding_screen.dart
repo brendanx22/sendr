@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/money/money.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
@@ -36,9 +37,9 @@ class _FundingScreenState extends ConsumerState<FundingScreen> {
       );
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -89,7 +90,10 @@ class _FundingScreenState extends ConsumerState<FundingScreen> {
         icon: const Icon(Icons.add_rounded),
         label: const Text(
           'Add Source',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f15),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: AppFontSize.f15,
+          ),
         ),
       ),
     );
@@ -152,7 +156,10 @@ class _FundingScreenState extends ConsumerState<FundingScreen> {
               icon: const Icon(Icons.add_rounded, size: 20),
               label: const Text(
                 'Add Source',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f15),
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: AppFontSize.f15,
+                ),
               ),
             ),
           ),
@@ -321,13 +328,13 @@ class _FundingScreenState extends ConsumerState<FundingScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Remove Funding Source'),
-        content: Text(
-          'Are you sure you want to remove ${source.displayName}?',
-        ),
+        content: Text('Are you sure you want to remove ${source.displayName}?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.textSecondary,
+            ),
             child: const Text('Cancel'),
           ),
           FilledButton(

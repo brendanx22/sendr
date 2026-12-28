@@ -6,7 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
 import '../kyc/data/kyc_service.dart';
-import '../onboarding/data/onboarding_services.dart' show Gender, pinServiceProvider;
+import '../onboarding/data/onboarding_services.dart'
+    show Gender, pinServiceProvider;
 
 // Single source of truth for KYC status lives in the KYC data layer;
 // re-exported here so existing auth imports keep working.
@@ -371,11 +372,13 @@ class AuthService extends _$AuthService {
   }) async {
     await _persistRememberedEmail(email, rememberMe);
     if (_useBackend) {
-      final data = await _api.post(
-        '/auth/login',
-        authenticated: false,
-        data: {'email': email.trim(), 'password': password},
-      ) as Map<String, dynamic>;
+      final data =
+          await _api.post(
+                '/auth/login',
+                authenticated: false,
+                data: {'email': email.trim(), 'password': password},
+              )
+              as Map<String, dynamic>;
 
       await _api.tokenStorage.saveTokens(
         accessToken: data['accessToken'] as String,
@@ -416,11 +419,13 @@ class AuthService extends _$AuthService {
   }) async {
     await _persistRememberedEmail(email, rememberMe);
     if (_useBackend) {
-      final data = await _api.post(
-        '/auth/login-pin',
-        authenticated: false,
-        data: {'email': email.trim(), 'pin': pin.trim()},
-      ) as Map<String, dynamic>;
+      final data =
+          await _api.post(
+                '/auth/login-pin',
+                authenticated: false,
+                data: {'email': email.trim(), 'pin': pin.trim()},
+              )
+              as Map<String, dynamic>;
 
       await _api.tokenStorage.saveTokens(
         accessToken: data['accessToken'] as String,
@@ -475,20 +480,22 @@ class AuthService extends _$AuthService {
           : firstName;
 
       final cleanedPhone = phone.replaceAll(RegExp(r'[\s\-().]'), '');
-      final data = await _api.post(
-        '/auth/register',
-        authenticated: false,
-        data: {
-          'firstName': firstName,
-          'lastName': lastName,
-          'email': email.trim(),
-          if (cleanedPhone.isNotEmpty) 'phone': cleanedPhone,
-          'password': password,
-          'countryIso': countryIso.toUpperCase(),
-          'acceptTerms': true,
-          'acknowledgeSimulation': true,
-        },
-      ) as Map<String, dynamic>;
+      final data =
+          await _api.post(
+                '/auth/register',
+                authenticated: false,
+                data: {
+                  'firstName': firstName,
+                  'lastName': lastName,
+                  'email': email.trim(),
+                  if (cleanedPhone.isNotEmpty) 'phone': cleanedPhone,
+                  'password': password,
+                  'countryIso': countryIso.toUpperCase(),
+                  'acceptTerms': true,
+                  'acknowledgeSimulation': true,
+                },
+              )
+              as Map<String, dynamic>;
 
       await _persistRememberedEmail(email, true);
 
@@ -567,8 +574,9 @@ class AuthService extends _$AuthService {
 
   Future<bool> resendEmailVerification() async {
     if (!_useBackend) return false;
-    final res = await _api.post('/auth/resend-verification', data: {})
-        as Map<String, dynamic>?;
+    final res =
+        await _api.post('/auth/resend-verification', data: {})
+            as Map<String, dynamic>?;
     return res?['alreadyVerified'] == true;
   }
 
@@ -579,10 +587,7 @@ class AuthService extends _$AuthService {
     if (!_useBackend) return;
     await _api.post(
       '/me/change-password',
-      data: {
-        'currentPassword': currentPassword,
-        'newPassword': newPassword,
-      },
+      data: {'currentPassword': currentPassword, 'newPassword': newPassword},
     );
   }
 
@@ -653,14 +658,18 @@ class AuthService extends _$AuthService {
     String? phone,
   }) async {
     if (_useBackend) {
-      final parts = (fullName ?? state.fullName ?? '').trim().split(RegExp(r'\s+'));
+      final parts = (fullName ?? state.fullName ?? '').trim().split(
+        RegExp(r'\s+'),
+      );
       final payload = <String, dynamic>{
-        if (parts.isNotEmpty && parts.first.isNotEmpty) 'firstName': parts.first,
+        if (parts.isNotEmpty && parts.first.isNotEmpty)
+          'firstName': parts.first,
         if (parts.length > 1) 'lastName': parts.sublist(1).join(' '),
         if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
       };
       if (payload.isNotEmpty) {
-        final user = await _api.patch('/me', data: payload) as Map<String, dynamic>;
+        final user =
+            await _api.patch('/me', data: payload) as Map<String, dynamic>;
         state = _stateFromUserMap(
           user,
           isOtpVerified: state.isOtpVerified,
@@ -670,11 +679,7 @@ class AuthService extends _$AuthService {
         return;
       }
     }
-    state = state.copyWith(
-      fullName: fullName,
-      email: email,
-      phone: phone,
-    );
+    state = state.copyWith(fullName: fullName, email: email, phone: phone);
   }
 
   Future<void> logout() async {

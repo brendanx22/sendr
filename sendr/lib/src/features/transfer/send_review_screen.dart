@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -63,7 +63,9 @@ class _SendReviewScreenState extends ConsumerState<SendReviewScreen> {
     final quote = flow?.quote;
     final recipient = flow?.recipient;
     final method = flow?.paymentMethod;
-    if (corridor == null || quote == null || recipient == null ||
+    if (corridor == null ||
+        quote == null ||
+        recipient == null ||
         method == null) {
       return const AppScaffold(
         title: AppStrings.sendReviewTitle,
@@ -80,10 +82,10 @@ class _SendReviewScreenState extends ConsumerState<SendReviewScreen> {
     final f = flow!;
     final needsSourceOfFunds =
         quote.sendAmount > corridor.sourceOfFundsThreshold;
-    final canConfirm = f.purpose.isNotEmpty &&
+    final canConfirm =
+        f.purpose.isNotEmpty &&
         !expired &&
-        (!needsSourceOfFunds ||
-            (f.sourceOfFunds?.isNotEmpty ?? false));
+        (!needsSourceOfFunds || (f.sourceOfFunds?.isNotEmpty ?? false));
 
     return AppScaffold(
       title: AppStrings.sendReviewTitle,
@@ -126,11 +128,11 @@ class _SendReviewScreenState extends ConsumerState<SendReviewScreen> {
             AppSpace.xl,
           ),
           child: AppButton(
-            label: AppStrings.sendConfirmButton(quote.totalToPay.formatSymbol()),
+            label: AppStrings.sendConfirmButton(
+              quote.totalToPay.formatSymbol(),
+            ),
             isLoading: false,
-            onPressed: canConfirm
-                ? () => context.push('/send/confirm')
-                : null,
+            onPressed: canConfirm ? () => context.push('/send/confirm') : null,
           ),
         ),
       ),
@@ -198,7 +200,10 @@ class _SendReviewScreenState extends ConsumerState<SendReviewScreen> {
           const SizedBox(height: AppSpace.xxl),
           const Text(
             AppStrings.sendPurposeLabel,
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f16),
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: AppFontSize.f16,
+            ),
           ),
           const SizedBox(height: AppSpace.md),
           Wrap(
@@ -219,7 +224,10 @@ class _SendReviewScreenState extends ConsumerState<SendReviewScreen> {
             const SizedBox(height: AppSpace.xxl),
             const Text(
               AppStrings.sendSourceOfFunds,
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f16),
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: AppFontSize.f16,
+              ),
             ),
             const SizedBox(height: AppSpace.md),
             Wrap(
@@ -277,7 +285,10 @@ class _SendReviewScreenState extends ConsumerState<SendReviewScreen> {
           const SizedBox(height: AppSpace.lg),
           const Text(
             AppStrings.sendRateExpiredTitle,
-            style: TextStyle(fontSize: AppFontSize.f20, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontSize: AppFontSize.f20,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: AppSpace.sm),
           const Text(
@@ -335,8 +346,10 @@ class _RateLockBarState extends State<_RateLockBar> {
     final expired = d.isNegative;
     final text = expired
         ? AppStrings.sendRateExpiredTitle
-        : AppStrings.sendRateLocked
-            .replaceAll('{time}', '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}');
+        : AppStrings.sendRateLocked.replaceAll(
+            '{time}',
+            '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}',
+          );
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.lg,
@@ -413,7 +426,10 @@ class _SummaryCard extends StatelessWidget {
             ),
           ),
           const Divider(height: AppSpace.xxl),
-          _Line(label: AppStrings.sendYouSend, value: quote.sendAmount.format()),
+          _Line(
+            label: AppStrings.sendYouSend,
+            value: quote.sendAmount.format(),
+          ),
           _Line(label: AppStrings.sendFee, value: quote.fee.format()),
           _Line(
             label: AppStrings.sendTotalToPay,

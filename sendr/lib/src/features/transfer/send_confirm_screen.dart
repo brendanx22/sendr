@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -162,11 +162,9 @@ class _SendConfirmScreenState extends ConsumerState<SendConfirmScreen> {
             .read(walletBalanceProvider.notifier)
             .debit(quote.totalToPay, idempotencyKey: key);
       }
-      await ref.read(paymentServiceProvider).charge(
-            quote: quote,
-            method: method,
-            idempotencyKey: key,
-          );
+      await ref
+          .read(paymentServiceProvider)
+          .charge(quote: quote, method: method, idempotencyKey: key);
 
       final transfer = await ref
           .read(sendFlowControllerProvider.notifier)
@@ -256,12 +254,18 @@ class _SendConfirmScreenState extends ConsumerState<SendConfirmScreen> {
           if (_locked)
             Text(
               _lockLabel,
-              style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                color: AppColors.error,
+                fontWeight: FontWeight.w700,
+              ),
             )
           else if (_errorMessage != null)
             Text(
               _errorMessage!,
-              style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                color: AppColors.error,
+                fontWeight: FontWeight.w700,
+              ),
             )
           else
             Text(

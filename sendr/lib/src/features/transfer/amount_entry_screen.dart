@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -62,7 +62,11 @@ class _AmountEntryScreenState extends ConsumerState<AmountEntryScreen> {
 
   String _majorText(Money m) {
     final digits = Money.decimalPlaces(m.currencyCode);
-    final scale = digits == 0 ? 1 : digits == 2 ? 100 : 1000;
+    final scale = digits == 0
+        ? 1
+        : digits == 2
+        ? 100
+        : 1000;
     final whole = m.minorUnits ~/ scale;
     final frac = (m.minorUnits % scale).abs();
     if (digits == 0) return '$whole';
@@ -141,8 +145,11 @@ class _AmountEntryScreenState extends ConsumerState<AmountEntryScreen> {
 
     final quote = flow?.quote;
     final quoteLoading = flow?.quoteLoading ?? false;
-    final walletBalance = ref.watch(currencyBalanceProvider(corridor.sendCurrency));
-    final canContinue = quote != null &&
+    final walletBalance = ref.watch(
+      currencyBalanceProvider(corridor.sendCurrency),
+    );
+    final canContinue =
+        quote != null &&
         !quote.isExpired &&
         flow?.amountError == null &&
         !quoteLoading;
@@ -297,8 +304,9 @@ class _TransferHero extends StatelessWidget {
                           color: AppColors.textOnDark.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                           border: Border.all(
-                            color:
-                                AppColors.authHeroLine.withValues(alpha: 0.18),
+                            color: AppColors.authHeroLine.withValues(
+                              alpha: 0.18,
+                            ),
                           ),
                         ),
                         child: Text(
@@ -457,7 +465,10 @@ class _CurrencyInputBox extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(flag, style: const TextStyle(fontSize: AppFontSize.f14)),
+                        Text(
+                          flag,
+                          style: const TextStyle(fontSize: AppFontSize.f14),
+                        ),
                         const SizedBox(width: AppSpace.six),
                         Text(
                           currency,
@@ -623,8 +634,8 @@ class _RateConnectorRowState extends State<_RateConnectorRow> {
               quote != null
                   ? quote.rateLabel
                   : widget.quoteLoading
-                      ? 'Fetching live rate…'
-                      : 'Instant payout to ${widget.corridor.receiveCountryName}',
+                  ? 'Fetching live rate…'
+                  : 'Instant payout to ${widget.corridor.receiveCountryName}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -719,10 +730,7 @@ class _QuickAmounts extends ConsumerWidget {
   final CorridorConfig corridor;
   final Money? selectedAmount;
 
-  const _QuickAmounts({
-    required this.corridor,
-    required this.selectedAmount,
-  });
+  const _QuickAmounts({required this.corridor, required this.selectedAmount});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -740,7 +748,11 @@ class _QuickAmounts extends ConsumerWidget {
                 selected: selectedAmount == amounts[i],
                 onTap: () {
                   final digits = Money.decimalPlaces(amounts[i].currencyCode);
-                  final scale = digits == 0 ? 1 : digits == 2 ? 100 : 1000;
+                  final scale = digits == 0
+                      ? 1
+                      : digits == 2
+                      ? 100
+                      : 1000;
                   final whole = amounts[i].minorUnits ~/ scale;
                   final frac = (amounts[i].minorUnits % scale).abs();
                   final text = digits == 0
@@ -784,7 +796,9 @@ class _QuickChip extends StatelessWidget {
               child: Text(
                 label,
                 style: TextStyle(
-                  color: selected ? AppColors.textOnDark : AppColors.textPrimary,
+                  color: selected
+                      ? AppColors.textOnDark
+                      : AppColors.textPrimary,
                   fontSize: AppFontSize.f14,
                   fontWeight: FontWeight.w700,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -1044,8 +1058,9 @@ class _KycGate extends StatelessWidget {
                           color: AppColors.textOnDark.withValues(alpha: 0.08),
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color:
-                                AppColors.authHeroLine.withValues(alpha: 0.22),
+                            color: AppColors.authHeroLine.withValues(
+                              alpha: 0.22,
+                            ),
                           ),
                         ),
                         child: const Icon(

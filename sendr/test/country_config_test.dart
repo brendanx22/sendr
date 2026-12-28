@@ -33,8 +33,9 @@ void main() {
       final us = kCountries.firstWhere((c) => c.isoCode == 'US');
       final gb = kCountries.firstWhere((c) => c.isoCode == 'GB');
       final usZip = us.addressFields.firstWhere((f) => f.key == 'postal_code');
-      final gbPostcode =
-          gb.addressFields.firstWhere((f) => f.key == 'postal_code');
+      final gbPostcode = gb.addressFields.firstWhere(
+        (f) => f.key == 'postal_code',
+      );
       expect(usZip.label, 'ZIP code');
       expect(gbPostcode.label, 'Postcode');
     });

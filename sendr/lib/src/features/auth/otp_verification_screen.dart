@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,9 +43,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen>
 
   String get _phone {
     final auth = ref.read(authServiceProvider);
-    return auth.phone?.isNotEmpty == true
-        ? auth.phone!
-        : (auth.email ?? '');
+    return auth.phone?.isNotEmpty == true ? auth.phone! : (auth.email ?? '');
   }
 
   @override
@@ -256,7 +254,9 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen>
                             color: AppColors.textOnDark.withValues(alpha: 0.06),
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: AppColors.textOnDark.withValues(alpha: 0.12),
+                              color: AppColors.textOnDark.withValues(
+                                alpha: 0.12,
+                              ),
                             ),
                           ),
                           child: InkWell(
@@ -314,12 +314,12 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen>
                           final dx = t < 0.2
                               ? -8 * (t / 0.2)
                               : t < 0.4
-                                  ? 8 * ((t - 0.2) / 0.2)
-                                  : t < 0.6
-                                      ? -5 * ((t - 0.4) / 0.2)
-                                      : t < 0.8
-                                          ? 5 * ((t - 0.6) / 0.2)
-                                          : 0.0;
+                              ? 8 * ((t - 0.2) / 0.2)
+                              : t < 0.6
+                              ? -5 * ((t - 0.4) / 0.2)
+                              : t < 0.8
+                              ? 5 * ((t - 0.6) / 0.2)
+                              : 0.0;
                           return Transform.translate(
                             offset: Offset(dx, 0),
                             child: child,
@@ -341,7 +341,10 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen>
                         ),
                       ] else if (_error != null) ...[
                         const SizedBox(height: AppSpace.md),
-                        _ErrorLine(icon: Icons.error_outline_rounded, text: _error!),
+                        _ErrorLine(
+                          icon: Icons.error_outline_rounded,
+                          text: _error!,
+                        ),
                       ],
                       const SizedBox(height: AppSpace.xxl),
                       Center(
@@ -500,10 +503,10 @@ class _OtpInputRowState extends State<_OtpInputRow> {
                     color: widget.hasError
                         ? AppColors.danger
                         : isCurrent
-                            ? AppColors.textOnDark.withValues(alpha: 0.45)
-                            : isFilled
-                                ? AppColors.textOnDark.withValues(alpha: 0.25)
-                                : AppColors.textOnDark.withValues(alpha: 0.12),
+                        ? AppColors.textOnDark.withValues(alpha: 0.45)
+                        : isFilled
+                        ? AppColors.textOnDark.withValues(alpha: 0.25)
+                        : AppColors.textOnDark.withValues(alpha: 0.12),
                     width: 1,
                   ),
                 ),
@@ -520,21 +523,21 @@ class _OtpInputRowState extends State<_OtpInputRow> {
                         ),
                       )
                     : char.isNotEmpty
-                        ? Text(
-                            char,
-                            style: const TextStyle(
+                    ? Text(
+                        char,
+                        style: const TextStyle(
+                          color: AppColors.textOnDarkSoft,
+                          fontSize: AppFontSize.f20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      )
+                    : (isCurrent
+                          ? Container(
+                              width: 1.5,
+                              height: AppSpace.xl,
                               color: AppColors.textOnDarkSoft,
-                              fontSize: AppFontSize.f20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          )
-                        : (isCurrent
-                            ? Container(
-                                width: 1.5,
-                                height: AppSpace.xl,
-                                color: AppColors.textOnDarkSoft,
-                              )
-                            : const SizedBox.shrink()),
+                            )
+                          : const SizedBox.shrink()),
               ),
             );
           }),

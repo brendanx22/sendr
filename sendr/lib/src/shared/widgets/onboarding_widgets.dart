@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 /// Shared onboarding/KYC widgets not covered by app_widgets.dart.
@@ -97,14 +97,14 @@ class PinDots extends StatelessWidget {
               color: hasError
                   ? theme.colorScheme.error
                   : isFilled
-                      ? theme.colorScheme.primary
-                      : Colors.transparent,
+                  ? theme.colorScheme.primary
+                  : Colors.transparent,
               border: Border.all(
                 color: hasError
                     ? theme.colorScheme.error
                     : isFilled
-                        ? theme.colorScheme.primary
-                        : theme.dividerColor,
+                    ? theme.colorScheme.primary
+                    : theme.dividerColor,
                 width: 2,
               ),
             ),

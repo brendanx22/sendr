@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -44,23 +44,23 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
   }
 
   Color _badgeColor(TransferStatus s) => switch (s) {
-        TransferStatus.paidOut => AppColors.statusLive,
-        TransferStatus.failed || TransferStatus.cancelled => AppColors.badgeCoral,
-        TransferStatus.refunded => AppColors.badgeAmber,
-        _ => AppColors.authHeroLine,
-      };
+    TransferStatus.paidOut => AppColors.statusLive,
+    TransferStatus.failed || TransferStatus.cancelled => AppColors.badgeCoral,
+    TransferStatus.refunded => AppColors.badgeAmber,
+    _ => AppColors.authHeroLine,
+  };
 
   String _label(TransferStatus s) => switch (s) {
-        TransferStatus.created => 'Transfer created',
-        TransferStatus.paymentPending => 'Payment pending',
-        TransferStatus.paymentReceived => 'Payment received',
-        TransferStatus.converting => 'Converting currency',
-        TransferStatus.sending => 'Sending to recipient',
-        TransferStatus.paidOut => 'Paid out',
-        TransferStatus.failed => 'Failed',
-        TransferStatus.refunded => 'Refunded',
-        TransferStatus.cancelled => 'Cancelled',
-      };
+    TransferStatus.created => 'Transfer created',
+    TransferStatus.paymentPending => 'Payment pending',
+    TransferStatus.paymentReceived => 'Payment received',
+    TransferStatus.converting => 'Converting currency',
+    TransferStatus.sending => 'Sending to recipient',
+    TransferStatus.paidOut => 'Paid out',
+    TransferStatus.failed => 'Failed',
+    TransferStatus.refunded => 'Refunded',
+    TransferStatus.cancelled => 'Cancelled',
+  };
 
   void _share() {
     final t = _transfer;
@@ -68,7 +68,8 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
     final date = DateFormat('MMM d, y • HH:mm').format(t.createdAt);
     SharePlus.instance.share(
       ShareParams(
-        text: 'SendR transfer ${t.reference}\n'
+        text:
+            'SendR transfer ${t.reference}\n'
             '${t.recipientName} • ${t.sendAmount.format()} → '
             '${t.receiveAmount.format()}\n'
             'Status: ${_label(t.status)}\n$date',
@@ -382,10 +383,7 @@ class _TimelineItem extends StatelessWidget {
               Container(
                 width: AppSpace.xl,
                 height: AppSpace.xl,
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                ),
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
                 child: Icon(
                   failed ? Icons.close_rounded : Icons.check_rounded,
                   color: AppColors.textOnDark,
@@ -394,10 +392,7 @@ class _TimelineItem extends StatelessWidget {
               ),
               if (!isLast)
                 Expanded(
-                  child: Container(
-                    width: 2,
-                    color: AppColors.warmLineSoft,
-                  ),
+                  child: Container(width: 2, color: AppColors.warmLineSoft),
                 ),
             ],
           ),

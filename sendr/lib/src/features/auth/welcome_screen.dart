@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/theme/tokens.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -42,9 +43,7 @@ class WelcomeScreen extends StatelessWidget {
                     AppColors.warmHighlight.withValues(
                       alpha: 0.42,
                     ), // Warm highlight core
-                    AppColors.warmAura.withValues(
-                      alpha: 0.25,
-                    ), // Soft aura
+                    AppColors.warmAura.withValues(alpha: 0.25), // Soft aura
                     AppColors.warmGlow.withValues(
                       alpha: 0.10,
                     ), // Outer subtle glow
@@ -104,7 +103,12 @@ class WelcomeScreen extends StatelessWidget {
                 // Bottom Content Section with Gradient Overlay
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.xxl, AppSpace.xxl, AppSpace.xxl),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.xxl,
+                    AppSpace.xxl,
+                    AppSpace.xxl,
+                    AppSpace.xxl,
+                  ),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
@@ -199,9 +203,7 @@ class WelcomeScreen extends StatelessWidget {
         title: const Text('Enter Referral Code'),
         content: TextField(
           controller: controller,
-          decoration: const InputDecoration(
-            hintText: 'e.g. SENDR2026',
-          ),
+          decoration: const InputDecoration(hintText: 'e.g. SENDR2026'),
         ),
         actions: [
           TextButton(
@@ -291,4 +293,3 @@ class _WelcomePillButton extends StatelessWidget {
     );
   }
 }
-

@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/app_widgets.dart';
 import 'auth_service.dart';
@@ -25,10 +26,10 @@ class KycScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(AppSpace.xxl),
           child: switch (authState.kycStatus) {
             KycStatus.notStarted => _buildIntro(context),
-            KycStatus.inProgress || KycStatus.pending =>
-              _buildPending(context, ref),
-            KycStatus.rejected || KycStatus.needsMoreInfo =>
-              _buildRejected(context, ref),
+            KycStatus.inProgress ||
+            KycStatus.pending => _buildPending(context, ref),
+            KycStatus.rejected ||
+            KycStatus.needsMoreInfo => _buildRejected(context, ref),
             KycStatus.approved => _buildApproved(context),
           },
         ),

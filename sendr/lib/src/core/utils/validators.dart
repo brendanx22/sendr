@@ -1,14 +1,14 @@
 /// Pure validation helpers. Country-specific rules come from CountryConfig;
 /// these are generic checks shared across flows.
 abstract final class Validators {
-  static final _namePattern = RegExp(
-    r"^[A-Za-zÀ-ÖØ-öø-ÿ'’\- ]+$",
-  );
+  static final _namePattern = RegExp(r"^[A-Za-zÀ-ÖØ-öø-ÿ'’\- ]+$");
 
   /// Legal names: letters, accents, hyphens, apostrophes and spaces only.
   static bool isValidName(String value) {
     final trimmed = value.trim();
-    return trimmed.isNotEmpty && trimmed.length <= 60 && _namePattern.hasMatch(trimmed);
+    return trimmed.isNotEmpty &&
+        trimmed.length <= 60 &&
+        _namePattern.hasMatch(trimmed);
   }
 
   /// 6-digit numeric code.
@@ -41,8 +41,18 @@ abstract final class Validators {
     }
     // Known common PINs.
     const common = {
-      '123456', '654321', '111111', '000000', '121212', '112233',
-      '102030', '123123', '696969', '222222', '999999', '131313',
+      '123456',
+      '654321',
+      '111111',
+      '000000',
+      '121212',
+      '112233',
+      '102030',
+      '123123',
+      '696969',
+      '222222',
+      '999999',
+      '131313',
     };
     return common.contains(pin);
   }

@@ -91,11 +91,9 @@ class MockTransferService implements TransferService {
     } catch (_) {}
   }
 
-  Duration _latency() =>
-      Duration(milliseconds: 400 + _random.nextInt(500));
+  Duration _latency() => Duration(milliseconds: 400 + _random.nextInt(500));
 
-  String _reference() =>
-      'SR-${_random.nextInt(900000) + 100000}';
+  String _reference() => 'SR-${_random.nextInt(900000) + 100000}';
 
   /// Status the transfer should be in at [elapsed] after creation.
   /// Deterministic, so restarts resume correctly.
@@ -148,7 +146,10 @@ class MockTransferService implements TransferService {
       }
       return events;
     }
-    addIfReached(TransferStatus.converting, _schedule[TransferStatus.converting]!);
+    addIfReached(
+      TransferStatus.converting,
+      _schedule[TransferStatus.converting]!,
+    );
     addIfReached(TransferStatus.sending, _schedule[TransferStatus.sending]!);
     addIfReached(TransferStatus.paidOut, _schedule[TransferStatus.paidOut]!);
     return events;
@@ -201,7 +202,7 @@ class MockTransferService implements TransferService {
       payoutMethodLabel: recipient.payoutMethod.name,
       paymentMethodLabel:
           '${method.brand ?? method.kind.name} '
-          '${method.lastFour != null ? '•••• ${method.lastFour}' : ''}'
+                  '${method.lastFour != null ? '•••• ${method.lastFour}' : ''}'
               .trim(),
       purpose: purpose,
       sourceOfFunds: sourceOfFunds,
@@ -248,7 +249,11 @@ class MockTransferService implements TransferService {
     }
   }
 
-  void _applyStatus(String id, TransferStatus status, {required bool willFail}) {
+  void _applyStatus(
+    String id,
+    TransferStatus status, {
+    required bool willFail,
+  }) {
     final t = _transfers[id];
     if (t == null) return;
     final history = [...t.history];
@@ -261,8 +266,7 @@ class MockTransferService implements TransferService {
       failureReason: status == _failureStatus
           ? 'The recipient\'s bank could not complete the payout.'
           : t.failureReason,
-      completedAt: status == TransferStatus.paidOut ||
-              status == _failureStatus
+      completedAt: status == TransferStatus.paidOut || status == _failureStatus
           ? DateTime.now()
           : t.completedAt,
     );
@@ -327,41 +331,41 @@ class MockTransferService implements TransferService {
   // ── JSON persistence ────────────────────────────────────────────
 
   Map<String, dynamic> _transferToJson(Transfer t) => {
-        'id': t.id,
-        'reference': t.reference,
-        'idempotencyKey': t.idempotencyKey,
-        'sendMinor': t.sendAmount.minorUnits,
-        'sendCurrency': t.sendCurrency,
-        'feeMinor': t.fee.minorUnits,
-        'totalMinor': t.totalToPay.minorUnits,
-        'receiveMinor': t.receiveAmount.minorUnits,
-        'receiveCurrency': t.receiveCurrency,
-        'rateNum': t.rateNum,
-        'rateDen': t.rateDen,
-        'rateLabel': t.rateLabel,
-        'recipientName': t.recipientName,
-        'recipientBankName': t.recipientBankName,
-        'recipientMaskedAccount': t.recipientMaskedAccount,
-        'payoutMethodLabel': t.payoutMethodLabel,
-        'paymentMethodLabel': t.paymentMethodLabel,
-        'purpose': t.purpose,
-        'sourceOfFunds': t.sourceOfFunds,
-        'status': t.status.name,
-        'failureReason': t.failureReason,
-        'createdAt': t.createdAt.toIso8601String(),
-        'completedAt': t.completedAt?.toIso8601String(),
-        'refundStatus': t.refundStatus,
-        'history': [
-          for (final e in t.history)
-            {'status': e.status.name, 'at': e.at.toIso8601String()},
-        ],
-      };
+    'id': t.id,
+    'reference': t.reference,
+    'idempotencyKey': t.idempotencyKey,
+    'sendMinor': t.sendAmount.minorUnits,
+    'sendCurrency': t.sendCurrency,
+    'feeMinor': t.fee.minorUnits,
+    'totalMinor': t.totalToPay.minorUnits,
+    'receiveMinor': t.receiveAmount.minorUnits,
+    'receiveCurrency': t.receiveCurrency,
+    'rateNum': t.rateNum,
+    'rateDen': t.rateDen,
+    'rateLabel': t.rateLabel,
+    'recipientName': t.recipientName,
+    'recipientBankName': t.recipientBankName,
+    'recipientMaskedAccount': t.recipientMaskedAccount,
+    'payoutMethodLabel': t.payoutMethodLabel,
+    'paymentMethodLabel': t.paymentMethodLabel,
+    'purpose': t.purpose,
+    'sourceOfFunds': t.sourceOfFunds,
+    'status': t.status.name,
+    'failureReason': t.failureReason,
+    'createdAt': t.createdAt.toIso8601String(),
+    'completedAt': t.completedAt?.toIso8601String(),
+    'refundStatus': t.refundStatus,
+    'history': [
+      for (final e in t.history)
+        {'status': e.status.name, 'at': e.at.toIso8601String()},
+    ],
+  };
 
   Transfer _transferFromJson(Map<String, dynamic> j) {
     TransferStatus statusOf(String name) => TransferStatus.values.firstWhere(
-          (s) => s.name == name,
-          orElse: () => TransferStatus.created,
-        );
+      (s) => s.name == name,
+      orElse: () => TransferStatus.created,
+    );
     return Transfer(
       id: j['id'] as String,
       reference: j['reference'] as String,
@@ -369,8 +373,10 @@ class MockTransferService implements TransferService {
       sendAmount: Money(j['sendMinor'] as int, j['sendCurrency'] as String),
       fee: Money(j['feeMinor'] as int, j['sendCurrency'] as String),
       totalToPay: Money(j['totalMinor'] as int, j['sendCurrency'] as String),
-      receiveAmount:
-          Money(j['receiveMinor'] as int, j['receiveCurrency'] as String),
+      receiveAmount: Money(
+        j['receiveMinor'] as int,
+        j['receiveCurrency'] as String,
+      ),
       sendCurrency: j['sendCurrency'] as String,
       receiveCurrency: j['receiveCurrency'] as String,
       rateNum: j['rateNum'] as int,
@@ -448,8 +454,8 @@ class ApiTransferService implements TransferService {
     final refundStatus = statusStr == 'REFUNDED'
         ? 'completed'
         : (refunds.isNotEmpty || statusStr == 'REFUND_PENDING')
-            ? 'pending'
-            : 'none';
+        ? 'pending'
+        : 'none';
 
     final method = fundingAttempts.isNotEmpty
         ? '${(fundingAttempts.first as Map)['method'] ?? 'CARD'}'
@@ -503,26 +509,29 @@ class ApiTransferService implements TransferService {
   }) async {
     final pin = _readPin?.call();
     try {
-      final data = await _api.post(
-        '/transfers',
-        headers: {'Idempotency-Key': idempotencyKey},
-        data: {
-          'quoteId': quote.id,
-          'beneficiaryId': recipient.id,
-          'paymentMethod': _mapPaymentMethod(method.kind),
-          'purpose': purpose,
-          if (sourceOfFunds != null && sourceOfFunds.isNotEmpty)
-            'sourceOfFunds': sourceOfFunds,
-          'idempotencyKey': idempotencyKey,
-          if (pin != null && pin.isNotEmpty) 'pin': pin,
-        },
-      ) as Map<String, dynamic>;
+      final data =
+          await _api.post(
+                '/transfers',
+                headers: {'Idempotency-Key': idempotencyKey},
+                data: {
+                  'quoteId': quote.id,
+                  'beneficiaryId': recipient.id,
+                  'paymentMethod': _mapPaymentMethod(method.kind),
+                  'purpose': purpose,
+                  if (sourceOfFunds != null && sourceOfFunds.isNotEmpty)
+                    'sourceOfFunds': sourceOfFunds,
+                  'idempotencyKey': idempotencyKey,
+                  if (pin != null && pin.isNotEmpty) 'pin': pin,
+                },
+              )
+              as Map<String, dynamic>;
       _clearPin?.call();
       return _fromJson(data);
     } on ApiException catch (e) {
       final kind = switch (e.code) {
-        'QUOTE_EXPIRED' || 'QUOTE_ALREADY_USED' || 'QUOTE_UNAVAILABLE' =>
-          TransferErrorKind.quoteExpired,
+        'QUOTE_EXPIRED' ||
+        'QUOTE_ALREADY_USED' ||
+        'QUOTE_UNAVAILABLE' => TransferErrorKind.quoteExpired,
         'KYC_REQUIRED' => TransferErrorKind.verificationRequired,
         'DAILY_LIMIT_EXCEEDED' => TransferErrorKind.dailyLimitExceeded,
         'INSUFFICIENT_BALANCE' => TransferErrorKind.insufficientBalance,
@@ -535,7 +544,8 @@ class ApiTransferService implements TransferService {
   @override
   Future<Transfer?> get(String transferId) async {
     try {
-      final data = await _api.get('/transfers/$transferId') as Map<String, dynamic>;
+      final data =
+          await _api.get('/transfers/$transferId') as Map<String, dynamic>;
       return _fromJson(data);
     } on ApiException catch (e) {
       if (e.statusCode == 404) return null;
@@ -546,9 +556,7 @@ class ApiTransferService implements TransferService {
   @override
   Future<List<Transfer>> list() async {
     final items = await _api.get('/transfers') as List<dynamic>;
-    return [
-      for (final item in items) _fromJson(item as Map<String, dynamic>),
-    ];
+    return [for (final item in items) _fromJson(item as Map<String, dynamic>)];
   }
 
   @override

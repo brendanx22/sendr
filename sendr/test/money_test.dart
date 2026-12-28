@@ -30,8 +30,10 @@ void main() {
     });
 
     test('rejects mixed currencies', () {
-      expect(() => const Money(1, 'USD') + const Money(1, 'NGN'),
-          throwsArgumentError);
+      expect(
+        () => const Money(1, 'USD') + const Money(1, 'NGN'),
+        throwsArgumentError,
+      );
     });
 
     test('percent rounds half up in minor units', () {
@@ -40,8 +42,10 @@ void main() {
       // 1% of 999 minor = 9.99 -> 10 (half up)
       expect(const Money(999, 'USD').percent(1), const Money(10, 'USD'));
       // 33.33% of 10000 = 3333
-      expect(const Money(10000, 'USD').percent(33.33),
-          const Money(3333, 'USD'));
+      expect(
+        const Money(10000, 'USD').percent(33.33),
+        const Money(3333, 'USD'),
+      );
     });
   });
 
@@ -49,7 +53,11 @@ void main() {
     test('converts via rational rate with half-up rounding', () {
       // 100 USD -> NGN at 1500.25 => 150025 NGN major => 15002500 minor
       const usd = Money(10000, 'USD');
-      final ngn = usd.convert(rateNum: 150025, rateDen: 100, targetCurrency: 'NGN');
+      final ngn = usd.convert(
+        rateNum: 150025,
+        rateDen: 100,
+        targetCurrency: 'NGN',
+      );
       expect(ngn.minorUnits, 15002500);
       expect(ngn.currencyCode, 'NGN');
     });
@@ -70,12 +78,21 @@ void main() {
   group('Money.clamp and compare', () {
     test('clamps to min and max', () {
       const amount = Money(500, 'USD');
-      expect(amount.clamp(min: const Money(1000, 'USD')),
-          const Money(1000, 'USD'));
-      expect(amount.clamp(max: const Money(100, 'USD')),
-          const Money(100, 'USD'));
-      expect(amount.clamp(min: const Money(100, 'USD'), max: const Money(1000, 'USD')),
-          amount);
+      expect(
+        amount.clamp(min: const Money(1000, 'USD')),
+        const Money(1000, 'USD'),
+      );
+      expect(
+        amount.clamp(max: const Money(100, 'USD')),
+        const Money(100, 'USD'),
+      );
+      expect(
+        amount.clamp(
+          min: const Money(100, 'USD'),
+          max: const Money(1000, 'USD'),
+        ),
+        amount,
+      );
     });
 
     test('ordering', () {

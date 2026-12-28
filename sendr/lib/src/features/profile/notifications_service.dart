@@ -100,7 +100,8 @@ class NotificationsService extends Notifier<List<NotificationItem>> {
   NotificationType _mapType(String? raw) {
     return switch (raw?.toUpperCase()) {
       'TRANSFER_PAID' => NotificationType.transferDelivered,
-      'TRANSFER_FAILED' || 'TRANSFER_REFUNDED' => NotificationType.transferFailed,
+      'TRANSFER_FAILED' ||
+      'TRANSFER_REFUNDED' => NotificationType.transferFailed,
       'SECURITY' => NotificationType.security,
       _ => NotificationType.transferSent,
     };
@@ -109,7 +110,9 @@ class NotificationsService extends Notifier<List<NotificationItem>> {
   Future<void> refresh() async {
     if (!ref.read(useBackendApiProvider)) return;
     try {
-      final list = await ref.read(apiClientProvider).get('/notifications') as List<dynamic>;
+      final list =
+          await ref.read(apiClientProvider).get('/notifications')
+              as List<dynamic>;
       state = [
         for (final raw in list)
           NotificationItem(
@@ -126,9 +129,14 @@ class NotificationsService extends Notifier<List<NotificationItem>> {
   }
 
   void markAllRead() {
-    state = [for (final notification in state) notification.copyWith(isRead: true)];
+    state = [
+      for (final notification in state) notification.copyWith(isRead: true),
+    ];
     if (ref.read(useBackendApiProvider)) {
-      ref.read(apiClientProvider).post('/notifications/read-all', data: {}).catchError((_) => null);
+      ref
+          .read(apiClientProvider)
+          .post('/notifications/read-all', data: {})
+          .catchError((_) => null);
     }
   }
 
@@ -141,7 +149,10 @@ class NotificationsService extends Notifier<List<NotificationItem>> {
           notification,
     ];
     if (ref.read(useBackendApiProvider)) {
-      ref.read(apiClientProvider).patch('/notifications/$id/read', data: {}).catchError((_) => null);
+      ref
+          .read(apiClientProvider)
+          .patch('/notifications/$id/read', data: {})
+          .catchError((_) => null);
     }
   }
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -54,15 +54,18 @@ class _KycResultScreenState extends ConsumerState<KycResultScreen> {
         body: status == null
             ? const Center(child: CircularProgressIndicator())
             : switch (status) {
-                KycStatus.approved => _Approved(onSend: _goHome, onHome: _goHome),
+                KycStatus.approved => _Approved(
+                  onSend: _goHome,
+                  onHome: _goHome,
+                ),
                 KycStatus.rejected => _Rejected(
-                    onRetry: _tryAgain,
-                    onSupport: () => context.go('/support'),
-                  ),
+                  onRetry: _tryAgain,
+                  onSupport: () => context.go('/support'),
+                ),
                 KycStatus.needsMoreInfo => _NeedsMoreInfo(
-                    onRetry: _tryAgain,
-                    onSupport: () => context.go('/support'),
-                  ),
+                  onRetry: _tryAgain,
+                  onSupport: () => context.go('/support'),
+                ),
                 _ => const Center(child: CircularProgressIndicator()),
               },
       ),
@@ -132,7 +135,11 @@ class _UnlockedList extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
             child: Row(
               children: [
-                const Icon(Icons.check_circle_outline, size: 18, color: AppColors.success),
+                const Icon(
+                  Icons.check_circle_outline,
+                  size: 18,
+                  color: AppColors.success,
+                ),
                 const SizedBox(width: AppSpace.md),
                 Text(item, style: AppText.body),
               ],
@@ -161,7 +168,11 @@ class _Rejected extends StatelessWidget {
             color: AppColors.error.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.error_outline_rounded, size: 56, color: AppColors.error),
+          child: const Icon(
+            Icons.error_outline_rounded,
+            size: 56,
+            color: AppColors.error,
+          ),
         ),
         const SizedBox(height: AppSpace.xxl),
         Text(AppStrings.kycRejectedTitle, style: AppText.display),
@@ -176,7 +187,10 @@ class _Rejected extends StatelessWidget {
         const Spacer(),
         AppButton(label: AppStrings.kycTryAgain, onPressed: onRetry),
         const SizedBox(height: AppSpace.md),
-        TextButton(onPressed: onSupport, child: Text(AppStrings.kycContactSupport)),
+        TextButton(
+          onPressed: onSupport,
+          child: Text(AppStrings.kycContactSupport),
+        ),
         const SizedBox(height: AppSpace.xl),
       ],
     );
@@ -201,7 +215,11 @@ class _NeedsMoreInfo extends StatelessWidget {
             color: AppColors.warning.withValues(alpha: 0.12),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.help_outline_rounded, size: 56, color: AppColors.warning),
+          child: const Icon(
+            Icons.help_outline_rounded,
+            size: 56,
+            color: AppColors.warning,
+          ),
         ),
         const SizedBox(height: AppSpace.xxl),
         Text(AppStrings.kycNeedsInfoTitle, style: AppText.display),
@@ -215,7 +233,10 @@ class _NeedsMoreInfo extends StatelessWidget {
         const Spacer(),
         AppButton(label: AppStrings.kycTryAgain, onPressed: onRetry),
         const SizedBox(height: AppSpace.md),
-        TextButton(onPressed: onSupport, child: Text(AppStrings.kycContactSupport)),
+        TextButton(
+          onPressed: onSupport,
+          child: Text(AppStrings.kycContactSupport),
+        ),
         const SizedBox(height: AppSpace.xl),
       ],
     );

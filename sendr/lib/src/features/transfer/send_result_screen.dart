@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -139,10 +139,7 @@ class _SuccessView extends StatelessWidget {
             curve: Curves.easeOutBack,
             builder: (context, t, child) => Opacity(
               opacity: t.clamp(0, 1),
-              child: Transform.scale(
-                scale: 0.6 + 0.4 * t,
-                child: child,
-              ),
+              child: Transform.scale(scale: 0.6 + 0.4 * t, child: child),
             ),
             child: Container(
               width: 68,
@@ -202,10 +199,7 @@ class _SuccessView extends StatelessWidget {
               children: [
                 _KV('To', transfer.recipientName),
                 _KV('Reference', transfer.reference),
-                _KV(
-                  'Status',
-                  delivered ? 'Delivered' : 'On its way',
-                ),
+                _KV('Status', delivered ? 'Delivered' : 'On its way'),
                 _KV(
                   'Date',
                   DateFormat('MMM d, y • HH:mm').format(transfer.createdAt),
@@ -214,7 +208,11 @@ class _SuccessView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpace.xxl),
-          AppButton(label: AppStrings.sendShareReceipt, icon: Icons.share_rounded, onPressed: onShare),
+          AppButton(
+            label: AppStrings.sendShareReceipt,
+            icon: Icons.share_rounded,
+            onPressed: onShare,
+          ),
           const SizedBox(height: AppSpace.md),
           AppButton(
             label: AppStrings.sendTrackTransfer,

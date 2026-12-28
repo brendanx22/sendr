@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -84,9 +84,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       });
     } on ApiException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -103,14 +103,18 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     if (!_resetFormKey.currentState!.validate() || _isLoading) return;
     setState(() => _isLoading = true);
     try {
-      await ref.read(authServiceProvider.notifier).confirmPasswordReset(
+      await ref
+          .read(authServiceProvider.notifier)
+          .confirmPasswordReset(
             token: _tokenController.text.trim(),
             newPassword: _newPasswordController.text,
           );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Password reset complete. Sign in with your new password.'),
+          content: Text(
+            'Password reset complete. Sign in with your new password.',
+          ),
         ),
       );
       final email = _emailController.text.trim();
@@ -122,14 +126,16 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       );
     } on ApiException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Could not reset password. Check your token and try again.'),
+          content: Text(
+            'Could not reset password. Check your token and try again.',
+          ),
         ),
       );
     } finally {
@@ -216,9 +222,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   onPressed: _isLoading
                       ? null
                       : () => setState(() {
-                            _step = 1;
-                            _statusBanner = null;
-                          }),
+                          _step = 1;
+                          _statusBanner = null;
+                        }),
                   style: TextButton.styleFrom(foregroundColor: authAccentColor),
                   child: const Text(
                     'I already have a reset token',
@@ -311,9 +317,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                       ),
                     ),
                     TextButton(
-                      onPressed: _isLoading
-                          ? null
-                          : () => context.go('/login'),
+                      onPressed: _isLoading ? null : () => context.go('/login'),
                       style: TextButton.styleFrom(
                         foregroundColor: authMutedTextColor,
                       ),

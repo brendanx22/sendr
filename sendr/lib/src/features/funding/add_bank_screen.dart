@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -42,7 +42,10 @@ class _AddBankScreenState extends ConsumerState<AddBankScreen> {
     final label = _accountLabelController.text.trim().isNotEmpty
         ? _accountLabelController.text.trim()
         : '$institution (GBP)';
-    final sortCodeDigits = _sortCodeController.text.replaceAll(RegExp(r'\D'), '');
+    final sortCodeDigits = _sortCodeController.text.replaceAll(
+      RegExp(r'\D'),
+      '',
+    );
     final accountDigits = _accountNumberController.text.replaceAll(
       RegExp(r'\D'),
       '',
@@ -66,14 +69,14 @@ class _AddBankScreenState extends ConsumerState<AddBankScreen> {
       );
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not add bank account: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not add bank account: $e')));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

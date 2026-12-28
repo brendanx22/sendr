@@ -22,25 +22,15 @@ abstract class QuoteService {
 
   /// Current rate as a rational (receive-per-send major units) plus a
   /// display label. Used to invert receive-side edits before a quote exists.
-  Future<({int num, int den, String label})> getRate(
-    CorridorConfig corridor,
-  );
+  Future<({int num, int den, String label})> getRate(CorridorConfig corridor);
 }
 
 /// USD value of one unit of each send currency (demo cross rates).
-const _usdPerUnit = {
-  'USD': 1.0,
-  'GBP': 1.27,
-  'EUR': 1.08,
-};
+const _usdPerUnit = {'USD': 1.0, 'GBP': 1.27, 'EUR': 1.08};
 
 /// Receive-currency units per 1 USD. NGN falls back to ~1500 when no
 /// live rate is available.
-const _receivePerUsd = {
-  'GHS': 12.5,
-  'KES': 129.0,
-  'USD': 1.0,
-};
+const _receivePerUsd = {'GHS': 12.5, 'KES': 129.0, 'USD': 1.0};
 
 /// Receive-currency units per 1 unit of [sendCurrency], derived through
 /// USD: `(receive per USD) × (USD per send unit)`. [liveRates] is the
@@ -82,8 +72,7 @@ class MockQuoteService implements QuoteService {
   static const _uuid = Uuid();
   static const _quoteTtl = Duration(minutes: 10);
 
-  Duration _latency() =>
-      Duration(milliseconds: 400 + _random.nextInt(500));
+  Duration _latency() => Duration(milliseconds: 400 + _random.nextInt(500));
 
   /// Quotes must be priced on live rates whenever the API is reachable.
   /// The FX stream emits an instant fallback tick (empty rate map) so the
@@ -102,10 +91,10 @@ class MockQuoteService implements QuoteService {
   }
 
   double _rateFor(CorridorConfig corridor) => fxRateValue(
-        corridor.sendCurrency,
-        corridor.receiveCurrency,
-        _ref.read(fxServiceProvider).valueOrNull?.rates,
-      );
+    corridor.sendCurrency,
+    corridor.receiveCurrency,
+    _ref.read(fxServiceProvider).valueOrNull?.rates,
+  );
 
   @override
   Future<({int num, int den, String label})> getRate(
@@ -141,7 +130,7 @@ class MockQuoteService implements QuoteService {
       throw TransferException(
         TransferErrorKind.networkError,
         'Amount currency ${sendAmount.currencyCode} does not match '
-            'corridor ${corridor.sendCurrency}.',
+        'corridor ${corridor.sendCurrency}.',
       );
     }
     if (sendAmount < corridor.minSend) {
@@ -154,7 +143,7 @@ class MockQuoteService implements QuoteService {
       throw TransferException(
         TransferErrorKind.aboveMaximum,
         'Maximum per transfer is '
-            '${corridor.maxSendPerTransfer.format()}.',
+        '${corridor.maxSendPerTransfer.format()}.',
       );
     }
 
@@ -202,13 +191,15 @@ class ApiQuoteService implements QuoteService {
     CorridorConfig corridor,
   ) async {
     try {
-      final data = await _api.get(
-        '/quotes/rate',
-        queryParameters: {
-          'sourceCurrency': corridor.sendCurrency,
-          'destinationCurrency': corridor.receiveCurrency,
-        },
-      ) as Map<String, dynamic>;
+      final data =
+          await _api.get(
+                '/quotes/rate',
+                queryParameters: {
+                  'sourceCurrency': corridor.sendCurrency,
+                  'destinationCurrency': corridor.receiveCurrency,
+                },
+              )
+              as Map<String, dynamic>;
       return (
         num: (data['rateNum'] as num).toInt(),
         den: (data['rateDen'] as num).toInt(),
@@ -225,14 +216,16 @@ class ApiQuoteService implements QuoteService {
     required CorridorConfig corridor,
   }) async {
     try {
-      final data = await _api.post(
-        '/quotes',
-        data: {
-          'sendAmountMinor': sendAmount.minorUnits,
-          'sourceCurrency': corridor.sendCurrency,
-          'destinationCurrency': corridor.receiveCurrency,
-        },
-      ) as Map<String, dynamic>;
+      final data =
+          await _api.post(
+                '/quotes',
+                data: {
+                  'sendAmountMinor': sendAmount.minorUnits,
+                  'sourceCurrency': corridor.sendCurrency,
+                  'destinationCurrency': corridor.receiveCurrency,
+                },
+              )
+              as Map<String, dynamic>;
 
       final src = data['sourceCurrency'] as String;
       final dst = data['destinationCurrency'] as String;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'country_config.dart';
 
@@ -42,7 +42,10 @@ final kCountries = <CountryConfig>[
       AddressField(
         key: 'postal_code',
         label: 'Postcode',
-        pattern: RegExp(r'^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$', caseSensitive: false),
+        pattern: RegExp(
+          r'^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$',
+          caseSensitive: false,
+        ),
         patternError: 'Enter a valid UK postcode',
       ),
     ],
@@ -89,11 +92,7 @@ final kCountries = <CountryConfig>[
       AddressField(key: 'line1', label: 'Street address'),
       AddressField(key: 'city', label: 'City'),
       AddressField(key: 'state', label: 'State'),
-      AddressField(
-        key: 'postal_code',
-        label: 'Postal code',
-        required: false,
-      ),
+      AddressField(key: 'postal_code', label: 'Postal code', required: false),
     ],
     addressLookupEnabled: true,
   ),

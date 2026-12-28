@@ -1,7 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../core/config/app_config.dart';
 import '../../core/theme/tokens.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../core/network/api_client.dart';
 import '../../shared/widgets/app_widgets.dart';
 import '../auth/auth_service.dart';
@@ -58,14 +61,14 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
       await ref.read(apiClientProvider).delete('/me/sessions/$sessionId');
       await _loadSecurityOverview();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Session revoked.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Session revoked.')));
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -121,20 +124,18 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
       if (!mounted) return;
       ref.read(authServiceProvider.notifier).markPinConfigured();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('6-digit transfer PIN saved.'),
-        ),
+        const SnackBar(content: Text('6-digit transfer PIN saved.')),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save PIN: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not save PIN: $e')));
     }
   }
 
@@ -155,7 +156,9 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
               TextField(
                 controller: currentCtrl,
                 obscureText: true,
-                decoration: const InputDecoration(labelText: 'Current password'),
+                decoration: const InputDecoration(
+                  labelText: 'Current password',
+                ),
               ),
               const SizedBox(height: AppSpace.sm),
               TextField(
@@ -184,12 +187,15 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
             FilledButton(
               onPressed: () {
                 if (currentCtrl.text.isEmpty) {
-                  setDialogState(() => errorText = 'Enter your current password');
+                  setDialogState(
+                    () => errorText = 'Enter your current password',
+                  );
                   return;
                 }
                 if (nextCtrl.text.length < 8) {
                   setDialogState(
-                    () => errorText = 'New password must be at least 8 characters',
+                    () => errorText =
+                        'New password must be at least 8 characters',
                   );
                   return;
                 }
@@ -214,19 +220,21 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
 
     if (result == null || !mounted) return;
     try {
-      await ref.read(authServiceProvider.notifier).changePassword(
+      await ref
+          .read(authServiceProvider.notifier)
+          .changePassword(
             currentPassword: result.current,
             newPassword: result.next,
           );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password updated.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Password updated.')));
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -313,14 +321,14 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
       await ref.read(authServiceProvider.notifier).verifyEmailToken(token);
       await _loadSecurityOverview();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Email verified.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Email verified.')));
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -330,301 +338,299 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
     return AppScaffold(
       title: 'Two-Factor Authentication',
       scrollable: true,
-      padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxxl),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.xxl,
+        AppSpace.sm,
+        AppSpace.xxl,
+        AppSpace.xxxl,
+      ),
       body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Card(
-                color: AppColors.surfaceSoft,
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(
-                        Icons.pin_rounded,
-                        color: AppColors.primary,
-                      ),
-                      title: const Text(
-                        'Transfer PIN',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text(
-                        pinConfigured
-                            ? 'PIN is set'
-                            : 'Add a PIN for sensitive actions',
-                      ),
-                      trailing: TextButton(
-                        onPressed: _setPin,
-                        child: Text(pinConfigured ? 'Change' : 'Set up'),
-                      ),
-                    ),
-                    if (ref.watch(useBackendApiProvider)) ...[
-                      const Divider(height: 1),
-                      ListTile(
-                        key: const ValueKey('security-change-password-tile'),
-                        leading: const Icon(
-                          Icons.lock_reset_rounded,
-                          color: AppColors.primary,
-                        ),
-                        title: const Text(
-                          'Account password',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: const Text(
-                          'Update your sign-in password',
-                        ),
-                        trailing: TextButton(
-                          onPressed: _changePassword,
-                          child: const Text('Change'),
-                        ),
-                      ),
-                      const Divider(height: 1),
-                      ListTile(
-                        key: const ValueKey('security-verify-email-tile'),
-                        leading: Icon(
-                          _emailVerified
-                              ? Icons.mark_email_read_outlined
-                              : Icons.mark_email_unread_outlined,
-                          color: _emailVerified
-                              ? AppColors.success
-                              : AppColors.warning,
-                        ),
-                        title: const Text(
-                          'Email verification',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: Text(
-                          _emailVerified
-                              ? 'Email address verified'
-                              : 'Verify your email with token',
-                        ),
-                        trailing: _emailVerified
-                            ? const Icon(
-                                Icons.check_circle_rounded,
-                                color: AppColors.success,
-                                size: 20,
-                              )
-                            : TextButton(
-                                onPressed: _verifyEmail,
-                                child: const Text('Verify'),
-                              ),
-                      ),
-                    ],
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      secondary: const Icon(
-                        Icons.fingerprint_rounded,
-                        color: AppColors.primary,
-                      ),
-                      title: const Text(
-                        'Biometric unlock',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: const Text(
-                        'Use this device’s biometrics in the demo',
-                      ),
-                      value: _biometricsEnabled,
-                      activeThumbColor: AppColors.primary,
-                      onChanged: (value) =>
-                          setState(() => _biometricsEnabled = value),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpace.eighteen),
-              // Status Card
-              Container(
-                padding: const EdgeInsets.all(AppSpace.xxl),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSoft,
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                  border: Border.all(color: AppColors.warmLineSoft),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: _isEnabled
-                            ? AppColors.success.withValues(alpha: 0.15)
-                            : AppColors.textSecondary.withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        _isEnabled
-                            ? Icons.verified_rounded
-                            : Icons.shield_outlined,
-                        color: _isEnabled
-                            ? AppColors.success
-                            : AppColors.textSecondary,
-                        size: 28,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.lg),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _isEnabled ? '2FA Enabled' : '2FA Disabled',
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: AppFontSize.f18,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpace.xs),
-                          Text(
-                            _isEnabled
-                                ? 'Your account is protected with two-factor authentication'
-                                : 'Add an extra layer of security to your account',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: AppFontSize.f13,
-                              fontWeight: FontWeight.w500,
-                              height: 1.3,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Switch(
-                      value: _isEnabled,
-                      onChanged: (value) {
-                        setState(() {
-                          _isEnabled = value;
-                        });
-                        if (value && _selectedMethod == null) {
-                          _showMethodSelectionDialog();
-                        }
-                      },
-                      activeThumbColor: AppColors.primary,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpace.xxxl),
-
-              // Method Selection
-              if (_isEnabled) ...[
-                const Text(
-                  'Authentication Method',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: AppFontSize.f18,
-                    fontWeight: FontWeight.w800,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Card(
+            color: AppColors.surfaceSoft,
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(
+                    Icons.pin_rounded,
+                    color: AppColors.primary,
+                  ),
+                  title: const Text(
+                    'Transfer PIN',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    pinConfigured
+                        ? 'PIN is set'
+                        : 'Add a PIN for sensitive actions',
+                  ),
+                  trailing: TextButton(
+                    onPressed: _setPin,
+                    child: Text(pinConfigured ? 'Change' : 'Set up'),
                   ),
                 ),
-                const SizedBox(height: AppSpace.lg),
-                _MethodTile(
-                  icon: Icons.sms_rounded,
-                  title: 'SMS Verification',
-                  subtitle: 'Receive a code via text message',
-                  method: TwoFactorMethod.sms,
-                  selectedMethod: _selectedMethod,
-                  onTap: () => _selectMethod(TwoFactorMethod.sms),
+                if (ref.watch(useBackendApiProvider)) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    key: const ValueKey('security-change-password-tile'),
+                    leading: const Icon(
+                      Icons.lock_reset_rounded,
+                      color: AppColors.primary,
+                    ),
+                    title: const Text(
+                      'Account password',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: const Text('Update your sign-in password'),
+                    trailing: TextButton(
+                      onPressed: _changePassword,
+                      child: const Text('Change'),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    key: const ValueKey('security-verify-email-tile'),
+                    leading: Icon(
+                      _emailVerified
+                          ? Icons.mark_email_read_outlined
+                          : Icons.mark_email_unread_outlined,
+                      color: _emailVerified
+                          ? AppColors.success
+                          : AppColors.warning,
+                    ),
+                    title: const Text(
+                      'Email verification',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      _emailVerified
+                          ? 'Email address verified'
+                          : 'Verify your email with token',
+                    ),
+                    trailing: _emailVerified
+                        ? const Icon(
+                            Icons.check_circle_rounded,
+                            color: AppColors.success,
+                            size: 20,
+                          )
+                        : TextButton(
+                            onPressed: _verifyEmail,
+                            child: const Text('Verify'),
+                          ),
+                  ),
+                ],
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(
+                    Icons.fingerprint_rounded,
+                    color: AppColors.primary,
+                  ),
+                  title: const Text(
+                    'Biometric unlock',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: const Text(
+                    'Use this device’s biometrics in the demo',
+                  ),
+                  value: _biometricsEnabled,
+                  activeThumbColor: AppColors.primary,
+                  onChanged: (value) =>
+                      setState(() => _biometricsEnabled = value),
                 ),
-                const SizedBox(height: AppSpace.fourteen),
-                _MethodTile(
-                  icon: Icons.phonelink_lock_rounded,
-                  title: 'Authenticator App',
-                  subtitle: 'Use Google Authenticator or similar app',
-                  method: TwoFactorMethod.authenticator,
-                  selectedMethod: _selectedMethod,
-                  onTap: () => _selectMethod(TwoFactorMethod.authenticator),
-                ),
-                const SizedBox(height: AppSpace.xxxl),
               ],
-
-              // Info Section
-              _buildInfoCard(
-                Icons.info_outline_rounded,
-                'About Two-Factor Authentication',
-                '2FA adds an extra layer of security by requiring a second form of verification when you log in or make sensitive changes.',
-              ),
-              const SizedBox(height: AppSpace.lg),
-              _buildInfoCard(
-                Icons.security_rounded,
-                'Recommended',
-                'We strongly recommend enabling 2FA to protect your account and funds from unauthorized access.',
-              ),
-              if (ref.watch(useBackendApiProvider)) ...[
-                const SizedBox(height: AppSpace.xxxl),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Active Sessions',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+            ),
+          ),
+          const SizedBox(height: AppSpace.eighteen),
+          // Status Card
+          Container(
+            padding: const EdgeInsets.all(AppSpace.xxl),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSoft,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(color: AppColors.warmLineSoft),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: _isEnabled
+                        ? AppColors.success.withValues(alpha: 0.15)
+                        : AppColors.textSecondary.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    _isEnabled ? Icons.verified_rounded : Icons.shield_outlined,
+                    color: _isEnabled
+                        ? AppColors.success
+                        : AppColors.textSecondary,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: AppSpace.lg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _isEnabled ? '2FA Enabled' : '2FA Disabled',
+                        style: const TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: AppFontSize.f18,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: AppSpace.sm),
-                    Text(
-                      _emailVerified ? 'Email verified' : 'Email unverified',
-                      style: TextStyle(
-                        color: _emailVerified
-                            ? AppColors.success
-                            : AppColors.warning,
-                        fontSize: AppFontSize.f12,
-                        fontWeight: FontWeight.w700,
+                      const SizedBox(height: AppSpace.xs),
+                      Text(
+                        _isEnabled
+                            ? 'Your account is protected with two-factor authentication'
+                            : 'Add an extra layer of security to your account',
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: AppFontSize.f13,
+                          fontWeight: FontWeight.w500,
+                          height: 1.3,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: AppSpace.md),
-                if (_loadingSecurity)
-                  const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(AppSpace.lg),
-                      child: CircularProgressIndicator(),
-                    ),
-                  )
-                else if (_activeSessions.isEmpty)
-                  const Text(
-                    'No active sessions found.',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  )
-                else
-                  for (final session in _activeSessions)
-                    Card(
-                      color: AppColors.surfaceSoft,
-                      margin: const EdgeInsets.only(bottom: AppSpace.sm),
-                      child: ListTile(
-                        leading: const Icon(
-                          Icons.devices_rounded,
-                          color: AppColors.primary,
-                        ),
-                        title: Text(
-                          session['isCurrent'] == true
-                              ? 'Current device'
-                              : '${session['userAgent'] ?? 'Signed-in device'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: Text(
-                          'IP: ${session['ipAddress'] ?? 'unknown'}',
-                        ),
-                        trailing: session['isCurrent'] == true
-                            ? const Chip(label: Text('Active'))
-                            : TextButton(
-                                onPressed: () => _revokeSession(
-                                  session['id'] as String,
-                                ),
-                                child: const Text('Revoke'),
-                              ),
-                      ),
-                    ),
+                Switch(
+                  value: _isEnabled,
+                  onChanged: (value) {
+                    setState(() {
+                      _isEnabled = value;
+                    });
+                    if (value && _selectedMethod == null) {
+                      _showMethodSelectionDialog();
+                    }
+                  },
+                  activeThumbColor: AppColors.primary,
+                ),
               ],
-            ],
+            ),
           ),
+          const SizedBox(height: AppSpace.xxxl),
+
+          // Method Selection
+          if (_isEnabled) ...[
+            const Text(
+              'Authentication Method',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: AppFontSize.f18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: AppSpace.lg),
+            _MethodTile(
+              icon: Icons.sms_rounded,
+              title: 'SMS Verification',
+              subtitle: 'Receive a code via text message',
+              method: TwoFactorMethod.sms,
+              selectedMethod: _selectedMethod,
+              onTap: () => _selectMethod(TwoFactorMethod.sms),
+            ),
+            const SizedBox(height: AppSpace.fourteen),
+            _MethodTile(
+              icon: Icons.phonelink_lock_rounded,
+              title: 'Authenticator App',
+              subtitle: 'Use Google Authenticator or similar app',
+              method: TwoFactorMethod.authenticator,
+              selectedMethod: _selectedMethod,
+              onTap: () => _selectMethod(TwoFactorMethod.authenticator),
+            ),
+            const SizedBox(height: AppSpace.xxxl),
+          ],
+
+          // Info Section
+          _buildInfoCard(
+            Icons.info_outline_rounded,
+            'About Two-Factor Authentication',
+            '2FA adds an extra layer of security by requiring a second form of verification when you log in or make sensitive changes.',
+          ),
+          const SizedBox(height: AppSpace.lg),
+          _buildInfoCard(
+            Icons.security_rounded,
+            'Recommended',
+            'We strongly recommend enabling 2FA to protect your account and funds from unauthorized access.',
+          ),
+          if (ref.watch(useBackendApiProvider)) ...[
+            const SizedBox(height: AppSpace.xxxl),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Active Sessions',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: AppFontSize.f18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.sm),
+                Text(
+                  _emailVerified ? 'Email verified' : 'Email unverified',
+                  style: TextStyle(
+                    color: _emailVerified
+                        ? AppColors.success
+                        : AppColors.warning,
+                    fontSize: AppFontSize.f12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.md),
+            if (_loadingSecurity)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(AppSpace.lg),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else if (_activeSessions.isEmpty)
+              const Text(
+                'No active sessions found.',
+                style: TextStyle(color: AppColors.textSecondary),
+              )
+            else
+              for (final session in _activeSessions)
+                Card(
+                  color: AppColors.surfaceSoft,
+                  margin: const EdgeInsets.only(bottom: AppSpace.sm),
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.devices_rounded,
+                      color: AppColors.primary,
+                    ),
+                    title: Text(
+                      session['isCurrent'] == true
+                          ? 'Current device'
+                          : '${session['userAgent'] ?? 'Signed-in device'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text('IP: ${session['ipAddress'] ?? 'unknown'}'),
+                    trailing: session['isCurrent'] == true
+                        ? const Chip(label: Text('Active'))
+                        : TextButton(
+                            onPressed: () =>
+                                _revokeSession(session['id'] as String),
+                            child: const Text('Revoke'),
+                          ),
+                  ),
+                ),
+          ],
+        ],
+      ),
     );
   }
 

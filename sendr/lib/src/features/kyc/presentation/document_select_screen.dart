@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -54,14 +54,14 @@ class _DocumentSelectScreenState extends ConsumerState<DocumentSelectScreen> {
   }
 
   IconData _iconFor(String id) => switch (id) {
-        'passport' => Icons.menu_book_rounded,
-        'driving_licence' || 'drivers_licence' => Icons.badge_rounded,
-        'national_id' || 'state_id' || 'provincial_id' => Icons.credit_card_rounded,
-        'residence_permit' => Icons.home_work_rounded,
-        'ghana_card' => Icons.badge_outlined,
-        'voters_card' || 'voters_id' => Icons.how_to_vote_rounded,
-        _ => Icons.badge_rounded,
-      };
+    'passport' => Icons.menu_book_rounded,
+    'driving_licence' || 'drivers_licence' => Icons.badge_rounded,
+    'national_id' || 'state_id' || 'provincial_id' => Icons.credit_card_rounded,
+    'residence_permit' => Icons.home_work_rounded,
+    'ghana_card' => Icons.badge_outlined,
+    'voters_card' || 'voters_id' => Icons.how_to_vote_rounded,
+    _ => Icons.badge_rounded,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -95,10 +95,7 @@ class _DocumentSelectScreenState extends ConsumerState<DocumentSelectScreen> {
             ),
           ],
           const SizedBox(height: AppSpace.xl),
-          AppButton(
-            label: 'Continue',
-            onPressed: _continue,
-          ),
+          AppButton(label: 'Continue', onPressed: _continue),
         ],
       ),
     );
@@ -159,7 +156,10 @@ class _DocTypeCard extends StatelessWidget {
                 ),
               ),
               if (selected)
-                const Icon(Icons.check_circle_rounded, color: AppColors.primary),
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: AppColors.primary,
+                ),
             ],
           ),
         ),

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -114,54 +114,55 @@ class _UploadingScreenState extends ConsumerState<UploadingScreen> {
         body: SizedBox(
           width: double.infinity,
           child: Column(
-          children: [
-            const Spacer(),
-            SizedBox(
-              width: 140,
-              height: 140,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox(
-                    width: 140,
-                    height: 140,
-                    child: CircularProgressIndicator(
-                      value: _progress > 0 ? _progress : null,
-                      strokeWidth: 8,
-                      backgroundColor: AppColors.surfaceMuted,
-                      valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+            children: [
+              const Spacer(),
+              SizedBox(
+                width: 140,
+                height: 140,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox(
+                      width: 140,
+                      height: 140,
+                      child: CircularProgressIndicator(
+                        value: _progress > 0 ? _progress : null,
+                        strokeWidth: 8,
+                        backgroundColor: AppColors.surfaceMuted,
+                        valueColor: const AlwaysStoppedAnimation(
+                          AppColors.primary,
+                        ),
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${(_progress * 100).round()}%',
-                    style: AppText.heading,
-                  ),
-                ],
+                    Text(
+                      '${(_progress * 100).round()}%',
+                      style: AppText.heading,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpace.xxl),
-            Text(
-              _failed ? AppStrings.kycUploadFailed : AppStrings.kycUploadingTitle,
-              style: AppText.heading,
-              textAlign: TextAlign.center,
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: AppSpace.sm),
-              Text(_error!, style: AppText.bodySmall),
-            ],
-            const Spacer(),
-            if (_failed)
-              AppButton(
-                label: AppStrings.kycUploadRetry,
-                onPressed: _uploadAll,
-              )
-            else
+              const SizedBox(height: AppSpace.xxl),
               Text(
-                'Please keep the app open.',
-                style: AppText.bodySmall,
+                _failed
+                    ? AppStrings.kycUploadFailed
+                    : AppStrings.kycUploadingTitle,
+                style: AppText.heading,
+                textAlign: TextAlign.center,
               ),
-            const SizedBox(height: AppSpace.xxl),
-          ],
+              if (_error != null) ...[
+                const SizedBox(height: AppSpace.sm),
+                Text(_error!, style: AppText.bodySmall),
+              ],
+              const Spacer(),
+              if (_failed)
+                AppButton(
+                  label: AppStrings.kycUploadRetry,
+                  onPressed: _uploadAll,
+                )
+              else
+                Text('Please keep the app open.', style: AppText.bodySmall),
+              const SizedBox(height: AppSpace.xxl),
+            ],
           ),
         ),
       ),

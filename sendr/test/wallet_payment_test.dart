@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sendr/src/core/money/money.dart';
@@ -77,38 +77,41 @@ void main() {
       expect(notifier.balanceFor('GBP'), const Money(1248058, 'GBP'));
     });
 
-    test('MockPaymentService succeeds for wallet without card decline rule',
-        () async {
-      final payments = MockPaymentService();
-      final quoteEndingIn13 = Quote(
-        id: 'q-13',
-        sendAmount: const Money(1000, 'GBP'),
-        fee: const Money(13, 'GBP'),
-        totalToPay: const Money(1013, 'GBP'),
-        receiveAmount: const Money(1500000, 'NGN'),
-        rateNum: 150000,
-        rateDen: 100,
-        rateLabel: '1 GBP = 1,500.00 NGN',
-        createdAt: DateTime.now(),
-        expiresAt: DateTime.now().add(const Duration(minutes: 10)),
-      );
+    test(
+      'MockPaymentService succeeds for wallet without card decline rule',
+      () async {
+        final payments = MockPaymentService();
+        final quoteEndingIn13 = Quote(
+          id: 'q-13',
+          sendAmount: const Money(1000, 'GBP'),
+          fee: const Money(13, 'GBP'),
+          totalToPay: const Money(1013, 'GBP'),
+          receiveAmount: const Money(1500000, 'NGN'),
+          rateNum: 150000,
+          rateDen: 100,
+          rateLabel: '1 GBP = 1,500.00 NGN',
+          createdAt: DateTime.now(),
+          expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+        );
 
-      final res = await payments.charge(
-        quote: quoteEndingIn13,
-        method: const PaymentMethodRef(
-          kind: PaymentMethodKind.wallet,
-          id: 'sendr_wallet_GBP',
-          displayName: 'SendR GBP Balance',
-        ),
-        idempotencyKey: 'wal-13',
-      );
-      expect(res.paymentRef, startsWith('wal_'));
-    });
+        final res = await payments.charge(
+          quote: quoteEndingIn13,
+          method: const PaymentMethodRef(
+            kind: PaymentMethodKind.wallet,
+            id: 'sendr_wallet_GBP',
+            displayName: 'SendR GBP Balance',
+          ),
+          idempotencyKey: 'wal-13',
+        );
+        expect(res.paymentRef, startsWith('wal_'));
+      },
+    );
   });
 
   group('SendPaymentScreen', () {
-    testWidgets('allows sending directly from SendR balance without top-up',
-        (tester) async {
+    testWidgets('allows sending directly from SendR balance without top-up', (
+      tester,
+    ) async {
       final seeded = SendFlowState(
         sendAmount: sampleQuote.sendAmount,
         quote: sampleQuote,
@@ -135,37 +138,40 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('shows shortfall and Top up option when wallet balance is low',
-        (tester) async {
-      final seeded = SendFlowState(
-        sendAmount: sampleQuote.sendAmount,
-        quote: sampleQuote,
-        recipient: sampleRecipient,
-      );
+    testWidgets(
+      'shows shortfall and Top up option when wallet balance is low',
+      (tester) async {
+        final seeded = SendFlowState(
+          sendAmount: sampleQuote.sendAmount,
+          quote: sampleQuote,
+          recipient: sampleRecipient,
+        );
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sendFlowControllerProvider.overrideWith(
-              () => _SeededSendFlowController(seeded),
-            ),
-            walletBalanceProvider.overrideWith(_LowBalanceWalletNotifier.new),
-          ],
-          child: const MaterialApp(home: SendPaymentScreen()),
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sendFlowControllerProvider.overrideWith(
+                () => _SeededSendFlowController(seeded),
+              ),
+              walletBalanceProvider.overrideWith(_LowBalanceWalletNotifier.new),
+            ],
+            child: const MaterialApp(home: SendPaymentScreen()),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('SendR GBP Balance'), findsOneWidget);
-      expect(find.text('No top-up needed'), findsNothing);
-      expect(find.textContaining('short)'), findsOneWidget);
-      expect(find.text('Top up'), findsOneWidget);
-      expect(find.text('Pay with SendR Balance'), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.text('SendR GBP Balance'), findsOneWidget);
+        expect(find.text('No top-up needed'), findsNothing);
+        expect(find.textContaining('short)'), findsOneWidget);
+        expect(find.text('Top up'), findsOneWidget);
+        expect(find.text('Pay with SendR Balance'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('FundingScreen tops up simulated GBP test wallet',
-        (tester) async {
+    testWidgets('FundingScreen tops up simulated GBP test wallet', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(

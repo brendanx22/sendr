@@ -22,12 +22,12 @@ import 'package:sendr/src/core/routing.dart';
 class _FixedFxService extends FxService {
   @override
   Stream<FxRate> build() => Stream.value(
-        FxRate(
-          rate: 1500.0,
-          rates: const {'NGN': 1500.0, 'GBP': 0.7874015748031497},
-          timestamp: DateTime(2026),
-        ),
-      );
+    FxRate(
+      rate: 1500.0,
+      rates: const {'NGN': 1500.0, 'GBP': 0.7874015748031497},
+      timestamp: DateTime(2026),
+    ),
+  );
 }
 
 final _fxOverride = fxServiceProvider.overrideWith(_FixedFxService.new);
@@ -49,15 +49,15 @@ void main() {
       final gh = kCorridors.firstWhere((c) => c.receiveCountry == 'GH');
       final ke = kCorridors.firstWhere((c) => c.receiveCountry == 'KE');
       expect(gh.fee.percent, isNot(liveCorridor.fee.percent));
-      expect(gh.dailyLimit[KycTier.basic], isNot(liveCorridor.dailyLimit[KycTier.basic]));
+      expect(
+        gh.dailyLimit[KycTier.basic],
+        isNot(liveCorridor.dailyLimit[KycTier.basic]),
+      );
       expect(
         gh.quickAmounts.map((m) => m.minorUnits).toSet(),
         isNot(liveCorridor.quickAmounts.map((m) => m.minorUnits).toSet()),
       );
-      expect(
-        gh.recipientFields[PayoutMethodType.mobileWallet],
-        isNotNull,
-      );
+      expect(gh.recipientFields[PayoutMethodType.mobileWallet], isNotNull);
       expect(
         liveCorridor.recipientFields[PayoutMethodType.mobileWallet],
         isNull,
@@ -66,9 +66,10 @@ void main() {
     });
 
     test('recipient field patterns come from config', () {
-      final bankFields =
-          liveCorridor.recipientFields[PayoutMethodType.bank]!;
-      final accountField = bankFields.firstWhere((f) => f.key == 'accountNumber');
+      final bankFields = liveCorridor.recipientFields[PayoutMethodType.bank]!;
+      final accountField = bankFields.firstWhere(
+        (f) => f.key == 'accountNumber',
+      );
       expect(accountField.pattern!.hasMatch('0123456789'), isTrue);
       expect(accountField.pattern!.hasMatch('123'), isFalse);
     });
@@ -138,7 +139,10 @@ void main() {
       );
       expect(q.sendAmount, const Money(10000, 'GBP'));
       expect(q.fee, liveCorridor.fee.compute(const Money(10000, 'GBP')));
-      expect(q.totalToPay.minorUnits, q.sendAmount.minorUnits + q.fee.minorUnits);
+      expect(
+        q.totalToPay.minorUnits,
+        q.sendAmount.minorUnits + q.fee.minorUnits,
+      );
       expect(q.receiveAmount.currencyCode, 'NGN');
       expect(q.receiveAmount.minorUnits, greaterThan(0));
       expect(q.isExpired, isFalse);
@@ -150,16 +154,17 @@ void main() {
     late PaymentService payments;
 
     Quote quoteWithTotal(int minor) => Quote(
-          id: 'q1',
-          sendAmount: Money(minor, 'GBP'),
-          fee: const Money(0, 'GBP'),
-          totalToPay: Money(minor, 'GBP'),
-          receiveAmount: Money(minor * 1500, 'NGN'),
-          rateNum: 150000, rateDen: 100,
-          rateLabel: '1 GBP = 1,500.00 NGN',
-          createdAt: DateTime.now(),
-          expiresAt: DateTime.now().add(const Duration(minutes: 10)),
-        );
+      id: 'q1',
+      sendAmount: Money(minor, 'GBP'),
+      fee: const Money(0, 'GBP'),
+      totalToPay: Money(minor, 'GBP'),
+      receiveAmount: Money(minor * 1500, 'NGN'),
+      rateNum: 150000,
+      rateDen: 100,
+      rateLabel: '1 GBP = 1,500.00 NGN',
+      createdAt: DateTime.now(),
+      expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+    );
 
     const method = PaymentMethodRef(
       kind: PaymentMethodKind.card,
@@ -191,10 +196,14 @@ void main() {
     test('same idempotency key never charges twice', () async {
       final q = quoteWithTotal(5000);
       final r1 = await payments.charge(
-        quote: q, method: method, idempotencyKey: 'same-key',
+        quote: q,
+        method: method,
+        idempotencyKey: 'same-key',
       );
       final r2 = await payments.charge(
-        quote: q, method: method, idempotencyKey: 'same-key',
+        quote: q,
+        method: method,
+        idempotencyKey: 'same-key',
       );
       expect(r1.paymentRef, r2.paymentRef);
     });
@@ -207,7 +216,10 @@ void main() {
 
     test('all-zero account numbers are not found', () async {
       await expectLater(
-        recipients.resolveAccountName(bankId: 'gtb', accountNumber: '0000000000'),
+        recipients.resolveAccountName(
+          bankId: 'gtb',
+          accountNumber: '0000000000',
+        ),
         throwsA(
           isA<TransferException>().having(
             (e) => e.kind,
@@ -269,7 +281,10 @@ void main() {
 
     tearDown(() => container.dispose());
 
-    Future<Transfer> makeTransfer({String key = 'k', String name = 'Aisha Bello'}) async {
+    Future<Transfer> makeTransfer({
+      String key = 'k',
+      String name = 'Aisha Bello',
+    }) async {
       final quote = await quotes.getQuote(
         sendAmount: const Money(10000, 'GBP'),
         corridor: liveCorridor,
@@ -277,8 +292,11 @@ void main() {
       return transfers.create(
         quote: quote,
         recipient: Recipient(
-          id: 'rx', name: name, bankName: 'GTBank',
-          accountNumber: '0123456781', receiveCountry: 'NG',
+          id: 'rx',
+          name: name,
+          bankName: 'GTBank',
+          accountNumber: '0123456781',
+          receiveCountry: 'NG',
         ),
         method: method,
         purpose: 'Family support',
@@ -376,14 +394,21 @@ void main() {
 
       controller.setRecipient(
         Recipient(
-          id: 'r1', name: 'Aisha', bankName: 'GTBank',
-          accountNumber: '0123456781', receiveCountry: 'NG',
+          id: 'r1',
+          name: 'Aisha',
+          bankName: 'GTBank',
+          accountNumber: '0123456781',
+          receiveCountry: 'NG',
         ),
         PayoutMethodType.bank,
       );
-      controller.setPaymentMethod(const PaymentMethodRef(
-        kind: PaymentMethodKind.card, id: 'c1', displayName: 'Visa',
-      ));
+      controller.setPaymentMethod(
+        const PaymentMethodRef(
+          kind: PaymentMethodKind.card,
+          id: 'c1',
+          displayName: 'Visa',
+        ),
+      );
       controller.setPurpose('Family support');
 
       final state = container.read(sendFlowControllerProvider);
@@ -397,8 +422,10 @@ void main() {
 
       final transfer = await controller.submit(corridor);
       expect(transfer.id, isNotEmpty);
-      expect(container.read(sendFlowControllerProvider)?.transferId,
-          transfer.id);
+      expect(
+        container.read(sendFlowControllerProvider)?.transferId,
+        transfer.id,
+      );
 
       controller.clear();
       expect(container.read(sendFlowControllerProvider), isNull);
@@ -408,8 +435,11 @@ void main() {
       await controller.setAmount(const Money(5000, 'GBP'), corridor);
       controller.setRecipient(
         Recipient(
-          id: 'r1', name: 'Aisha', bankName: 'GTBank',
-          accountNumber: '0123456781', receiveCountry: 'NG',
+          id: 'r1',
+          name: 'Aisha',
+          bankName: 'GTBank',
+          accountNumber: '0123456781',
+          receiveCountry: 'NG',
         ),
         PayoutMethodType.bank,
       );
@@ -447,26 +477,34 @@ void main() {
       fee: const Money(249, 'GBP'),
       totalToPay: const Money(10249, 'GBP'),
       receiveAmount: const Money(15000000, 'NGN'),
-      rateNum: 150000, rateDen: 100,
+      rateNum: 150000,
+      rateDen: 100,
       rateLabel: '1 GBP = 1,500.00 NGN',
       createdAt: DateTime.now(),
       expiresAt: DateTime.now().add(const Duration(minutes: 10)),
     );
     final recipient = Recipient(
-      id: 'r', name: 'Aisha', bankName: 'GTBank',
-      accountNumber: '0123456781', receiveCountry: 'NG',
+      id: 'r',
+      name: 'Aisha',
+      bankName: 'GTBank',
+      accountNumber: '0123456781',
+      receiveCountry: 'NG',
     );
     const method = PaymentMethodRef(
-      kind: PaymentMethodKind.card, id: 'c', displayName: 'Visa',
+      kind: PaymentMethodKind.card,
+      id: 'c',
+      displayName: 'Visa',
     );
 
-    SendFlowState flowWith({bool recipientSet = false, bool paymentSet = false}) =>
-        SendFlowState(
-          sendAmount: const Money(10000, 'GBP'),
-          quote: quote,
-          recipient: recipientSet ? recipient : null,
-          paymentMethod: paymentSet ? method : null,
-        );
+    SendFlowState flowWith({
+      bool recipientSet = false,
+      bool paymentSet = false,
+    }) => SendFlowState(
+      sendAmount: const Money(10000, 'GBP'),
+      quote: quote,
+      recipient: recipientSet ? recipient : null,
+      paymentMethod: paymentSet ? method : null,
+    );
 
     test('missing amount data redirects to /send', () {
       expect(

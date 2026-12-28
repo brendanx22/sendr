@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'src/core/routing.dart';
 import 'src/features/auth/auth_service.dart';
 import 'src/shared/theme/app_theme.dart';
@@ -76,15 +77,16 @@ class _SendRAppState extends ConsumerState<SendRApp> {
                 curve: const Interval(0.2, 1.0, curve: Curves.easeOut),
               ),
               child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0.0, 0.04),
-                  end: Offset.zero,
-                ).animate(
-                  CurvedAnimation(
-                    parent: animation,
-                    curve: Curves.easeOutCubic,
-                  ),
-                ),
+                position:
+                    Tween<Offset>(
+                      begin: const Offset(0.0, 0.04),
+                      end: Offset.zero,
+                    ).animate(
+                      CurvedAnimation(
+                        parent: animation,
+                        curve: Curves.easeOutCubic,
+                      ),
+                    ),
                 child: ScaleTransition(
                   scale: Tween<double>(begin: 0.98, end: 1.0).animate(
                     CurvedAnimation(

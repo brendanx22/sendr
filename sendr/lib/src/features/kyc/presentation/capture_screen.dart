@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -108,7 +108,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
 
   Future<File> _writeMockCapture() async {
     final dir = await Directory.systemTemp.createTemp('sendr_kyc');
-    final file = File('${dir.path}/capture_${_sideName}_${DateTime.now().millisecondsSinceEpoch}.jpg');
+    final file = File(
+      '${dir.path}/capture_${_sideName}_${DateTime.now().millisecondsSinceEpoch}.jpg',
+    );
     // Mock JPEG bytes — real impl writes camera output here.
     await file.writeAsBytes(List<int>.generate(2048, (i) => i % 256));
     return file;
@@ -214,7 +216,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                     ),
                     child: _checkingQuality
                         ? const Center(
-                            child: CircularProgressIndicator(color: Colors.white),
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                            ),
                           )
                         : Column(
                             mainAxisAlignment: MainAxisAlignment.center,

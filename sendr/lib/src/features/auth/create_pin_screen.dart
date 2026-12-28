@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -51,9 +51,13 @@ class _CreatePinScreenState extends ConsumerState<CreatePinScreen> {
     setState(() {
       _error = null;
       if (_isConfirm) {
-        if (_confirmPin.isNotEmpty) _confirmPin = _confirmPin.substring(0, _confirmPin.length - 1);
+        if (_confirmPin.isNotEmpty) {
+          _confirmPin = _confirmPin.substring(0, _confirmPin.length - 1);
+        }
       } else {
-        if (_createPin.isNotEmpty) _createPin = _createPin.substring(0, _createPin.length - 1);
+        if (_createPin.isNotEmpty) {
+          _createPin = _createPin.substring(0, _createPin.length - 1);
+        }
       }
     });
   }
@@ -125,7 +129,9 @@ class _CreatePinScreenState extends ConsumerState<CreatePinScreen> {
   Widget build(BuildContext context) {
     return AuthPageFrame(
       onBack: _isLoading ? () {} : _goBack,
-      title: _isConfirm ? AppStrings.pinConfirmTitle : AppStrings.pinCreateTitle,
+      title: _isConfirm
+          ? AppStrings.pinConfirmTitle
+          : AppStrings.pinCreateTitle,
       subtitle: _isConfirm
           ? 'Enter the same 6 digits again.'
           : 'This PIN protects your account and approves transfers.',

@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/app_widgets.dart';
 import 'auth_service.dart';
@@ -84,9 +85,7 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
     ];
     if (missing.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Please complete: ${missing.join(', ')}'),
-        ),
+        SnackBar(content: Text('Please complete: ${missing.join(', ')}')),
       );
       return false;
     }
@@ -189,97 +188,114 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
       showBackButton: false,
       padding: EdgeInsets.zero,
       body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.lg),
-              child: Row(
-                children: List.generate(KycStep.values.length, (index) {
-                  final isActive = index <= _currentStep.index;
-                  return Expanded(
-                    child: Container(
-                      height: AppSpace.xs,
-                      margin: EdgeInsets.only(
-                        right: index == KycStep.values.length - 1 ? 0 : AppSpace.sm,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: isActive
-                            ? const LinearGradient(
-                                colors: [
-                                  AppColors.primary,
-                                  AppColors.primaryDark,
-                                ],
-                              )
-                            : null,
-                        color: isActive ? null : AppColors.borderStrong,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                      ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.xxl,
+              AppSpace.sm,
+              AppSpace.xxl,
+              AppSpace.lg,
+            ),
+            child: Row(
+              children: List.generate(KycStep.values.length, (index) {
+                final isActive = index <= _currentStep.index;
+                return Expanded(
+                  child: Container(
+                    height: AppSpace.xs,
+                    margin: EdgeInsets.only(
+                      right: index == KycStep.values.length - 1
+                          ? 0
+                          : AppSpace.sm,
                     ),
-                  );
-                }),
-              ),
+                    decoration: BoxDecoration(
+                      gradient: isActive
+                          ? const LinearGradient(
+                              colors: [
+                                AppColors.primary,
+                                AppColors.primaryDark,
+                              ],
+                            )
+                          : null,
+                      color: isActive ? null : AppColors.borderStrong,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                  ),
+                );
+              }),
             ),
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [
-                  _buildPersonalInfoStep(context),
-                  _buildIdCheckStep(context),
-                  _buildSelfieStep(context),
-                  _buildReviewStep(context),
-                ],
-              ),
+          ),
+          Expanded(
+            child: PageView(
+              controller: _pageController,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                _buildPersonalInfoStep(context),
+                _buildIdCheckStep(context),
+                _buildSelfieStep(context),
+                _buildReviewStep(context),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.lg, AppSpace.xxl, AppSpace.xxxl),
-              child: Row(
-                children: [
-                  if (_currentStep != KycStep.personalInfo) ...[
-                    Expanded(
-                      child: SizedBox(
-                        height: 56,
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.textPrimary,
-                            side: BorderSide(color: AppColors.border),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadius.lg),
-                            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.xxl,
+              AppSpace.lg,
+              AppSpace.xxl,
+              AppSpace.xxxl,
+            ),
+            child: Row(
+              children: [
+                if (_currentStep != KycStep.personalInfo) ...[
+                  Expanded(
+                    child: SizedBox(
+                      height: 56,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.textPrimary,
+                          side: BorderSide(color: AppColors.border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                           ),
-                          onPressed: _previousStep,
-                          child: const Text(
-                            'Back',
-                            style: TextStyle(
-                              fontSize: AppFontSize.f16,
-                              fontWeight: FontWeight.w700,
-                            ),
+                        ),
+                        onPressed: _previousStep,
+                        child: const Text(
+                          'Back',
+                          style: TextStyle(
+                            fontSize: AppFontSize.f16,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: AppSpace.md),
-                  ],
-                  Expanded(
-                    child: AppButton(
-                      label: _currentStep == KycStep.review
-                          ? 'Submit for review'
-                          : 'Continue',
-                      isLoading: _isSubmitting,
-                      height: 56,
-                      onPressed: _nextStep,
-                    ),
                   ),
+                  const SizedBox(width: AppSpace.md),
                 ],
-              ),
+                Expanded(
+                  child: AppButton(
+                    label: _currentStep == KycStep.review
+                        ? 'Submit for review'
+                        : 'Continue',
+                    isLoading: _isSubmitting,
+                    height: 56,
+                    onPressed: _nextStep,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildPersonalInfoStep(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.sm),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.xxl,
+        AppSpace.sm,
+        AppSpace.xxl,
+        AppSpace.sm,
+      ),
       children: [
         const Text(
           'Tell us about yourself',
@@ -302,277 +318,253 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
         const SizedBox(height: AppSpace.xxl),
         AppCard(
           child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _firstNameController,
-                        style: const TextStyle(
-                          fontSize: AppFontSize.f15,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _firstNameController,
+                      style: const TextStyle(
+                        fontSize: AppFontSize.f15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'First name',
+                        labelStyle: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: AppFontSize.f13,
+                          fontWeight: FontWeight.w500,
                         ),
-                        decoration: InputDecoration(
-                          labelText: 'First name',
-                          labelStyle: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: AppFontSize.f13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          filled: true,
-                          fillColor: AppColors.background,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: BorderSide(
-                              color: AppColors.border,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: BorderSide(
-                              color: AppColors.border,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: BorderSide(
-                              color: AppColors.primary,
-                            ),
-                          ),
+                        filled: true,
+                        fillColor: AppColors.background,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.primary),
                         ),
                       ),
                     ),
-                    const SizedBox(width: AppSpace.md),
-                    Expanded(
-                      child: TextField(
-                        controller: _lastNameController,
-                        style: const TextStyle(
-                          fontSize: AppFontSize.f15,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                  ),
+                  const SizedBox(width: AppSpace.md),
+                  Expanded(
+                    child: TextField(
+                      controller: _lastNameController,
+                      style: const TextStyle(
+                        fontSize: AppFontSize.f15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'Last name',
+                        labelStyle: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: AppFontSize.f13,
+                          fontWeight: FontWeight.w500,
                         ),
-                        decoration: InputDecoration(
-                          labelText: 'Last name',
-                          labelStyle: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: AppFontSize.f13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          filled: true,
-                          fillColor: AppColors.background,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: BorderSide(
-                              color: AppColors.border,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: BorderSide(
-                              color: AppColors.border,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: BorderSide(
-                              color: AppColors.primary,
-                            ),
-                          ),
+                        filled: true,
+                        fillColor: AppColors.background,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.primary),
                         ),
                       ),
                     ),
-                  ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.lg),
+              TextField(
+                controller: _dobController,
+                style: const TextStyle(
+                  fontSize: AppFontSize.f15,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
                 ),
-                const SizedBox(height: AppSpace.lg),
-                TextField(
-                  controller: _dobController,
-                  style: const TextStyle(
-                    fontSize: AppFontSize.f15,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                decoration: InputDecoration(
+                  labelText: 'Date of birth',
+                  hintText: 'MM/DD/YYYY',
+                  labelStyle: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f13,
+                    fontWeight: FontWeight.w500,
                   ),
-                  decoration: InputDecoration(
-                    labelText: 'Date of birth',
-                    hintText: 'MM/DD/YYYY',
-                    labelStyle: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: AppFontSize.f13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    prefixIcon: const Icon(
-                      Icons.calendar_today_rounded,
-                      color: AppColors.primary,
-                      size: 20,
-                    ),
-                    filled: true,
-                    fillColor: AppColors.background,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(color: AppColors.primary),
-                    ),
+                  prefixIcon: const Icon(
+                    Icons.calendar_today_rounded,
+                    color: AppColors.primary,
+                    size: 20,
                   ),
-                ),
-                const SizedBox(height: AppSpace.lg),
-                TextField(
-                  controller: _addressController,
-                  maxLines: 2,
-                  style: const TextStyle(
-                    fontSize: AppFontSize.f15,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                  filled: true,
+                  fillColor: AppColors.background,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: BorderSide(color: AppColors.border),
                   ),
-                  decoration: InputDecoration(
-                    labelText: 'Residential address',
-                    labelStyle: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: AppFontSize.f13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    prefixIcon: const Icon(
-                      Icons.home_rounded,
-                      color: AppColors.primary,
-                      size: 20,
-                    ),
-                    filled: true,
-                    fillColor: AppColors.background,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(color: AppColors.primary),
-                    ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: BorderSide(color: AppColors.border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: BorderSide(color: AppColors.primary),
                   ),
                 ),
-                const SizedBox(height: AppSpace.lg),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _cityController,
-                        style: const TextStyle(
-                          fontSize: AppFontSize.f15,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+              ),
+              const SizedBox(height: AppSpace.lg),
+              TextField(
+                controller: _addressController,
+                maxLines: 2,
+                style: const TextStyle(
+                  fontSize: AppFontSize.f15,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'Residential address',
+                  labelStyle: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.home_rounded,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.background,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: BorderSide(color: AppColors.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: BorderSide(color: AppColors.border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: BorderSide(color: AppColors.primary),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpace.lg),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _cityController,
+                      style: const TextStyle(
+                        fontSize: AppFontSize.f15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'City',
+                        labelStyle: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: AppFontSize.f13,
+                          fontWeight: FontWeight.w500,
                         ),
-                        decoration: InputDecoration(
-                          labelText: 'City',
-                          labelStyle: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: AppFontSize.f13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          filled: true,
-                          fillColor: AppColors.background,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: BorderSide(
-                              color: AppColors.border,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: BorderSide(
-                              color: AppColors.border,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: BorderSide(
-                              color: AppColors.primary,
-                            ),
-                          ),
+                        filled: true,
+                        fillColor: AppColors.background,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.primary),
                         ),
                       ),
                     ),
-                    const SizedBox(width: AppSpace.md),
-                    Expanded(
-                      child: TextField(
-                        controller: _stateController,
-                        style: const TextStyle(
-                          fontSize: AppFontSize.f15,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                  ),
+                  const SizedBox(width: AppSpace.md),
+                  Expanded(
+                    child: TextField(
+                      controller: _stateController,
+                      style: const TextStyle(
+                        fontSize: AppFontSize.f15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'State',
+                        labelStyle: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: AppFontSize.f13,
+                          fontWeight: FontWeight.w500,
                         ),
-                        decoration: InputDecoration(
-                          labelText: 'State',
-                          labelStyle: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: AppFontSize.f13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          filled: true,
-                          fillColor: AppColors.background,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: BorderSide(
-                              color: AppColors.border,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: BorderSide(
-                              color: AppColors.border,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            borderSide: BorderSide(
-                              color: AppColors.primary,
-                            ),
-                          ),
+                        filled: true,
+                        fillColor: AppColors.background,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderSide: BorderSide(color: AppColors.primary),
                         ),
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.lg),
-                TextField(
-                  controller: _zipController,
-                  style: const TextStyle(
-                    fontSize: AppFontSize.f15,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
                   ),
-                  decoration: InputDecoration(
-                    labelText: 'ZIP code',
-                    labelStyle: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: AppFontSize.f13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    filled: true,
-                    fillColor: AppColors.background,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(color: AppColors.primary),
-                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.lg),
+              TextField(
+                controller: _zipController,
+                style: const TextStyle(
+                  fontSize: AppFontSize.f15,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'ZIP code',
+                  labelStyle: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.background,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: BorderSide(color: AppColors.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: BorderSide(color: AppColors.border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: BorderSide(color: AppColors.primary),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -580,7 +572,12 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
 
   Widget _buildIdCheckStep(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.sm),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.xxl,
+        AppSpace.sm,
+        AppSpace.xxl,
+        AppSpace.sm,
+      ),
       children: [
         const Text(
           'Upload your ID',
@@ -603,102 +600,99 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
         const SizedBox(height: AppSpace.xxl),
         AppCard(
           child: Column(
-              children: [
-                DropdownButtonFormField<String>(
-                  initialValue: _idType,
-                  style: const TextStyle(
-                    fontSize: AppFontSize.f15,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: _idType,
+                style: const TextStyle(
+                  fontSize: AppFontSize.f15,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'ID type',
+                  labelStyle: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f13,
+                    fontWeight: FontWeight.w500,
                   ),
-                  decoration: InputDecoration(
-                    labelText: 'ID type',
-                    labelStyle: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: AppFontSize.f13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    prefixIcon: const Icon(
-                      Icons.badge_rounded,
-                      color: AppColors.primary,
-                      size: 20,
-                    ),
-                    filled: true,
-                    fillColor: AppColors.background,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      borderSide: BorderSide(color: AppColors.primary),
-                    ),
+                  prefixIcon: const Icon(
+                    Icons.badge_rounded,
+                    color: AppColors.primary,
+                    size: 20,
                   ),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'Passport',
-                      child: Text('Passport'),
-                    ),
-                    DropdownMenuItem(
-                      value: "Driver's License",
-                      child: Text("Driver's License"),
-                    ),
-                    DropdownMenuItem(
-                      value: 'National ID',
-                      child: Text('National ID'),
-                    ),
-                  ],
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() {
-                      _idType = value;
-                    });
-                  },
+                  filled: true,
+                  fillColor: AppColors.background,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: BorderSide(color: AppColors.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: BorderSide(color: AppColors.border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: BorderSide(color: AppColors.primary),
+                  ),
                 ),
-                const SizedBox(height: AppSpace.xl),
-                _UploadTile(
-                  title: 'Front of ID',
-                  subtitle: _frontUploading
-                      ? 'Uploading…'
-                      : _frontUploaded
-                      ? (_frontFileName ?? 'Uploaded')
-                      : 'Tap to upload',
-                  complete: _frontUploaded,
-                  uploading: _frontUploading,
-                  onTap: () => _simulateUpload(front: true),
-                ),
-                const SizedBox(height: AppSpace.md),
-                _UploadTile(
-                  title: 'Back of ID',
-                  subtitle: _backUploading
-                      ? 'Uploading…'
-                      : _backUploaded
-                      ? (_backFileName ?? 'Uploaded')
-                      : _idType == 'Passport'
-                      ? 'Not required for passports'
-                      : 'Tap to upload',
-                  complete: _backUploaded,
-                  uploading: _backUploading,
-                  enabled: _idType != 'Passport' || _backUploaded,
-                  onTap: () => _simulateUpload(front: false),
-                ),
-                if (_idType == 'Passport') ...[
-                  const SizedBox(height: AppSpace.md),
-                  const Text(
-                    'Passports don\'t have a back side — only the photo page is needed.',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: AppFontSize.f13,
-                      fontWeight: FontWeight.w500,
-                    ),
+                items: const [
+                  DropdownMenuItem(value: 'Passport', child: Text('Passport')),
+                  DropdownMenuItem(
+                    value: "Driver's License",
+                    child: Text("Driver's License"),
+                  ),
+                  DropdownMenuItem(
+                    value: 'National ID',
+                    child: Text('National ID'),
                   ),
                 ],
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() {
+                    _idType = value;
+                  });
+                },
+              ),
+              const SizedBox(height: AppSpace.xl),
+              _UploadTile(
+                title: 'Front of ID',
+                subtitle: _frontUploading
+                    ? 'Uploading…'
+                    : _frontUploaded
+                    ? (_frontFileName ?? 'Uploaded')
+                    : 'Tap to upload',
+                complete: _frontUploaded,
+                uploading: _frontUploading,
+                onTap: () => _simulateUpload(front: true),
+              ),
+              const SizedBox(height: AppSpace.md),
+              _UploadTile(
+                title: 'Back of ID',
+                subtitle: _backUploading
+                    ? 'Uploading…'
+                    : _backUploaded
+                    ? (_backFileName ?? 'Uploaded')
+                    : _idType == 'Passport'
+                    ? 'Not required for passports'
+                    : 'Tap to upload',
+                complete: _backUploaded,
+                uploading: _backUploading,
+                enabled: _idType != 'Passport' || _backUploaded,
+                onTap: () => _simulateUpload(front: false),
+              ),
+              if (_idType == 'Passport') ...[
+                const SizedBox(height: AppSpace.md),
+                const Text(
+                  'Passports don\'t have a back side — only the photo page is needed.',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ],
-            ),
+            ],
+          ),
         ),
       ],
     );
@@ -706,7 +700,12 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
 
   Widget _buildSelfieStep(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.sm),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.xxl,
+        AppSpace.sm,
+        AppSpace.xxl,
+        AppSpace.sm,
+      ),
       children: [
         const Text(
           'Take a quick selfie',
@@ -730,88 +729,86 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
         AppCard(
           padding: const EdgeInsets.all(AppSpace.xxl),
           child: Column(
-              children: [
-                Container(
-                  width: 160,
-                  height: 160,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: _selfieCaptured
-                          ? [
-                              AppColors.success.withValues(alpha: 0.1),
-                              AppColors.success.withValues(alpha: 0.05),
-                            ]
-                          : [
-                              AppColors.primarySoft,
-                              AppColors.primary.withValues(alpha: 0.05),
-                            ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    shape: BoxShape.circle,
+            children: [
+              Container(
+                width: 160,
+                height: 160,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: _selfieCaptured
+                        ? [
+                            AppColors.success.withValues(alpha: 0.1),
+                            AppColors.success.withValues(alpha: 0.05),
+                          ]
+                        : [
+                            AppColors.primarySoft,
+                            AppColors.primary.withValues(alpha: 0.05),
+                          ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                  child: Icon(
-                    _selfieCaptured
-                        ? Icons.check_circle_rounded
-                        : Icons.camera_alt_rounded,
-                    color: _selfieCaptured
-                        ? AppColors.success
-                        : AppColors.primary,
-                    size: 64,
-                  ),
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: AppSpace.xxl),
-                Text(
+                child: Icon(
                   _selfieCaptured
-                      ? 'Selfie captured'
-                      : 'No selfie captured yet',
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: AppFontSize.f18,
-                    fontWeight: FontWeight.w800,
-                  ),
+                      ? Icons.check_circle_rounded
+                      : Icons.camera_alt_rounded,
+                  color: _selfieCaptured
+                      ? AppColors.success
+                      : AppColors.primary,
+                  size: 64,
                 ),
-                const SizedBox(height: AppSpace.sm),
-                const Text(
-                  'Center your face, look straight ahead, and remove hats or dark glasses.',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: AppFontSize.f14,
-                    fontWeight: FontWeight.w500,
-                    height: 1.4,
-                  ),
-                  textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpace.xxl),
+              Text(
+                _selfieCaptured ? 'Selfie captured' : 'No selfie captured yet',
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: AppFontSize.f18,
+                  fontWeight: FontWeight.w800,
                 ),
-                const SizedBox(height: AppSpace.xxl),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primary,
-                      side: BorderSide(color: AppColors.primary),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                    ),
-                    onPressed: () => setState(() => _selfieCaptured = true),
-                    icon: Icon(
-                      _selfieCaptured
-                          ? Icons.refresh_rounded
-                          : Icons.camera_alt_rounded,
-                      size: 20,
-                    ),
-                    label: Text(
-                      _selfieCaptured ? 'Retake selfie' : 'Capture selfie',
-                      style: const TextStyle(
-                        fontSize: AppFontSize.f15,
-                        fontWeight: FontWeight.w700,
-                      ),
+              ),
+              const SizedBox(height: AppSpace.sm),
+              const Text(
+                'Center your face, look straight ahead, and remove hats or dark glasses.',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: AppFontSize.f14,
+                  fontWeight: FontWeight.w500,
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpace.xxl),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    side: BorderSide(color: AppColors.primary),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                   ),
+                  onPressed: () => setState(() => _selfieCaptured = true),
+                  icon: Icon(
+                    _selfieCaptured
+                        ? Icons.refresh_rounded
+                        : Icons.camera_alt_rounded,
+                    size: 20,
+                  ),
+                  label: Text(
+                    _selfieCaptured ? 'Retake selfie' : 'Capture selfie',
+                    style: const TextStyle(
+                      fontSize: AppFontSize.f15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -827,7 +824,12 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
     ].join(', ');
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.sm),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.xxl,
+        AppSpace.sm,
+        AppSpace.xxl,
+        AppSpace.sm,
+      ),
       children: [
         const Text(
           'Review your details',
@@ -850,34 +852,34 @@ class _KycFlowScreenState extends ConsumerState<KycFlowScreen> {
         const SizedBox(height: AppSpace.xxl),
         AppCard(
           child: Column(
-              children: [
-                _InfoRow(
-                  label: 'Name',
-                  value: fullName.isEmpty ? 'Not provided' : fullName,
-                ),
-                const SizedBox(height: AppSpace.lg),
-                _InfoRow(
-                  label: 'Date of birth',
-                  value: _dobController.text.isEmpty
-                      ? 'Not provided'
-                      : _dobController.text,
-                ),
-                const SizedBox(height: AppSpace.lg),
-                _InfoRow(
-                  label: 'Address',
-                  value: _addressController.text.isEmpty
-                      ? 'Not provided'
-                      : _addressController.text,
-                ),
-                const SizedBox(height: AppSpace.lg),
-                _InfoRow(label: 'ID type', value: _idType),
-                const SizedBox(height: AppSpace.lg),
-                _InfoRow(
-                  label: 'Uploads',
-                  value: uploads.isEmpty ? 'Missing files' : uploads,
-                ),
-              ],
-            ),
+            children: [
+              _InfoRow(
+                label: 'Name',
+                value: fullName.isEmpty ? 'Not provided' : fullName,
+              ),
+              const SizedBox(height: AppSpace.lg),
+              _InfoRow(
+                label: 'Date of birth',
+                value: _dobController.text.isEmpty
+                    ? 'Not provided'
+                    : _dobController.text,
+              ),
+              const SizedBox(height: AppSpace.lg),
+              _InfoRow(
+                label: 'Address',
+                value: _addressController.text.isEmpty
+                    ? 'Not provided'
+                    : _addressController.text,
+              ),
+              const SizedBox(height: AppSpace.lg),
+              _InfoRow(label: 'ID type', value: _idType),
+              const SizedBox(height: AppSpace.lg),
+              _InfoRow(
+                label: 'Uploads',
+                value: uploads.isEmpty ? 'Missing files' : uploads,
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: AppSpace.xl),
         Row(
@@ -945,7 +947,9 @@ class _UploadTile extends StatelessWidget {
             color: complete ? AppColors.successSoft : AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(
-              color: complete ? AppColors.successBorder : AppColors.borderStrong,
+              color: complete
+                  ? AppColors.successBorder
+                  : AppColors.borderStrong,
             ),
           ),
           child: Row(
@@ -981,7 +985,10 @@ class _UploadTile extends StatelessWidget {
                   children: [
                     Text(title, style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: AppSpace.xxs),
-                    Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ],
                 ),
               ),
@@ -989,9 +996,7 @@ class _UploadTile extends StatelessWidget {
                 complete || uploading
                     ? Icons.check_rounded
                     : Icons.chevron_right_rounded,
-                color: complete
-                    ? AppColors.success
-                    : AppColors.textSecondary,
+                color: complete ? AppColors.success : AppColors.textSecondary,
               ),
             ],
           ),

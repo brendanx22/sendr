@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
@@ -222,7 +223,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     Text(
                       'Remember me',
-                      style: TextStyle(color: authMutedTextColor, fontSize: AppFontSize.f12),
+                      style: TextStyle(
+                        color: authMutedTextColor,
+                        fontSize: AppFontSize.f12,
+                      ),
                     ),
                     const Spacer(),
                     TextButton(
@@ -258,7 +262,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Flexible(
               child: Text(
                 'Don’t have an account?',
-                style: TextStyle(color: authMutedTextColor, fontSize: AppFontSize.f11),
+                style: TextStyle(
+                  color: authMutedTextColor,
+                  fontSize: AppFontSize.f11,
+                ),
               ),
             ),
             TextButton(
@@ -271,7 +278,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               child: const Text(
                 'Sign up',
-                style: TextStyle(fontSize: AppFontSize.f11, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: AppFontSize.f11,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],

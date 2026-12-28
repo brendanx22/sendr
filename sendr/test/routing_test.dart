@@ -51,10 +51,7 @@ void main() {
       );
 
       expect(redirectForAuthState(authState, '/kyc'), '/onboarding/biometric');
-      expect(
-        redirectForAuthState(authState, '/onboarding/biometric'),
-        isNull,
-      );
+      expect(redirectForAuthState(authState, '/onboarding/biometric'), isNull);
       expect(
         redirectForAuthState(authState, '/onboarding/details/identity'),
         '/onboarding/biometric',

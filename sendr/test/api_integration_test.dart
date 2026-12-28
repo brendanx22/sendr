@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,9 +62,10 @@ class _InMemoryTokenStorage implements TokenStorage {
   }
 }
 
-typedef _StubHandler = ({int statusCode, Map<String, dynamic> body}) Function(
-  RequestOptions options,
-);
+typedef _StubHandler =
+    ({int statusCode, Map<String, dynamic> body}) Function(
+      RequestOptions options,
+    );
 
 class _StubAdapter implements HttpClientAdapter {
   _StubAdapter(this.handler);
@@ -95,35 +96,193 @@ void main() {
   group('ApiClient & Backend Service Adapters', () {
     final liveCorridor = kCorridors.firstWhere((c) => c.isLive);
 
-    test('ApiClient refreshes expired access token once on 401 and retries',
-        () async {
-      final storage = _InMemoryTokenStorage()
-        ..access = 'expired_access'
-        ..refresh = 'valid_refresh';
-      var refreshCalls = 0;
+    test(
+      'ApiClient refreshes expired access token once on 401 and retries',
+      () async {
+        final storage = _InMemoryTokenStorage()
+          ..access = 'expired_access'
+          ..refresh = 'valid_refresh';
+        var refreshCalls = 0;
 
-      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
-      dio.httpClientAdapter = _StubAdapter((options) {
-        if (options.path == '/auth/refresh') {
-          refreshCalls++;
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+        dio.httpClientAdapter = _StubAdapter((options) {
+          if (options.path == '/auth/refresh') {
+            refreshCalls++;
+            return (
+              statusCode: 200,
+              body: {
+                'success': true,
+                'data': {
+                  'accessToken': 'fresh_access',
+                  'refreshToken': 'fresh_refresh',
+                },
+              },
+            );
+          }
+          if (options.path == '/me') {
+            if (options.headers['Authorization'] == 'Bearer expired_access') {
+              return (
+                statusCode: 401,
+                body: {
+                  'success': false,
+                  'error': {'code': 'INVALID_TOKEN', 'message': 'Expired'},
+                },
+              );
+            }
+            return (
+              statusCode: 200,
+              body: {
+                'success': true,
+                'data': {'id': 'u1', 'email': 'ada@sendr.test'},
+              },
+            );
+          }
+          return (statusCode: 404, body: {'success': false});
+        });
+
+        final client = ApiClient(
+          baseUrl: 'http://localhost:4000/api/v1',
+          tokenStorage: storage,
+          dio: dio,
+        );
+
+        final me = await client.get('/me') as Map<String, dynamic>;
+        expect(me['email'], 'ada@sendr.test');
+        expect(refreshCalls, 1);
+        expect(storage.access, 'fresh_access');
+        expect(storage.refresh, 'fresh_refresh');
+      },
+    );
+
+    test(
+      'ApiClient surfaces field-level VALIDATION_ERROR details clearly',
+      () async {
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+        dio.httpClientAdapter = _StubAdapter((_) {
           return (
-            statusCode: 200,
+            statusCode: 400,
             body: {
-              'success': true,
-              'data': {
-                'accessToken': 'fresh_access',
-                'refreshToken': 'fresh_refresh',
+              'success': false,
+              'error': {
+                'code': 'VALIDATION_ERROR',
+                'message': 'Request validation failed',
+                'details': [
+                  {'path': 'phone', 'message': 'Enter a valid phone number'},
+                ],
               },
             },
           );
-        }
-        if (options.path == '/me') {
-          if (options.headers['Authorization'] == 'Bearer expired_access') {
+        });
+
+        final client = ApiClient(
+          baseUrl: 'http://localhost:4000/api/v1',
+          tokenStorage: _InMemoryTokenStorage(),
+          dio: dio,
+        );
+
+        await expectLater(
+          () => client.post('/auth/register', authenticated: false, data: {}),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.message,
+              'message',
+              'phone: Enter a valid phone number',
+            ),
+          ),
+        );
+      },
+    );
+
+    test(
+      'ApiQuoteService parses minor-unit quotes and maps limit errors',
+      () async {
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+        dio.httpClientAdapter = _StubAdapter((options) {
+          final body = options.data as Map<String, dynamic>;
+          final minor = body['sendAmountMinor'] as int;
+          if (minor < 100) {
             return (
-              statusCode: 401,
+              statusCode: 422,
               body: {
                 'success': false,
-                'error': {'code': 'INVALID_TOKEN', 'message': 'Expired'},
+                'error': {
+                  'code': 'BELOW_MINIMUM_SEND',
+                  'message': 'Minimum send is 100 pence',
+                },
+              },
+            );
+          }
+          return (
+            statusCode: 201,
+            body: {
+              'success': true,
+              'data': {
+                'id': 'q-1',
+                'sourceCurrency': 'GBP',
+                'destinationCurrency': 'NGN',
+                'sendAmountMinor': 5000,
+                'feeMinor': 174,
+                'totalToPayMinor': 5174,
+                'receiveAmountMinor': 9526250,
+                'rateNum': 19052500,
+                'rateDen': 10000,
+                'rateLabel': '1 GBP = 1,905.25 NGN',
+                'createdAt': DateTime.now().toIso8601String(),
+                'expiresAt': DateTime.now()
+                    .add(const Duration(minutes: 10))
+                    .toIso8601String(),
+              },
+            },
+          );
+        });
+
+        final client = ApiClient(
+          baseUrl: 'http://localhost:4000/api/v1',
+          tokenStorage: _InMemoryTokenStorage(),
+          dio: dio,
+        );
+        final quotes = ApiQuoteService(client);
+
+        final quote = await quotes.getQuote(
+          sendAmount: const Money(5000, 'GBP'),
+          corridor: liveCorridor,
+        );
+        expect(quote.id, 'q-1');
+        expect(quote.fee, const Money(174, 'GBP'));
+        expect(quote.totalToPay, const Money(5174, 'GBP'));
+        expect(quote.receiveAmount, const Money(9526250, 'NGN'));
+
+        await expectLater(
+          quotes.getQuote(
+            sendAmount: const Money(50, 'GBP'),
+            corridor: liveCorridor,
+          ),
+          throwsA(
+            isA<TransferException>().having(
+              (e) => e.kind,
+              'kind',
+              TransferErrorKind.belowMinimum,
+            ),
+          ),
+        );
+      },
+    );
+
+    test(
+      'ApiRecipientService resolves NUBAN and maps accountNotFound',
+      () async {
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+        dio.httpClientAdapter = _StubAdapter((options) {
+          final body = options.data as Map<String, dynamic>;
+          if (body['accountNumber'] == '0000000000') {
+            return (
+              statusCode: 404,
+              body: {
+                'success': false,
+                'error': {
+                  'code': 'ACCOUNT_NOT_FOUND',
+                  'message': 'We could not find an account with that number.',
+                },
               },
             );
           }
@@ -131,273 +290,126 @@ void main() {
             statusCode: 200,
             body: {
               'success': true,
-              'data': {'id': 'u1', 'email': 'ada@sendr.test'},
+              'data': {'accountName': 'Chidi Eze', 'verified': true},
             },
           );
-        }
-        return (statusCode: 404, body: {'success': false});
-      });
+        });
 
-      final client = ApiClient(
-        baseUrl: 'http://localhost:4000/api/v1',
-        tokenStorage: storage,
-        dio: dio,
-      );
-
-      final me = await client.get('/me') as Map<String, dynamic>;
-      expect(me['email'], 'ada@sendr.test');
-      expect(refreshCalls, 1);
-      expect(storage.access, 'fresh_access');
-      expect(storage.refresh, 'fresh_refresh');
-    });
-
-    test('ApiClient surfaces field-level VALIDATION_ERROR details clearly',
-        () async {
-      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
-      dio.httpClientAdapter = _StubAdapter((_) {
-        return (
-          statusCode: 400,
-          body: {
-            'success': false,
-            'error': {
-              'code': 'VALIDATION_ERROR',
-              'message': 'Request validation failed',
-              'details': [
-                {'path': 'phone', 'message': 'Enter a valid phone number'},
-              ],
-            },
-          },
+        final client = ApiClient(
+          baseUrl: 'http://localhost:4000/api/v1',
+          tokenStorage: _InMemoryTokenStorage(),
+          dio: dio,
         );
-      });
+        final service = ApiRecipientService(client);
 
-      final client = ApiClient(
-        baseUrl: 'http://localhost:4000/api/v1',
-        tokenStorage: _InMemoryTokenStorage(),
-        dio: dio,
-      );
-
-      await expectLater(
-        () => client.post('/auth/register', authenticated: false, data: {}),
-        throwsA(
-          isA<ApiException>().having(
-            (e) => e.message,
-            'message',
-            'phone: Enter a valid phone number',
-          ),
-        ),
-      );
-    });
-
-    test('ApiQuoteService parses minor-unit quotes and maps limit errors',
-        () async {
-      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
-      dio.httpClientAdapter = _StubAdapter((options) {
-        final body = options.data as Map<String, dynamic>;
-        final minor = body['sendAmountMinor'] as int;
-        if (minor < 100) {
-          return (
-            statusCode: 422,
-            body: {
-              'success': false,
-              'error': {
-                'code': 'BELOW_MINIMUM_SEND',
-                'message': 'Minimum send is 100 pence',
-              },
-            },
-          );
-        }
-        return (
-          statusCode: 201,
-          body: {
-            'success': true,
-            'data': {
-              'id': 'q-1',
-              'sourceCurrency': 'GBP',
-              'destinationCurrency': 'NGN',
-              'sendAmountMinor': 5000,
-              'feeMinor': 174,
-              'totalToPayMinor': 5174,
-              'receiveAmountMinor': 9526250,
-              'rateNum': 19052500,
-              'rateDen': 10000,
-              'rateLabel': '1 GBP = 1,905.25 NGN',
-              'createdAt': DateTime.now().toIso8601String(),
-              'expiresAt':
-                  DateTime.now().add(const Duration(minutes: 10)).toIso8601String(),
-            },
-          },
-        );
-      });
-
-      final client = ApiClient(
-        baseUrl: 'http://localhost:4000/api/v1',
-        tokenStorage: _InMemoryTokenStorage(),
-        dio: dio,
-      );
-      final quotes = ApiQuoteService(client);
-
-      final quote = await quotes.getQuote(
-        sendAmount: const Money(5000, 'GBP'),
-        corridor: liveCorridor,
-      );
-      expect(quote.id, 'q-1');
-      expect(quote.fee, const Money(174, 'GBP'));
-      expect(quote.totalToPay, const Money(5174, 'GBP'));
-      expect(quote.receiveAmount, const Money(9526250, 'NGN'));
-
-      await expectLater(
-        quotes.getQuote(
-          sendAmount: const Money(50, 'GBP'),
-          corridor: liveCorridor,
-        ),
-        throwsA(
-          isA<TransferException>().having(
-            (e) => e.kind,
-            'kind',
-            TransferErrorKind.belowMinimum,
-          ),
-        ),
-      );
-    });
-
-    test('ApiRecipientService resolves NUBAN and maps accountNotFound',
-        () async {
-      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
-      dio.httpClientAdapter = _StubAdapter((options) {
-        final body = options.data as Map<String, dynamic>;
-        if (body['accountNumber'] == '0000000000') {
-          return (
-            statusCode: 404,
-            body: {
-              'success': false,
-              'error': {
-                'code': 'ACCOUNT_NOT_FOUND',
-                'message': 'We could not find an account with that number.',
-              },
-            },
-          );
-        }
-        return (
-          statusCode: 200,
-          body: {
-            'success': true,
-            'data': {'accountName': 'Chidi Eze', 'verified': true},
-          },
-        );
-      });
-
-      final client = ApiClient(
-        baseUrl: 'http://localhost:4000/api/v1',
-        tokenStorage: _InMemoryTokenStorage(),
-        dio: dio,
-      );
-      final service = ApiRecipientService(client);
-
-      final ok = await service.resolveAccountName(
-        bankId: 'gtb',
-        accountNumber: '0123456781',
-      );
-      expect(ok.accountName, 'Chidi Eze');
-      expect(ok.verified, isTrue);
-
-      await expectLater(
-        service.resolveAccountName(
+        final ok = await service.resolveAccountName(
           bankId: 'gtb',
-          accountNumber: '0000000000',
-        ),
-        throwsA(
-          isA<TransferException>().having(
-            (e) => e.kind,
-            'kind',
-            TransferErrorKind.accountNotFound,
-          ),
-        ),
-      );
-    });
-
-    test('ApiTransferService maps backend transfer payload & statuses',
-        () async {
-      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
-      dio.httpClientAdapter = _StubAdapter((options) {
-        expect(options.headers['Idempotency-Key'], 'idem-key-1234');
-        return (
-          statusCode: 201,
-          body: {
-            'success': true,
-            'data': {
-              'id': 'tx-1',
-              'reference': 'SR-ABCDEF',
-              'idempotencyKey': 'idem-key-1234',
-              'sourceCurrency': 'GBP',
-              'destinationCurrency': 'NGN',
-              'sendAmountMinor': 5000,
-              'feeMinor': 174,
-              'totalToPayMinor': 5174,
-              'exchangeRate': '1905.2500',
-              'expectedPayoutMinor': 9526250,
-              'status': 'PAID',
-              'purpose': 'Family support',
-              'beneficiary': {
-                'id': 'ben-1',
-                'fullName': 'Aisha Bello',
-                'bankName': 'GTBank',
-                'maskedAccount': '•••• 6781',
-              },
-              'transitions': [
-                {'toStatus': 'DRAFT', 'createdAt': '2026-12-28T09:00:00Z'},
-                {'toStatus': 'PAID', 'createdAt': '2026-12-28T09:00:01Z'},
-              ],
-              'fundingAttempts': [
-                {'method': 'CARD'},
-              ],
-              'refunds': <dynamic>[],
-              'createdAt': '2026-12-28T09:00:00Z',
-              'completedAt': '2026-12-28T09:00:01Z',
-            },
-          },
-        );
-      });
-
-      final client = ApiClient(
-        baseUrl: 'http://localhost:4000/api/v1',
-        tokenStorage: _InMemoryTokenStorage(),
-        dio: dio,
-      );
-      final service = ApiTransferService(client, () => '482913');
-
-      final transfer = await service.create(
-        quote: Quote(
-          id: 'q-1',
-          sendAmount: const Money(5000, 'GBP'),
-          fee: const Money(174, 'GBP'),
-          totalToPay: const Money(5174, 'GBP'),
-          receiveAmount: const Money(9526250, 'NGN'),
-          rateNum: 19052500,
-          rateDen: 10000,
-          rateLabel: '1 GBP = 1,905.25 NGN',
-          createdAt: DateTime.now(),
-          expiresAt: DateTime.now().add(const Duration(minutes: 10)),
-        ),
-        recipient: Recipient(
-          id: 'ben-1',
-          name: 'Aisha Bello',
-          bankName: 'GTBank',
           accountNumber: '0123456781',
-        ),
-        method: const PaymentMethodRef(
-          kind: PaymentMethodKind.card,
-          id: 'card',
-          displayName: 'Card',
-        ),
-        purpose: 'Family support',
-        sourceOfFunds: null,
-        idempotencyKey: 'idem-key-1234',
-      );
+        );
+        expect(ok.accountName, 'Chidi Eze');
+        expect(ok.verified, isTrue);
 
-      expect(transfer.reference, 'SR-ABCDEF');
-      expect(transfer.status, TransferStatus.paidOut);
-      expect(transfer.receiveAmount, const Money(9526250, 'NGN'));
-    });
+        await expectLater(
+          service.resolveAccountName(
+            bankId: 'gtb',
+            accountNumber: '0000000000',
+          ),
+          throwsA(
+            isA<TransferException>().having(
+              (e) => e.kind,
+              'kind',
+              TransferErrorKind.accountNotFound,
+            ),
+          ),
+        );
+      },
+    );
+
+    test(
+      'ApiTransferService maps backend transfer payload & statuses',
+      () async {
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+        dio.httpClientAdapter = _StubAdapter((options) {
+          expect(options.headers['Idempotency-Key'], 'idem-key-1234');
+          return (
+            statusCode: 201,
+            body: {
+              'success': true,
+              'data': {
+                'id': 'tx-1',
+                'reference': 'SR-ABCDEF',
+                'idempotencyKey': 'idem-key-1234',
+                'sourceCurrency': 'GBP',
+                'destinationCurrency': 'NGN',
+                'sendAmountMinor': 5000,
+                'feeMinor': 174,
+                'totalToPayMinor': 5174,
+                'exchangeRate': '1905.2500',
+                'expectedPayoutMinor': 9526250,
+                'status': 'PAID',
+                'purpose': 'Family support',
+                'beneficiary': {
+                  'id': 'ben-1',
+                  'fullName': 'Aisha Bello',
+                  'bankName': 'GTBank',
+                  'maskedAccount': '•••• 6781',
+                },
+                'transitions': [
+                  {'toStatus': 'DRAFT', 'createdAt': '2026-12-28T09:00:00Z'},
+                  {'toStatus': 'PAID', 'createdAt': '2026-12-28T09:00:01Z'},
+                ],
+                'fundingAttempts': [
+                  {'method': 'CARD'},
+                ],
+                'refunds': <dynamic>[],
+                'createdAt': '2026-12-28T09:00:00Z',
+                'completedAt': '2026-12-28T09:00:01Z',
+              },
+            },
+          );
+        });
+
+        final client = ApiClient(
+          baseUrl: 'http://localhost:4000/api/v1',
+          tokenStorage: _InMemoryTokenStorage(),
+          dio: dio,
+        );
+        final service = ApiTransferService(client, () => '482913');
+
+        final transfer = await service.create(
+          quote: Quote(
+            id: 'q-1',
+            sendAmount: const Money(5000, 'GBP'),
+            fee: const Money(174, 'GBP'),
+            totalToPay: const Money(5174, 'GBP'),
+            receiveAmount: const Money(9526250, 'NGN'),
+            rateNum: 19052500,
+            rateDen: 10000,
+            rateLabel: '1 GBP = 1,905.25 NGN',
+            createdAt: DateTime.now(),
+            expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+          ),
+          recipient: Recipient(
+            id: 'ben-1',
+            name: 'Aisha Bello',
+            bankName: 'GTBank',
+            accountNumber: '0123456781',
+          ),
+          method: const PaymentMethodRef(
+            kind: PaymentMethodKind.card,
+            id: 'card',
+            displayName: 'Card',
+          ),
+          purpose: 'Family support',
+          sourceOfFunds: null,
+          idempotencyKey: 'idem-key-1234',
+        );
+
+        expect(transfer.reference, 'SR-ABCDEF');
+        expect(transfer.status, TransferStatus.paidOut);
+        expect(transfer.receiveAmount, const Money(9526250, 'NGN'));
+      },
+    );
 
     test('ApiTransferService maps INSUFFICIENT_BALANCE error code', () async {
       final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
@@ -612,9 +624,7 @@ void main() {
           '••-••-04',
         );
 
-        await container
-            .read(walletBalanceProvider.notifier)
-            .syncFromBackend();
+        await container.read(walletBalanceProvider.notifier).syncFromBackend();
         expect(
           container.read(walletBalanceProvider)['GBP'],
           const Money(50000, 'GBP'),
@@ -653,172 +663,183 @@ void main() {
       },
     );
 
-    test('formatPhoneWithDialCode normalizes UK and Nigerian numbers to E.164',
-        () {
-      final uk = kCountries.firstWhere((c) => c.isoCode == 'GB');
-      final ng = kCountries.firstWhere((c) => c.isoCode == 'NG');
+    test(
+      'formatPhoneWithDialCode normalizes UK and Nigerian numbers to E.164',
+      () {
+        final uk = kCountries.firstWhere((c) => c.isoCode == 'GB');
+        final ng = kCountries.firstWhere((c) => c.isoCode == 'NG');
 
-      expect(formatPhoneWithDialCode('07700 900077', uk), '+447700900077');
-      expect(formatPhoneWithDialCode('7700-900-077', uk), '+447700900077');
-      expect(formatPhoneWithDialCode('0801 234 5678', ng), '+2348012345678');
-      expect(formatPhoneWithDialCode('+234 801 234 5678', uk), '+2348012345678');
-    });
+        expect(formatPhoneWithDialCode('07700 900077', uk), '+447700900077');
+        expect(formatPhoneWithDialCode('7700-900-077', uk), '+447700900077');
+        expect(formatPhoneWithDialCode('0801 234 5678', ng), '+2348012345678');
+        expect(
+          formatPhoneWithDialCode('+234 801 234 5678', uk),
+          '+2348012345678',
+        );
+      },
+    );
 
-    test('AddressLookupService resolves postcodes.io for UK and Nigeria locations offline',
-        () async {
-      final dio = Dio();
-      dio.httpClientAdapter = _StubAdapter((options) {
-        if (options.path.contains('postcodes/SW1A1AA')) {
-          return (
-            statusCode: 200,
-            body: {
-              'status': 200,
-              'result': {
-                'postcode': 'SW1A 1AA',
-                'admin_district': 'Westminster',
-                'admin_ward': 'St James\'s',
-                'region': 'London',
+    test(
+      'AddressLookupService resolves postcodes.io for UK and Nigeria locations offline',
+      () async {
+        final dio = Dio();
+        dio.httpClientAdapter = _StubAdapter((options) {
+          if (options.path.contains('postcodes/SW1A1AA')) {
+            return (
+              statusCode: 200,
+              body: {
+                'status': 200,
+                'result': {
+                  'postcode': 'SW1A 1AA',
+                  'admin_district': 'Westminster',
+                  'admin_ward': 'St James\'s',
+                  'region': 'London',
+                },
               },
-            },
-          );
-        }
-        return (statusCode: 404, body: {'status': 404});
-      });
+            );
+          }
+          return (statusCode: 404, body: {'status': 404});
+        });
 
-      final service = AddressLookupService(dio: dio);
+        final service = AddressLookupService(dio: dio);
 
-      final ukResults = await service.search(
-        countryIso: 'GB',
-        query: 'sw1a 1aa',
-      );
-      expect(ukResults, isNotEmpty);
-      expect(ukResults.first.city, 'London');
-      expect(ukResults.first.postalCode, 'SW1A 1AA');
+        final ukResults = await service.search(
+          countryIso: 'GB',
+          query: 'sw1a 1aa',
+        );
+        expect(ukResults, isNotEmpty);
+        expect(ukResults.first.city, 'London');
+        expect(ukResults.first.postalCode, 'SW1A 1AA');
 
-      final ngResults = await service.search(
-        countryIso: 'NG',
-        query: 'Abuja',
-      );
-      expect(ngResults, isNotEmpty);
-      expect(ngResults.first.regionOrState, 'FCT Abuja');
-      expect(ngResults.first.postalCode, '900001');
-    });
+        final ngResults = await service.search(
+          countryIso: 'NG',
+          query: 'Abuja',
+        );
+        expect(ngResults, isNotEmpty);
+        expect(ngResults.first.regionOrState, 'FCT Abuja');
+        expect(ngResults.first.postalCode, '900001');
+      },
+    );
 
-    test('AddressLookupService merges Photon prefix autocomplete with country bias',
-        () async {
-      final dio = Dio();
-      dio.httpClientAdapter = _StubAdapter((options) {
-        if (options.uri.host.contains('photon.komoot.io')) {
-          expect(options.queryParameters['limit'], 25);
-          return (
-            statusCode: 200,
-            body: {
-              'features': [
-                {
-                  'properties': {
-                    'countrycode': 'NG',
-                    'housenumber': '47',
-                    'street': 'Adeola Odeku Street',
-                    'name': 'Spar',
-                    'city': 'Lagos',
-                    'state': 'Lagos',
-                    'postcode': '101241',
+    test(
+      'AddressLookupService merges Photon prefix autocomplete with country bias',
+      () async {
+        final dio = Dio();
+        dio.httpClientAdapter = _StubAdapter((options) {
+          if (options.uri.host.contains('photon.komoot.io')) {
+            expect(options.queryParameters['limit'], 25);
+            return (
+              statusCode: 200,
+              body: {
+                'features': [
+                  {
+                    'properties': {
+                      'countrycode': 'NG',
+                      'housenumber': '47',
+                      'street': 'Adeola Odeku Street',
+                      'name': 'Spar',
+                      'city': 'Lagos',
+                      'state': 'Lagos',
+                      'postcode': '101241',
+                    },
                   },
-                },
-                {
-                  'properties': {
-                    'countrycode': 'GB',
-                    'street': 'Adeola Test UK',
-                    'city': 'London',
+                  {
+                    'properties': {
+                      'countrycode': 'GB',
+                      'street': 'Adeola Test UK',
+                      'city': 'London',
+                    },
                   },
-                },
-              ],
-            },
-          );
-        }
-        return (statusCode: 404, body: {'status': 404});
-      });
+                ],
+              },
+            );
+          }
+          return (statusCode: 404, body: {'status': 404});
+        });
 
-      final service = AddressLookupService(dio: dio);
-      final results = await service.search(
-        countryIso: 'NG',
-        query: 'Adeola',
-      );
+        final service = AddressLookupService(dio: dio);
+        final results = await service.search(countryIso: 'NG', query: 'Adeola');
 
-      expect(results.any((r) => r.line1.contains('Spar, 47 Adeola Odeku Street')), isTrue);
-      expect(results.every((r) => r.countryIso == 'NG'), isTrue);
-    });
+        expect(
+          results.any((r) => r.line1.contains('Spar, 47 Adeola Odeku Street')),
+          isTrue,
+        );
+        expect(results.every((r) => r.countryIso == 'NG'), isTrue);
+      },
+    );
 
-    test('AddressLookupService uses ArcGIS suggest + magicKey resolution',
-        () async {
-      final dio = Dio();
-      dio.httpClientAdapter = _StubAdapter((options) {
-        if (options.uri.path.endsWith('/suggest')) {
-          expect(options.queryParameters['countryCode'], 'GBR');
-          return (
-            statusCode: 200,
-            body: {
-              'suggestions': [
-                {
-                  'text':
-                      '42 Baker Street, Marylebone, London, England, W1U 7BR, GBR',
-                  'magicKey': 'mk-42-baker',
-                },
-              ],
-            },
-          );
-        }
-        if (options.uri.path.endsWith('/findAddressCandidates')) {
-          expect(options.queryParameters['magicKey'], 'mk-42-baker');
-          return (
-            statusCode: 200,
-            body: {
-              'candidates': [
-                {
-                  'attributes': {
-                    'StAddr': '42 Baker Street',
-                    'City': 'London',
-                    'Region': 'England',
-                    'Postal': 'W1U 7BR',
-                    'Country': 'GBR',
+    test(
+      'AddressLookupService uses ArcGIS suggest + magicKey resolution',
+      () async {
+        final dio = Dio();
+        dio.httpClientAdapter = _StubAdapter((options) {
+          if (options.uri.path.endsWith('/suggest')) {
+            expect(options.queryParameters['countryCode'], 'GBR');
+            return (
+              statusCode: 200,
+              body: {
+                'suggestions': [
+                  {
+                    'text':
+                        '42 Baker Street, Marylebone, London, England, W1U 7BR, GBR',
+                    'magicKey': 'mk-42-baker',
                   },
-                },
-              ],
-            },
-          );
-        }
-        return (statusCode: 404, body: {'status': 404});
-      });
+                ],
+              },
+            );
+          }
+          if (options.uri.path.endsWith('/findAddressCandidates')) {
+            expect(options.queryParameters['magicKey'], 'mk-42-baker');
+            return (
+              statusCode: 200,
+              body: {
+                'candidates': [
+                  {
+                    'attributes': {
+                      'StAddr': '42 Baker Street',
+                      'City': 'London',
+                      'Region': 'England',
+                      'Postal': 'W1U 7BR',
+                      'Country': 'GBR',
+                    },
+                  },
+                ],
+              },
+            );
+          }
+          return (statusCode: 404, body: {'status': 404});
+        });
 
-      final service = AddressLookupService(dio: dio);
-      final suggestions = await service.search(
-        countryIso: 'GB',
-        query: '42 Baker',
-      );
-      final match = suggestions.firstWhere((s) => s.magicKey == 'mk-42-baker');
-      expect(match.line1, '42 Baker Street');
-      expect(match.postalCode, 'W1U 7BR');
+        final service = AddressLookupService(dio: dio);
+        final suggestions = await service.search(
+          countryIso: 'GB',
+          query: '42 Baker',
+        );
+        final match = suggestions.firstWhere(
+          (s) => s.magicKey == 'mk-42-baker',
+        );
+        expect(match.line1, '42 Baker Street');
+        expect(match.postalCode, 'W1U 7BR');
 
-      final resolved = await service.resolveSuggestion(match);
-      expect(resolved.line1, '42 Baker Street');
-      expect(resolved.city, 'London');
-      expect(resolved.postalCode, 'W1U 7BR');
-    });
+        final resolved = await service.resolveSuggestion(match);
+        expect(resolved.line1, '42 Baker Street');
+        expect(resolved.city, 'London');
+        expect(resolved.postalCode, 'W1U 7BR');
+      },
+    );
 
     testWidgets(
       'PersonalDetails address step uses selected residence country and Find my address fills fields',
       (tester) async {
         final lookup = AddressLookupService(enableNetworkLookup: false);
         final container = ProviderContainer(
-          overrides: [
-            addressLookupServiceProvider.overrideWithValue(lookup),
-          ],
+          overrides: [addressLookupServiceProvider.overrideWithValue(lookup)],
         );
         addTearDown(container.dispose);
 
-        container.read(personalDetailsProvider.notifier).update(
-              const PersonalDetails(countryOfResidenceIso: 'NG'),
-            );
+        container
+            .read(personalDetailsProvider.notifier)
+            .update(const PersonalDetails(countryOfResidenceIso: 'NG'));
 
         await tester.pumpWidget(
           UncontrolledProviderScope(
@@ -881,15 +902,13 @@ void main() {
           positionFetcher: () async => (latitude: 51.5034, longitude: -0.1276),
         );
         final container = ProviderContainer(
-          overrides: [
-            addressLookupServiceProvider.overrideWithValue(lookup),
-          ],
+          overrides: [addressLookupServiceProvider.overrideWithValue(lookup)],
         );
         addTearDown(container.dispose);
 
-        container.read(personalDetailsProvider.notifier).update(
-              const PersonalDetails(countryOfResidenceIso: 'GB'),
-            );
+        container
+            .read(personalDetailsProvider.notifier)
+            .update(const PersonalDetails(countryOfResidenceIso: 'GB'));
 
         await tester.pumpWidget(
           UncontrolledProviderScope(
@@ -935,23 +954,43 @@ void main() {
       },
     );
 
-    test('AuthService.loginWithPin authenticates against /auth/login-pin and persists session hint', () async {
-      SharedPreferences.setMockInitialValues({});
-      final storage = _InMemoryTokenStorage();
-      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
-      dio.httpClientAdapter = _StubAdapter((options) {
-        if (options.path == '/auth/login-pin') {
-          final body = options.data as Map<String, dynamic>;
-          expect(body['email'], 'ada@sendr.test');
-          expect(body['pin'], '482913');
-          return (
-            statusCode: 200,
-            body: {
-              'success': true,
-              'data': {
-                'accessToken': 'pin_access',
-                'refreshToken': 'pin_refresh',
-                'user': {
+    test(
+      'AuthService.loginWithPin authenticates against /auth/login-pin and persists session hint',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final storage = _InMemoryTokenStorage();
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+        dio.httpClientAdapter = _StubAdapter((options) {
+          if (options.path == '/auth/login-pin') {
+            final body = options.data as Map<String, dynamic>;
+            expect(body['email'], 'ada@sendr.test');
+            expect(body['pin'], '482913');
+            return (
+              statusCode: 200,
+              body: {
+                'success': true,
+                'data': {
+                  'accessToken': 'pin_access',
+                  'refreshToken': 'pin_refresh',
+                  'user': {
+                    'id': 'u1',
+                    'email': 'ada@sendr.test',
+                    'firstName': 'Ada',
+                    'lastName': 'Test',
+                    'kycStatus': 'APPROVED',
+                    'pinConfigured': true,
+                    'detailsCompleted': true,
+                  },
+                },
+              },
+            );
+          }
+          if (options.path == '/me') {
+            return (
+              statusCode: 200,
+              body: {
+                'success': true,
+                'data': {
                   'id': 'u1',
                   'email': 'ada@sendr.test',
                   'firstName': 'Ada',
@@ -961,117 +1000,105 @@ void main() {
                   'detailsCompleted': true,
                 },
               },
-            },
-          );
-        }
-        if (options.path == '/me') {
-          return (
-            statusCode: 200,
-            body: {
-              'success': true,
-              'data': {
-                'id': 'u1',
-                'email': 'ada@sendr.test',
-                'firstName': 'Ada',
-                'lastName': 'Test',
-                'kycStatus': 'APPROVED',
-                'pinConfigured': true,
-                'detailsCompleted': true,
+            );
+          }
+          if (options.path == '/me/pin/verify') {
+            return (
+              statusCode: 200,
+              body: {
+                'success': true,
+                'data': {'verified': true},
               },
-            },
-          );
-        }
-        if (options.path == '/me/pin/verify') {
-          return (
-            statusCode: 200,
-            body: {'success': true, 'data': {'verified': true}},
-          );
-        }
-        return (statusCode: 404, body: {'success': false});
-      });
+            );
+          }
+          return (statusCode: 404, body: {'success': false});
+        });
 
-      final client = ApiClient(
-        baseUrl: 'http://localhost:4000/api/v1',
-        tokenStorage: storage,
-        dio: dio,
-      );
-      final container = ProviderContainer(
-        overrides: [
-          useBackendApiProvider.overrideWithValue(true),
-          apiClientProvider.overrideWithValue(client),
-        ],
-      );
-      final sub = container.listen(authServiceProvider, (_, _) {});
-      addTearDown(() {
-        sub.close();
-        container.dispose();
-      });
-
-      await container
-          .read(authServiceProvider.notifier)
-          .loginWithPin('ada@sendr.test', '482913');
-      expect(container.read(authServiceProvider).isAuthenticated, isTrue);
-      expect(container.read(authServiceProvider).isLocked, isFalse);
-      expect(await storage.readAccessToken(), 'pin_access');
-
-      // Simulate relaunching the app in a fresh ProviderContainer with same storage.
-      final relaunched = ProviderContainer(
-        overrides: [
-          useBackendApiProvider.overrideWithValue(true),
-          apiClientProvider.overrideWithValue(client),
-        ],
-      );
-      final relaunchedSub = relaunched.listen(authServiceProvider, (_, _) {});
-      addTearDown(() {
-        relaunchedSub.close();
-        relaunched.dispose();
-      });
-
-      await relaunched.read(authServiceProvider.notifier).restoreSession();
-      final lockedState = relaunched.read(authServiceProvider);
-      expect(lockedState.isAuthenticated, isTrue);
-      expect(lockedState.isLocked, isTrue);
-      expect(lockedState.email, 'ada@sendr.test');
-
-      final unlocked = await relaunched
-          .read(authServiceProvider.notifier)
-          .unlockWithPin('482913');
-      expect(unlocked, isTrue);
-      expect(relaunched.read(authServiceProvider).isLocked, isFalse);
-    });
-
-    testWidgets(
-      'LoginScreen switches between Password and 6-digit PIN login',
-      (tester) async {
-        SharedPreferences.setMockInitialValues({});
+        final client = ApiClient(
+          baseUrl: 'http://localhost:4000/api/v1',
+          tokenStorage: storage,
+          dio: dio,
+        );
         final container = ProviderContainer(
-          overrides: [useBackendApiProvider.overrideWithValue(false)],
+          overrides: [
+            useBackendApiProvider.overrideWithValue(true),
+            apiClientProvider.overrideWithValue(client),
+          ],
         );
-        addTearDown(container.dispose);
+        final sub = container.listen(authServiceProvider, (_, _) {});
+        addTearDown(() {
+          sub.close();
+          container.dispose();
+        });
 
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
-            child: MaterialApp(
-              theme: AppTheme.lightTheme.copyWith(
-                splashFactory: InkRipple.splashFactory,
-              ),
-              home: const LoginScreen(),
-            ),
-          ),
+        await container
+            .read(authServiceProvider.notifier)
+            .loginWithPin('ada@sendr.test', '482913');
+        expect(container.read(authServiceProvider).isAuthenticated, isTrue);
+        expect(container.read(authServiceProvider).isLocked, isFalse);
+        expect(await storage.readAccessToken(), 'pin_access');
+
+        // Simulate relaunching the app in a fresh ProviderContainer with same storage.
+        final relaunched = ProviderContainer(
+          overrides: [
+            useBackendApiProvider.overrideWithValue(true),
+            apiClientProvider.overrideWithValue(client),
+          ],
         );
-        await tester.pump(const Duration(milliseconds: 100));
+        final relaunchedSub = relaunched.listen(authServiceProvider, (_, _) {});
+        addTearDown(() {
+          relaunchedSub.close();
+          relaunched.dispose();
+        });
 
-        expect(find.byKey(const ValueKey('login-password-field')), findsOneWidget);
-        expect(find.byKey(const ValueKey('login-pin-field')), findsNothing);
+        await relaunched.read(authServiceProvider.notifier).restoreSession();
+        final lockedState = relaunched.read(authServiceProvider);
+        expect(lockedState.isAuthenticated, isTrue);
+        expect(lockedState.isLocked, isTrue);
+        expect(lockedState.email, 'ada@sendr.test');
 
-        await tester.tap(find.text('6-digit PIN'));
-        await tester.pump(const Duration(milliseconds: 100));
-
-        expect(find.byKey(const ValueKey('login-pin-field')), findsOneWidget);
-        expect(find.text('Login with PIN'), findsOneWidget);
+        final unlocked = await relaunched
+            .read(authServiceProvider.notifier)
+            .unlockWithPin('482913');
+        expect(unlocked, isTrue);
+        expect(relaunched.read(authServiceProvider).isLocked, isFalse);
       },
     );
+
+    testWidgets('LoginScreen switches between Password and 6-digit PIN login', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer(
+        overrides: [useBackendApiProvider.overrideWithValue(false)],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.lightTheme.copyWith(
+              splashFactory: InkRipple.splashFactory,
+            ),
+            home: const LoginScreen(),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(
+        find.byKey(const ValueKey('login-password-field')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('login-pin-field')), findsNothing);
+
+      await tester.tap(find.text('6-digit PIN'));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.byKey(const ValueKey('login-pin-field')), findsOneWidget);
+      expect(find.text('Login with PIN'), findsOneWidget);
+    });
 
     testWidgets(
       'PinUnlockScreen welcomes returning user and unlocks on 6-digit PIN entry',
@@ -1112,7 +1139,10 @@ void main() {
             if (body['pin'] == '482913') {
               return (
                 statusCode: 200,
-                body: {'success': true, 'data': {'verified': true}},
+                body: {
+                  'success': true,
+                  'data': {'verified': true},
+                },
               );
             }
             return (
@@ -1162,11 +1192,20 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         expect(find.byType(ClipPath), findsNothing);
-        expect(find.byKey(const ValueKey('unlock-profile-avatar')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('unlock-profile-avatar')),
+          findsOneWidget,
+        );
         expect(find.byType(SendrGeometricAvatar), findsOneWidget);
-        expect(find.byKey(const ValueKey('unlock-profile-name')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('unlock-profile-name')),
+          findsOneWidget,
+        );
         expect(find.text('Ada Lovelace'), findsOneWidget);
-        expect(find.byKey(const ValueKey('unlock-use-password-button')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('unlock-use-password-button')),
+          findsOneWidget,
+        );
       },
     );
 
@@ -1410,7 +1449,10 @@ void main() {
             revoked = true;
             return (
               statusCode: 200,
-              body: {'success': true, 'data': {'revoked': true}},
+              body: {
+                'success': true,
+                'data': {'revoked': true},
+              },
             );
           }
           return (statusCode: 404, body: {'success': false});
@@ -1450,8 +1492,14 @@ void main() {
 
         expect(revoked, isTrue);
         expect(find.text('Chrome on Windows'), findsNothing);
-        expect(find.byKey(const ValueKey('security-change-password-tile')), findsOneWidget);
-        expect(find.byKey(const ValueKey('security-verify-email-tile')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('security-change-password-tile')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('security-verify-email-tile')),
+          findsOneWidget,
+        );
       },
     );
 
@@ -1469,7 +1517,10 @@ void main() {
             expect((options.data as Map)['email'], 'ada@sendr.test');
             return (
               statusCode: 200,
-              body: {'success': true, 'data': {'message': 'Sent'}},
+              body: {
+                'success': true,
+                'data': {'message': 'Sent'},
+              },
             );
           }
           if (options.path == '/auth/reset-password') {
@@ -1479,7 +1530,10 @@ void main() {
             expect(body['newPassword'], 'NewPass123!');
             return (
               statusCode: 200,
-              body: {'success': true, 'data': {'passwordReset': true}},
+              body: {
+                'success': true,
+                'data': {'passwordReset': true},
+              },
             );
           }
           return (statusCode: 404, body: {'success': false});
@@ -1511,12 +1565,18 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 100));
 
-        expect(find.byKey(const ValueKey('forgot-email-field')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('forgot-email-field')),
+          findsOneWidget,
+        );
         await tester.tap(find.text('Send reset token'));
         await tester.pump(const Duration(milliseconds: 100));
 
         expect(forgotCalled, isTrue);
-        expect(find.byKey(const ValueKey('forgot-token-field')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('forgot-token-field')),
+          findsOneWidget,
+        );
 
         await tester.enterText(
           find.byKey(const ValueKey('forgot-token-field')),
@@ -1531,10 +1591,14 @@ void main() {
           'NewPass123!',
         );
 
-        await container.read(authServiceProvider.notifier).confirmPasswordReset(
-              token: 'tok_12345678901234567890',
-              newPassword: 'NewPass123!',
-            );
+        await tester.runAsync(() async {
+          await container
+              .read(authServiceProvider.notifier)
+              .confirmPasswordReset(
+                token: 'tok_12345678901234567890',
+                newPassword: 'NewPass123!',
+              );
+        });
         expect(resetCalled, isTrue);
       },
     );

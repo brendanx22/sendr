@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sendr/src/core/config/corridor_config.dart';
@@ -31,16 +31,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _ApprovedAuthService extends AuthService {
   @override
   AuthState build() => AuthState(
-        isAuthenticated: true,
-        isOtpVerified: true,
-        pinConfigured: true,
-        biometricCompleted: true,
-        detailsCompleted: true,
-        kycStatus: KycStatus.approved,
-        fullName: 'Ada Lovelace',
-        email: 'ada@sendr.app',
-        phone: '+44 7700 900077',
-      );
+    isAuthenticated: true,
+    isOtpVerified: true,
+    pinConfigured: true,
+    biometricCompleted: true,
+    detailsCompleted: true,
+    kycStatus: KycStatus.approved,
+    fullName: 'Ada Lovelace',
+    email: 'ada@sendr.app',
+    phone: '+44 7700 900077',
+  );
 }
 
 class _FakeTransferService implements TransferService {
@@ -56,8 +56,7 @@ class _FakeTransferService implements TransferService {
     required String purpose,
     required String? sourceOfFunds,
     required String idempotencyKey,
-  }) async =>
-      _transfer;
+  }) async => _transfer;
 
   @override
   Future<Transfer?> get(String transferId) async => _transfer;
@@ -91,8 +90,7 @@ class _FakeRecipientService implements RecipientService {
   Future<AccountNameResult> resolveAccountName({
     required String bankId,
     required String accountNumber,
-  }) async =>
-      const AccountNameResult(accountName: 'Aisha Bello');
+  }) async => const AccountNameResult(accountName: 'Aisha Bello');
 
   @override
   Future<void> toggleFavourite(String id) async {}
@@ -189,8 +187,9 @@ void main() {
         overrides: [...overrides],
         child: MaterialApp(
           // InkSparkle's fragment shader can't be decoded by the test VM.
-          theme: AppTheme.lightTheme
-              .copyWith(splashFactory: InkRipple.splashFactory),
+          theme: AppTheme.lightTheme.copyWith(
+            splashFactory: InkRipple.splashFactory,
+          ),
           home: child,
         ),
       ),
@@ -202,8 +201,9 @@ void main() {
   for (final size in const [Size(390, 844), Size(360, 690)]) {
     final label = '${size.width.toInt()}x${size.height.toInt()}';
 
-    testWidgets('HistoryScreen uses warm hero and soft cards at $label',
-        (tester) async {
+    testWidgets('HistoryScreen uses warm hero and soft cards at $label', (
+      tester,
+    ) async {
       final service = _FakeTransferService(sampleTransfer);
       await pumpWithViewport(
         tester,
@@ -216,8 +216,9 @@ void main() {
       expect(find.text('Aisha Bello'), findsOneWidget);
     });
 
-    testWidgets('TransferDetailScreen uses warm hero at $label',
-        (tester) async {
+    testWidgets('TransferDetailScreen uses warm hero at $label', (
+      tester,
+    ) async {
       final service = _FakeTransferService(sampleTransfer);
       await pumpWithViewport(
         tester,
@@ -230,8 +231,9 @@ void main() {
       expect(find.text('SND-2026-0001'), findsOneWidget);
     });
 
-    testWidgets('ProfileScreen uses warm hero avatar & soft cards at $label',
-        (tester) async {
+    testWidgets('ProfileScreen uses warm hero avatar & soft cards at $label', (
+      tester,
+    ) async {
       await pumpWithViewport(
         tester,
         size: size,
@@ -263,8 +265,9 @@ void main() {
         tester,
         size: size,
         overrides: [
-          sendFlowControllerProvider
-              .overrideWith(() => _SeededSendFlowController(seeded)),
+          sendFlowControllerProvider.overrideWith(
+            () => _SeededSendFlowController(seeded),
+          ),
         ],
         child: const SendReviewScreen(),
       );
@@ -285,17 +288,20 @@ void main() {
       expect(find.text('SND-2026-0001'), findsOneWidget);
     });
 
-    testWidgets('RecipientSelectScreen renders warm hero at $label',
-        (tester) async {
+    testWidgets('RecipientSelectScreen renders warm hero at $label', (
+      tester,
+    ) async {
       final seeded = SendFlowState(quote: sampleQuote);
       await pumpWithViewport(
         tester,
         size: size,
         overrides: [
-          recipientServiceProvider
-              .overrideWithValue(_FakeRecipientService([sampleRecipient])),
-          sendFlowControllerProvider
-              .overrideWith(() => _SeededSendFlowController(seeded)),
+          recipientServiceProvider.overrideWithValue(
+            _FakeRecipientService([sampleRecipient]),
+          ),
+          sendFlowControllerProvider.overrideWith(
+            () => _SeededSendFlowController(seeded),
+          ),
         ],
         child: const RecipientSelectScreen(),
       );
@@ -304,27 +310,21 @@ void main() {
     });
 
     testWidgets('FundingScreen renders warm hero at $label', (tester) async {
-      await pumpWithViewport(
-        tester,
-        size: size,
-        child: const FundingScreen(),
-      );
+      await pumpWithViewport(tester, size: size, child: const FundingScreen());
       expect(find.byType(SendrWarmHeroContainer), findsOneWidget);
     });
 
-    testWidgets('LimitsScreen renders warm hero without overflow at $label',
-        (tester) async {
-      await pumpWithViewport(
-        tester,
-        size: size,
-        child: const LimitsScreen(),
-      );
+    testWidgets('LimitsScreen renders warm hero without overflow at $label', (
+      tester,
+    ) async {
+      await pumpWithViewport(tester, size: size, child: const LimitsScreen());
       expect(find.byType(SendrWarmHeroContainer), findsOneWidget);
       expect(find.text('Tier 1 - Basic'), findsWidgets);
     });
 
-    testWidgets('SendrShellNav follows warm brown color theme at $label',
-        (tester) async {
+    testWidgets('SendrShellNav follows warm brown color theme at $label', (
+      tester,
+    ) async {
       await pumpWithViewport(
         tester,
         size: size,
@@ -366,51 +366,58 @@ void main() {
       expect(activeDecoration.color, equals(AppColors.textOnDark));
     });
 
-    testWidgets('Popups, sheets, and theme tokens match unified Sendr scheme at $label',
-        (tester) async {
-      final theme = AppTheme.lightTheme;
-      expect(theme.dialogTheme.backgroundColor, equals(AppColors.background));
-      expect(theme.dialogTheme.surfaceTintColor, equals(Colors.transparent));
-      expect(theme.bottomSheetTheme.backgroundColor, equals(AppColors.background));
-      expect(theme.snackBarTheme.backgroundColor, equals(AppColors.warmMid));
-      expect(theme.datePickerTheme.headerBackgroundColor, equals(AppColors.warmMid));
+    testWidgets(
+      'Popups, sheets, and theme tokens match unified Sendr scheme at $label',
+      (tester) async {
+        final theme = AppTheme.lightTheme;
+        expect(theme.dialogTheme.backgroundColor, equals(AppColors.background));
+        expect(theme.dialogTheme.surfaceTintColor, equals(Colors.transparent));
+        expect(
+          theme.bottomSheetTheme.backgroundColor,
+          equals(AppColors.background),
+        );
+        expect(theme.snackBarTheme.backgroundColor, equals(AppColors.warmMid));
+        expect(
+          theme.datePickerTheme.headerBackgroundColor,
+          equals(AppColors.warmMid),
+        );
 
-      await pumpWithViewport(
-        tester,
-        size: size,
-        child: const FundingScreen(),
-      );
-      await tester.tap(find.text('Add Source').first);
-      await tester.pumpAndSettle();
+        await pumpWithViewport(
+          tester,
+          size: size,
+          child: const FundingScreen(),
+        );
+        await tester.tap(find.text('Add Source').first);
+        await tester.pumpAndSettle();
 
-      expect(find.byType(SendrSheetHandle), findsOneWidget);
-      expect(find.text('Add Funding Source'), findsOneWidget);
-      expect(find.text('Bank Account'), findsOneWidget);
-      expect(find.text('Debit Card'), findsOneWidget);
+        expect(find.byType(SendrSheetHandle), findsOneWidget);
+        expect(find.text('Add Funding Source'), findsOneWidget);
+        expect(find.text('Bank Account'), findsOneWidget);
+        expect(find.text('Debit Card'), findsOneWidget);
 
-      await tester.tapAt(const Offset(20, 20));
-      await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(20, 20));
+        await tester.pumpAndSettle();
 
-      await pumpWithViewport(
-        tester,
-        size: size,
-        child: const LimitsScreen(),
-      );
-      await tester.ensureVisible(find.text('Tier 2 - Enhanced'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Tier 2 - Enhanced'));
-      await tester.pumpAndSettle();
+        await pumpWithViewport(tester, size: size, child: const LimitsScreen());
+        await tester.ensureVisible(find.text('Tier 2 - Enhanced'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Tier 2 - Enhanced'));
+        await tester.pumpAndSettle();
 
-      final dialog = tester.widget<Dialog>(find.byType(Dialog));
-      expect(dialog.backgroundColor ?? theme.dialogTheme.backgroundColor,
-          equals(AppColors.background));
-      expect(find.text('Upgrade Verification'), findsOneWidget);
-      expect(find.text('Start Upgrade'), findsOneWidget);
-    });
+        final dialog = tester.widget<Dialog>(find.byType(Dialog));
+        expect(
+          dialog.backgroundColor ?? theme.dialogTheme.backgroundColor,
+          equals(AppColors.background),
+        );
+        expect(find.text('Upgrade Verification'), findsOneWidget);
+        expect(find.text('Start Upgrade'), findsOneWidget);
+      },
+    );
   }
 
-  testWidgets('All new pages and shell routes use edit-profile slideUp transition',
-      (tester) async {
+  testWidgets('All new pages and shell routes use edit-profile slideUp transition', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -430,8 +437,9 @@ void main() {
         container: container,
         child: MaterialApp.router(
           // InkSparkle's fragment shader can't be decoded by the test VM.
-          theme: AppTheme.lightTheme
-              .copyWith(splashFactory: InkRipple.splashFactory),
+          theme: AppTheme.lightTheme.copyWith(
+            splashFactory: InkRipple.splashFactory,
+          ),
           routerConfig: appRouter,
         ),
       ),
@@ -466,7 +474,10 @@ void main() {
     expect(limitsDismiss.dx, equals(0.0));
     expect(limitsDismiss.dy, greaterThan(40));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.byType(NotificationsScreen)), equals(Offset.zero));
+    expect(
+      tester.getTopLeft(find.byType(NotificationsScreen)),
+      equals(Offset.zero),
+    );
 
     // Return to the shell before verifying shell-route motion.
     appRouter.pop();
@@ -480,7 +491,10 @@ void main() {
     expect(sendMidOffset.dx, equals(0.0));
     expect(sendMidOffset.dy, greaterThan(40));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.byType(AmountEntryScreen)), equals(Offset.zero));
+    expect(
+      tester.getTopLeft(find.byType(AmountEntryScreen)),
+      equals(Offset.zero),
+    );
 
     // Returning to the page we just left (/) swipes down from the top.
     appRouter.go('/');
@@ -490,6 +504,9 @@ void main() {
     expect(homeMidOffset.dx, equals(0.0));
     expect(homeMidOffset.dy, lessThan(0));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.byType(HomeDashboardScreen)), equals(Offset.zero));
+    expect(
+      tester.getTopLeft(find.byType(HomeDashboardScreen)),
+      equals(Offset.zero),
+    );
   });
 }

@@ -70,18 +70,20 @@ class FundingService extends _$FundingService {
     }
 
     final api = ref.read(apiClientProvider);
-    final created = await api.post(
-      '/funding-sources',
-      data: {
-        'type': 'BANK_ACCOUNT',
-        'label': label,
-        'institution': institution,
-        'currency': 'GBP',
-        'sortCode': sortCode,
-        'accountNumber': accountNumber,
-        'isDefault': isDefault,
-      },
-    ) as Map<String, dynamic>;
+    final created =
+        await api.post(
+              '/funding-sources',
+              data: {
+                'type': 'BANK_ACCOUNT',
+                'label': label,
+                'institution': institution,
+                'currency': 'GBP',
+                'sortCode': sortCode,
+                'accountNumber': accountNumber,
+                'isDefault': isDefault,
+              },
+            )
+            as Map<String, dynamic>;
     final dto = FundingSource.fromJson(created);
     await refresh();
     if (!state.any((s) => s.id == dto.id)) {
@@ -115,19 +117,21 @@ class FundingService extends _$FundingService {
     }
 
     final api = ref.read(apiClientProvider);
-    final created = await api.post(
-      '/funding-sources',
-      data: {
-        'type': 'CARD',
-        'label': label,
-        'institution': institution,
-        'currency': 'GBP',
-        'lastFour': lastFour,
-        'expiryMonth': expiryMonth,
-        'expiryYear': expiryYear,
-        'isDefault': isDefault,
-      },
-    ) as Map<String, dynamic>;
+    final created =
+        await api.post(
+              '/funding-sources',
+              data: {
+                'type': 'CARD',
+                'label': label,
+                'institution': institution,
+                'currency': 'GBP',
+                'lastFour': lastFour,
+                'expiryMonth': expiryMonth,
+                'expiryYear': expiryYear,
+                'isDefault': isDefault,
+              },
+            )
+            as Map<String, dynamic>;
     final dto = FundingSource.fromJson(created);
     await refresh();
     if (!state.any((s) => s.id == dto.id)) {
@@ -149,9 +153,7 @@ class FundingService extends _$FundingService {
 
   Future<void> setDefault(String id) async {
     final previous = state;
-    state = [
-      for (final s in state) s.copyWith(isDefault: s.id == id),
-    ];
+    state = [for (final s in state) s.copyWith(isDefault: s.id == id)];
     if (!ref.read(useBackendApiProvider)) return;
     try {
       await ref.read(apiClientProvider).patch('/funding-sources/$id/default');

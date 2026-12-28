@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -20,9 +20,9 @@ class SendPaymentScreen extends ConsumerWidget {
   const SendPaymentScreen({super.key});
 
   String _methodLabel(PaymentMethodType t) => switch (t) {
-        PaymentMethodType.card => 'Card',
-        PaymentMethodType.bankTransfer => 'Bank transfer',
-      };
+    PaymentMethodType.card => 'Card',
+    PaymentMethodType.bankTransfer => 'Bank transfer',
+  };
 
   String _methodNote(PaymentMethodType t, CorridorConfig corridor) =>
       switch (t) {
@@ -45,8 +45,9 @@ class SendPaymentScreen extends ConsumerWidget {
     }
 
     final quote = flow!.quote!;
-    final walletBalance =
-        ref.watch(currencyBalanceProvider(corridor.sendCurrency));
+    final walletBalance = ref.watch(
+      currencyBalanceProvider(corridor.sendCurrency),
+    );
     final hasEnoughBalance = walletBalance >= quote.totalToPay;
     final walletMethod = PaymentMethodRef(
       kind: PaymentMethodKind.wallet,
@@ -55,7 +56,7 @@ class SendPaymentScreen extends ConsumerWidget {
     );
     final walletSelected =
         flow.paymentMethod?.kind == PaymentMethodKind.wallet ||
-            (flow.paymentMethod == null && hasEnoughBalance);
+        (flow.paymentMethod == null && hasEnoughBalance);
 
     void select(PaymentMethodRef method) {
       ref.read(sendFlowControllerProvider.notifier).setPaymentMethod(method);
@@ -182,11 +183,13 @@ class SendPaymentScreen extends ConsumerWidget {
                   ),
                 ),
               if (corridor.paymentMethods.contains(PaymentMethodType.card) &&
-                  corridor.paymentMethods
-                      .contains(PaymentMethodType.bankTransfer))
+                  corridor.paymentMethods.contains(
+                    PaymentMethodType.bankTransfer,
+                  ))
                 const SizedBox(width: AppSpace.md),
-              if (corridor.paymentMethods
-                  .contains(PaymentMethodType.bankTransfer))
+              if (corridor.paymentMethods.contains(
+                PaymentMethodType.bankTransfer,
+              ))
                 Expanded(
                   child: AppButton(
                     label: 'Add bank',
@@ -226,8 +229,9 @@ class _WalletBalanceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shortfall =
-        hasEnoughBalance ? null : (totalToPay - balance).formatSymbol();
+    final shortfall = hasEnoughBalance
+        ? null
+        : (totalToPay - balance).formatSymbol();
 
     return Material(
       color: hasEnoughBalance ? AppColors.card : AppColors.surfaceSoft,
@@ -295,10 +299,12 @@ class _WalletBalanceTile extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.successSoft,
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.pill),
-                              border:
-                                  Border.all(color: AppColors.successBorder),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                              border: Border.all(
+                                color: AppColors.successBorder,
+                              ),
                             ),
                             child: const Text(
                               'No top-up needed',

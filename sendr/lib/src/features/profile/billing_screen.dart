@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+
 import '../../core/config/app_config.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/ui/sendr_ui.dart';
@@ -108,7 +109,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final totalFees = _feeRecords.fold<double>(0, (sum, record) => sum + record.feeAmount);
+    final totalFees = _feeRecords.fold<double>(
+      0,
+      (sum, record) => sum + record.feeAmount,
+    );
     final currencyFormat = NumberFormat.currency(symbol: '£', decimalDigits: 2);
 
     return AppScaffold(
@@ -126,95 +130,100 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         ),
       ],
       body: Column(
-          children: [
-            // Summary Card
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxl),
-              child: Container(
-                padding: const EdgeInsets.all(AppSpace.xxl),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [
-                      AppColors.warmMid,
-                      AppColors.warmTransition,
-                      AppColors.warmDeep,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Total Fees (This Month)',
-                      style: TextStyle(
-                        color: AppColors.textOnDarkBright,
-                        fontSize: AppFontSize.f14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpace.md),
-                    Text(
-                      currencyFormat.format(totalFees),
-                      style: const TextStyle(
-                        color: AppColors.textOnDark,
-                        fontSize: AppFontSize.f36,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpace.sm),
-                    Text(
-                      '${_feeRecords.length} transactions',
-                      style: const TextStyle(
-                        color: AppColors.textOnDarkLight,
-                        fontSize: AppFontSize.f13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+        children: [
+          // Summary Card
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.xxl,
+              AppSpace.sm,
+              AppSpace.xxl,
+              AppSpace.xxl,
+            ),
+            child: Container(
+              padding: const EdgeInsets.all(AppSpace.xxl),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    AppColors.warmMid,
+                    AppColors.warmTransition,
+                    AppColors.warmDeep,
                   ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
+                borderRadius: BorderRadius.circular(AppRadius.card),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Total Fees (This Month)',
+                    style: TextStyle(
+                      color: AppColors.textOnDarkBright,
+                      fontSize: AppFontSize.f14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.md),
+                  Text(
+                    currencyFormat.format(totalFees),
+                    style: const TextStyle(
+                      color: AppColors.textOnDark,
+                      fontSize: AppFontSize.f36,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  Text(
+                    '${_feeRecords.length} transactions',
+                    style: const TextStyle(
+                      color: AppColors.textOnDarkLight,
+                      fontSize: AppFontSize.f13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ),
+          ),
 
-            // Fee History List
-            Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _feeRecords.isEmpty
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(AppSpace.xxl),
-                        child: Text(
-                          'No transfer fees recorded yet.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: AppFontSize.f14,
-                            fontWeight: FontWeight.w600,
-                          ),
+          // Fee History List
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _feeRecords.isEmpty
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(AppSpace.xxl),
+                      child: Text(
+                        'No transfer fees recorded yet.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: AppFontSize.f14,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpace.xxl,
-                        0,
-                        AppSpace.xxl,
-                        AppSpace.xxxl,
-                      ),
-                      itemCount: _feeRecords.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: AppSpace.md),
-                      itemBuilder: (context, index) {
-                        final record = _feeRecords[index];
-                        return _FeeTile(record: record);
-                      },
                     ),
-            ),
-          ],
-        ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.xxl,
+                      0,
+                      AppSpace.xxl,
+                      AppSpace.xxxl,
+                    ),
+                    itemCount: _feeRecords.length,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(height: AppSpace.md),
+                    itemBuilder: (context, index) {
+                      final record = _feeRecords[index];
+                      return _FeeTile(record: record);
+                    },
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

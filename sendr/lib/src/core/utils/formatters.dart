@@ -23,6 +23,7 @@ abstract final class Formatters {
   /// Obscure all but the last [visible] characters.
   static String obscure(String value, {int visible = 2}) {
     if (value.length <= visible) return value;
-    return '•' * (value.length - visible) + value.substring(value.length - visible);
+    return '•' * (value.length - visible) +
+        value.substring(value.length - visible);
   }
 }

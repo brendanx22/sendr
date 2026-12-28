@@ -43,20 +43,19 @@ void main() {
 
     test('enforces resend cooldown', () async {
       await auth.sendOtp(phone);
-      await expectLater(
-        auth.resendOtp(phone),
-        throwsA(isA<OtpLocked>()),
-      );
+      await expectLater(auth.resendOtp(phone), throwsA(isA<OtpLocked>()));
     });
 
-    test('resend fails without a session cooldown exception type check',
-        () async {
-      // A fresh service has no session; resend creates one then hits cooldown.
-      await expectLater(
-        auth.resendOtp('+447000000000'),
-        throwsA(isA<OtpLocked>()),
-      );
-    });
+    test(
+      'resend fails without a session cooldown exception type check',
+      () async {
+        // A fresh service has no session; resend creates one then hits cooldown.
+        await expectLater(
+          auth.resendOtp('+447000000000'),
+          throwsA(isA<OtpLocked>()),
+        );
+      },
+    );
   });
 
   group('MockPinService', () {

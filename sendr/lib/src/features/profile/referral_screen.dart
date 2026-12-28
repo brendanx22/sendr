@@ -1,6 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../core/theme/tokens.dart';
+
 import 'package:flutter/services.dart';
+
 import '../../shared/widgets/app_widgets.dart';
 
 class ReferralScreen extends StatelessWidget {
@@ -16,166 +19,169 @@ class ReferralScreen extends StatelessWidget {
         fontWeight: FontWeight.w900,
       ),
       scrollable: true,
-      padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxxl),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.xxl,
+        AppSpace.sm,
+        AppSpace.xxl,
+        AppSpace.xxxl,
+      ),
       body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Hero Card
+          _ReferralHeroCard(),
+          const SizedBox(height: AppSpace.xxxl),
+
+          // Stats Row
+          Row(
             children: [
-              // Hero Card
-              _ReferralHeroCard(),
-              const SizedBox(height: AppSpace.xxxl),
-
-              // Stats Row
-              Row(
-                children: [
-                  Expanded(
-                    child: _StatCard(
-                      icon: Icons.people_rounded,
-                      label: 'Successful Referrals',
-                      value: '12',
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.lg),
-                  Expanded(
-                    child: _StatCard(
-                      icon: Icons.card_giftcard_rounded,
-                      label: 'Rewards Earned (Preview)',
-                      value: '£120',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpace.xxxl),
-
-              // Referral Code Section
-              const Text(
-                'Your Referral Code',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: AppFontSize.f18,
-                  fontWeight: FontWeight.w800,
+              Expanded(
+                child: _StatCard(
+                  icon: Icons.people_rounded,
+                  label: 'Successful Referrals',
+                  value: '12',
                 ),
               ),
-              const SizedBox(height: AppSpace.lg),
-              _ReferralCodeCard(
-                code: 'SENDR2024',
-                onCopy: () {
-                  Clipboard.setData(const ClipboardData(text: 'SENDR2024'));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Referral code copied!')),
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpace.xxxl),
-
-              // Share Options
-              const Text(
-                'Share Your Link',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: AppFontSize.f18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: AppSpace.lg),
-              _ShareOption(
-                icon: Icons.message_rounded,
-                label: 'Share via Message',
-                color: AppColors.success,
-                onTap: () {
-                  Clipboard.setData(
-                    const ClipboardData(
-                      text:
-                          'Join me on SendR and get started with your first transfer: https://sendr.app/ref/SENDR2024',
-                    ),
-                  );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Invite message copied. Paste it into a message to your friend.',
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpace.md),
-              _ShareOption(
-                icon: Icons.email_rounded,
-                label: 'Share via Email',
-                color: AppColors.primary,
-                onTap: () {
-                  Clipboard.setData(
-                    const ClipboardData(
-                      text:
-                          'Join me on SendR and get started with your first transfer: https://sendr.app/ref/SENDR2024',
-                    ),
-                  );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Invite message copied. Paste it into an email to your friend.',
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpace.md),
-              _ShareOption(
-                icon: Icons.link_rounded,
-                label: 'Copy Link',
-                color: AppColors.primary,
-                onTap: () {
-                  Clipboard.setData(
-                    const ClipboardData(
-                      text: 'https://sendr.app/ref/SENDR2024',
-                    ),
-                  );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Referral link copied!')),
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpace.xxxl),
-
-              // How It Works
-              const Text(
-                'How It Works',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: AppFontSize.f18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: AppSpace.lg),
-              _HowItWorksStep(
-                stepNumber: '1',
-                title: 'Share your code',
-                description: 'Send your referral code to friends and family',
-              ),
-              const SizedBox(height: AppSpace.md),
-              _HowItWorksStep(
-                stepNumber: '2',
-                title: 'They sign up',
-                description: 'Your referrals create an account and verify',
-              ),
-              const SizedBox(height: AppSpace.md),
-              _HowItWorksStep(
-                stepNumber: '3',
-                title: 'You both earn',
-                description: 'Get £10 credit after referral completion (preview)',
-              ),
-              const SizedBox(height: AppSpace.xxxl),
-
-              const Text(
-                'Rewards are credited after a referral completes their first transfer. Up to 20 referrals qualify each month.',
-                style: TextStyle(
-                  fontSize: AppFontSize.f13,
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w600,
-                  height: 1.4,
+              const SizedBox(width: AppSpace.lg),
+              Expanded(
+                child: _StatCard(
+                  icon: Icons.card_giftcard_rounded,
+                  label: 'Rewards Earned (Preview)',
+                  value: '£120',
                 ),
               ),
             ],
           ),
+          const SizedBox(height: AppSpace.xxxl),
+
+          // Referral Code Section
+          const Text(
+            'Your Referral Code',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: AppFontSize.f18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+          _ReferralCodeCard(
+            code: 'SENDR2024',
+            onCopy: () {
+              Clipboard.setData(const ClipboardData(text: 'SENDR2024'));
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Referral code copied!')),
+              );
+            },
+          ),
+          const SizedBox(height: AppSpace.xxxl),
+
+          // Share Options
+          const Text(
+            'Share Your Link',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: AppFontSize.f18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+          _ShareOption(
+            icon: Icons.message_rounded,
+            label: 'Share via Message',
+            color: AppColors.success,
+            onTap: () {
+              Clipboard.setData(
+                const ClipboardData(
+                  text:
+                      'Join me on SendR and get started with your first transfer: https://sendr.app/ref/SENDR2024',
+                ),
+              );
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Invite message copied. Paste it into a message to your friend.',
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: AppSpace.md),
+          _ShareOption(
+            icon: Icons.email_rounded,
+            label: 'Share via Email',
+            color: AppColors.primary,
+            onTap: () {
+              Clipboard.setData(
+                const ClipboardData(
+                  text:
+                      'Join me on SendR and get started with your first transfer: https://sendr.app/ref/SENDR2024',
+                ),
+              );
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Invite message copied. Paste it into an email to your friend.',
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: AppSpace.md),
+          _ShareOption(
+            icon: Icons.link_rounded,
+            label: 'Copy Link',
+            color: AppColors.primary,
+            onTap: () {
+              Clipboard.setData(
+                const ClipboardData(text: 'https://sendr.app/ref/SENDR2024'),
+              );
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Referral link copied!')),
+              );
+            },
+          ),
+          const SizedBox(height: AppSpace.xxxl),
+
+          // How It Works
+          const Text(
+            'How It Works',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: AppFontSize.f18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+          _HowItWorksStep(
+            stepNumber: '1',
+            title: 'Share your code',
+            description: 'Send your referral code to friends and family',
+          ),
+          const SizedBox(height: AppSpace.md),
+          _HowItWorksStep(
+            stepNumber: '2',
+            title: 'They sign up',
+            description: 'Your referrals create an account and verify',
+          ),
+          const SizedBox(height: AppSpace.md),
+          _HowItWorksStep(
+            stepNumber: '3',
+            title: 'You both earn',
+            description: 'Get £10 credit after referral completion (preview)',
+          ),
+          const SizedBox(height: AppSpace.xxxl),
+
+          const Text(
+            'Rewards are credited after a referral completes their first transfer. Up to 20 referrals qualify each month.',
+            style: TextStyle(
+              fontSize: AppFontSize.f13,
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w600,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -201,7 +207,10 @@ class _ReferralHeroCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.six),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.md,
+              vertical: AppSpace.six,
+            ),
             decoration: BoxDecoration(
               color: AppColors.textOnDark.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -346,7 +355,11 @@ class _ReferralCodeCard extends StatelessWidget {
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.copy_rounded, color: AppColors.textOnDark, size: 18),
+                    Icon(
+                      Icons.copy_rounded,
+                      color: AppColors.textOnDark,
+                      size: 18,
+                    ),
                     SizedBox(width: AppSpace.sm),
                     Text(
                       'Copy',

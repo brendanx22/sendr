@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+
 import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
@@ -98,17 +99,20 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
       'USER_REGISTERED' => 'Account created',
       'USER_LOGIN' => 'Signed in with password',
       'USER_LOGIN_PIN' => 'Signed in with 6-digit PIN',
-      'USER_LOGIN_FAILED' || 'USER_LOGIN_PIN_FAILED' => 'Failed sign-in attempt',
-      'USER_LOGIN_LOCKED' || 'USER_LOGIN_PIN_LOCKED' => 'Sign-in temporarily locked',
+      'USER_LOGIN_FAILED' ||
+      'USER_LOGIN_PIN_FAILED' => 'Failed sign-in attempt',
+      'USER_LOGIN_LOCKED' ||
+      'USER_LOGIN_PIN_LOCKED' => 'Sign-in temporarily locked',
       'PIN_CONFIGURED' => '6-digit transfer PIN saved',
       'PIN_LOCKED' || 'PIN_VERIFY_FAILED' => 'PIN verification alert',
       'PROFILE_UPDATED' => 'Profile details updated',
       'SESSION_REVOKED' => 'Active session revoked',
-      _ => upper
-          .split('_')
-          .where((s) => s.isNotEmpty)
-          .map((s) => '${s[0]}${s.substring(1).toLowerCase()}')
-          .join(' '),
+      _ =>
+        upper
+            .split('_')
+            .where((s) => s.isNotEmpty)
+            .map((s) => '${s[0]}${s.substring(1).toLowerCase()}')
+            .join(' '),
     };
   }
 
@@ -128,7 +132,9 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
     if (upper.contains('FUNDING') || upper.contains('WALLET')) {
       return ActivityType.fundingSourceAdded;
     }
-    if (upper.contains('PIN') || upper.contains('PASSWORD') || upper.contains('LOCK')) {
+    if (upper.contains('PIN') ||
+        upper.contains('PASSWORD') ||
+        upper.contains('LOCK')) {
       return ActivityType.securityAlert;
     }
     return ActivityType.settingsChanged;
@@ -156,7 +162,9 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
               ActivityLog(
                 id: raw['id'] as String? ?? '',
                 type: _mapAction(raw['action'] as String? ?? ''),
-                description: _describeAction(raw['action'] as String? ?? 'EVENT'),
+                description: _describeAction(
+                  raw['action'] as String? ?? 'EVENT',
+                ),
                 timestamp:
                     DateTime.tryParse(raw['createdAt'] as String? ?? '') ??
                     DateTime.now(),
@@ -413,10 +421,7 @@ class _FilterOption extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  const _FilterOption({
-    required this.label,
-    required this.onTap,
-  });
+  const _FilterOption({required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

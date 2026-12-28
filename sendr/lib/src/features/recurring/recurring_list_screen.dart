@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../core/theme/tokens.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
+
 import 'recurring_service.dart';
 import 'recurring_transfer.dart';
 import '../../shared/ui/sendr_ui.dart';
@@ -37,11 +40,16 @@ class RecurringListScreen extends ConsumerWidget {
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.textOnDark,
         elevation: 4,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
         icon: const Icon(Icons.add_rounded),
         label: const Text(
           'New Recurring',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f15),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: AppFontSize.f15,
+          ),
         ),
       ),
     );
@@ -102,7 +110,10 @@ class RecurringListScreen extends ConsumerWidget {
                 icon: const Icon(Icons.add_rounded, size: 20),
                 label: const Text(
                   'Set Up Recurring',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFontSize.f15),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: AppFontSize.f15,
+                  ),
                 ),
               ),
             ),
@@ -118,7 +129,12 @@ class RecurringListScreen extends ConsumerWidget {
     BuildContext context,
   ) {
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.sm, AppSpace.xl, AppSpace.fabClearance),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.xl,
+        AppSpace.sm,
+        AppSpace.xl,
+        AppSpace.fabClearance,
+      ),
       itemCount: transfers.length,
       itemBuilder: (context, index) {
         final t = transfers[index];
@@ -251,9 +267,7 @@ class RecurringListScreen extends ConsumerWidget {
                     'Delete',
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.error,
-                  ),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.error),
                 ),
               ],
             ),

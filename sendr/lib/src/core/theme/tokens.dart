@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Design tokens — the single source of truth for color, spacing, radii,
 /// typography and elevation. Screens must never hardcode raw values; if a
@@ -255,24 +255,12 @@ abstract final class AppFontSize {
 /// Reusable elevation recipes.
 abstract final class AppShadows {
   static const card = [
-    BoxShadow(
-      color: Color(0x1207294D),
-      blurRadius: 24,
-      offset: Offset(0, 12),
-    ),
+    BoxShadow(color: Color(0x1207294D), blurRadius: 24, offset: Offset(0, 12)),
   ];
   static const cardSoft = [
-    BoxShadow(
-      color: Color(0x120B2E59),
-      blurRadius: 28,
-      offset: Offset(0, 14),
-    ),
+    BoxShadow(color: Color(0x120B2E59), blurRadius: 28, offset: Offset(0, 14)),
   ];
   static const tile = [
-    BoxShadow(
-      color: Color(0x0A0A0806),
-      blurRadius: 12,
-      offset: Offset(0, 4),
-    ),
+    BoxShadow(color: Color(0x0A0A0806), blurRadius: 12, offset: Offset(0, 4)),
   ];
 }

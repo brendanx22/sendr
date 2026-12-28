@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -53,10 +53,7 @@ class ProfileScreen extends ConsumerWidget {
         children: [
           Row(
             children: [
-              SendrGeometricAvatar(
-                size: 56,
-                gender: gender,
-              ),
+              SendrGeometricAvatar(size: 56, gender: gender),
               const SizedBox(width: AppSpace.lg),
               Expanded(
                 child: Column(
@@ -103,18 +100,18 @@ class ProfileScreen extends ConsumerWidget {
                     Icon(
                       switch (auth.kycStatus) {
                         KycStatus.approved => Icons.verified_rounded,
-                        KycStatus.pending || KycStatus.inProgress =>
-                          Icons.schedule_rounded,
-                        KycStatus.rejected || KycStatus.needsMoreInfo =>
-                          Icons.error_outline_rounded,
+                        KycStatus.pending ||
+                        KycStatus.inProgress => Icons.schedule_rounded,
+                        KycStatus.rejected ||
+                        KycStatus.needsMoreInfo => Icons.error_outline_rounded,
                         KycStatus.notStarted => Icons.shield_outlined,
                       },
                       color: switch (auth.kycStatus) {
                         KycStatus.approved => AppColors.statusLive,
-                        KycStatus.pending || KycStatus.inProgress =>
-                          AppColors.badgeAmber,
-                        KycStatus.rejected || KycStatus.needsMoreInfo =>
-                          AppColors.authError,
+                        KycStatus.pending ||
+                        KycStatus.inProgress => AppColors.badgeAmber,
+                        KycStatus.rejected ||
+                        KycStatus.needsMoreInfo => AppColors.authError,
                         KycStatus.notStarted => AppColors.textOnDarkMuted,
                       },
                       size: 14,
@@ -125,8 +122,8 @@ class ProfileScreen extends ConsumerWidget {
                         KycStatus.approved => 'Verified',
                         KycStatus.pending => 'Pending',
                         KycStatus.inProgress => 'In progress',
-                        KycStatus.rejected || KycStatus.needsMoreInfo =>
-                          'Action needed',
+                        KycStatus.rejected ||
+                        KycStatus.needsMoreInfo => 'Action needed',
                         KycStatus.notStarted => 'Unverified',
                       },
                       style: const TextStyle(
@@ -317,9 +314,7 @@ class ProfileScreen extends ConsumerWidget {
             onTap: () => context.push('/terms'),
           ),
           const SizedBox(height: AppSpace.xxl),
-          _LogoutButton(
-            onPressed: () => _confirmLogout(context, ref),
-          ),
+          _LogoutButton(onPressed: () => _confirmLogout(context, ref)),
         ],
       ),
     );
@@ -334,7 +329,9 @@ class ProfileScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.textSecondary,
+            ),
             child: const Text('Cancel'),
           ),
           FilledButton(
@@ -350,7 +347,6 @@ class ProfileScreen extends ConsumerWidget {
     }
   }
 }
-
 
 class _ProfileActionTile extends StatelessWidget {
   final IconData icon;

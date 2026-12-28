@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+
 import '../../core/theme/tokens.dart';
 
 /// App theme — built entirely from design tokens in `core/theme/tokens.dart`.
@@ -270,7 +271,10 @@ class AppTheme {
         type: BottomNavigationBarType.fixed,
         elevation: 8,
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.warmLineSoft, thickness: 1),
+      dividerTheme: const DividerThemeData(
+        color: AppColors.warmLineSoft,
+        thickness: 1,
+      ),
       textTheme: const TextTheme(
         displayLarge: TextStyle(
           fontSize: AppFontSize.f32,

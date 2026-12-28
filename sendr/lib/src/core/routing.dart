@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+
 import '../features/auth/auth_service.dart';
 import '../core/theme/tokens.dart';
 import '../features/auth/welcome_screen.dart';
@@ -214,7 +215,8 @@ CustomTransitionPage<T> buildSendrTransitionPage<T>({
   required Widget child,
   SendrTransitionType transitionType = SendrTransitionType.slideUp,
 }) {
-  final enterFromTop = transitionType == SendrTransitionType.slideUp &&
+  final enterFromTop =
+      transitionType == SendrTransitionType.slideUp &&
       _SendrNavHistory.resolve(state.uri.path);
 
   return CustomTransitionPage<T>(
@@ -279,10 +281,7 @@ CustomTransitionPage<T> buildSendrTransitionPage<T>({
               begin: Offset.zero,
               end: const Offset(0.0, -0.06),
             ).animate(secondaryAnim),
-            child: FadeTransition(
-              opacity: primaryAnimation,
-              child: child,
-            ),
+            child: FadeTransition(opacity: primaryAnimation, child: child),
           );
       }
     },
@@ -471,9 +470,7 @@ GoRouter router(RouterRef ref) {
         path: '/login',
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
-          child: LoginScreen(
-            initialEmail: state.uri.queryParameters['email'],
-          ),
+          child: LoginScreen(initialEmail: state.uri.queryParameters['email']),
           transitionType: SendrTransitionType.slideUp,
         ),
       ),
@@ -555,9 +552,7 @@ GoRouter router(RouterRef ref) {
         path: '/send/processing/:id',
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
-          child: SendProcessingScreen(
-            transferId: state.pathParameters['id']!,
-          ),
+          child: SendProcessingScreen(transferId: state.pathParameters['id']!),
           transitionType: SendrTransitionType.slideUp,
         ),
       ),
@@ -791,9 +786,7 @@ GoRouter router(RouterRef ref) {
         path: '/transfer-detail/:id',
         pageBuilder: (context, state) => buildSendrTransitionPage(
           state: state,
-          child: TransferDetailScreen(
-            transferId: state.pathParameters['id']!,
-          ),
+          child: TransferDetailScreen(transferId: state.pathParameters['id']!),
           transitionType: SendrTransitionType.slideUp,
         ),
       ),
@@ -1008,10 +1001,12 @@ class SendrShellNav extends StatelessWidget {
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final gap = (constraints.maxWidth - _buttonSize * _items.length) /
+              final gap =
+                  (constraints.maxWidth - _buttonSize * _items.length) /
                   (_items.length - 1);
               final indicatorLeft =
-                  selectedIndex.clamp(0, _items.length - 1) * (_buttonSize + gap);
+                  selectedIndex.clamp(0, _items.length - 1) *
+                  (_buttonSize + gap);
               return Stack(
                 alignment: Alignment.centerLeft,
                 children: [
@@ -1031,7 +1026,9 @@ class SendrShellNav extends StatelessWidget {
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.textOnDark.withValues(alpha: 0.28),
+                              color: AppColors.textOnDark.withValues(
+                                alpha: 0.28,
+                              ),
                               blurRadius: 12,
                               offset: const Offset(0, 2),
                             ),

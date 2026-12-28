@@ -1,13 +1,16 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/app_widgets.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../auth/auth_service.dart';
 
 class DemoProfile {
@@ -91,98 +94,92 @@ class _IntroCarouselScreenState extends State<IntroCarouselScreen> {
     title: 'How SendR works',
     padding: EdgeInsets.zero,
     body: Column(
-        children: [
-          Expanded(
-            child: PageView.builder(
-              controller: _controller,
-              itemCount: _slides.length,
-              onPageChanged: (value) => setState(() => _page = value),
-              itemBuilder: (context, index) {
-                final slide = _slides[index];
-                return Padding(
-                  padding: const EdgeInsets.all(AppSpace.xxxl),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 112,
-                        height: 112,
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: .08),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          slide.$3,
-                          size: 52,
-                          color: AppColors.primary,
-                        ),
+      children: [
+        Expanded(
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: _slides.length,
+            onPageChanged: (value) => setState(() => _page = value),
+            itemBuilder: (context, index) {
+              final slide = _slides[index];
+              return Padding(
+                padding: const EdgeInsets.all(AppSpace.xxxl),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 112,
+                      height: 112,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: .08),
+                        shape: BoxShape.circle,
                       ),
-                      const SizedBox(height: AppSpace.xxxl),
-                      Text(
-                        slide.$1,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: AppFontSize.f28,
-                          fontWeight: FontWeight.w900,
-                        ),
+                      child: Icon(slide.$3, size: 52, color: AppColors.primary),
+                    ),
+                    const SizedBox(height: AppSpace.xxxl),
+                    Text(
+                      slide.$1,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: AppFontSize.f28,
+                        fontWeight: FontWeight.w900,
                       ),
-                      const SizedBox(height: AppSpace.md),
-                      Text(
-                        slide.$2,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: AppFontSize.f16,
-                          height: 1.5,
-                        ),
+                    ),
+                    const SizedBox(height: AppSpace.md),
+                    Text(
+                      slide.$2,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: AppFontSize.f16,
+                        height: 1.5,
                       ),
-                    ],
-                  ),
-                );
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(
+            _slides.length,
+            (index) => AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              margin: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
+              width: index == _page ? 22 : 8,
+              height: AppSpace.sm,
+              decoration: BoxDecoration(
+                color: index == _page ? AppColors.primary : AppColors.warmLine,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(AppSpace.xxl),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () {
+                if (_page < _slides.length - 1) {
+                  _controller.nextPage(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOut,
+                  );
+                } else {
+                  context.go('/signup');
+                }
               },
-            ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(
-              _slides.length,
-              (index) => AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                margin: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
-                width: index == _page ? 22 : 8,
-                height: AppSpace.sm,
-                decoration: BoxDecoration(
-                  color: index == _page
-                      ? AppColors.primary
-                      : AppColors.warmLine,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
+              child: Text(
+                _page == _slides.length - 1 ? 'Get started' : 'Continue',
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpace.xxl),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () {
-                  if (_page < _slides.length - 1) {
-                    _controller.nextPage(
-                      duration: const Duration(milliseconds: 250),
-                      curve: Curves.easeOut,
-                    );
-                  } else {
-                    context.go('/signup');
-                  }
-                },
-                child: Text(
-                  _page == _slides.length - 1 ? 'Get started' : 'Continue',
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
+    ),
   );
 }
 
@@ -229,10 +226,7 @@ class AccountCreatedScreen extends ConsumerWidget {
               const Text(
                 'Your identity has been verified. You can now explore SendR and prepare your first transfer.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  height: 1.5,
-                ),
+                style: TextStyle(color: AppColors.textSecondary, height: 1.5),
               ),
               const SizedBox(height: AppSpace.xxl),
               AppCard(
@@ -390,7 +384,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     }
     setState(() => _saving = true);
     try {
-      await ref.read(authServiceProvider.notifier).updateProfile(
+      await ref
+          .read(authServiceProvider.notifier)
+          .updateProfile(
             fullName: _name.text.trim(),
             email: usingBackend ? null : _email.text.trim(),
             phone: _phone.text.trim(),
@@ -399,14 +395,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       context.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not update profile: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not update profile: $e')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -423,7 +419,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         children: [
           const Text(
             'Edit your details',
-            style: TextStyle(fontSize: AppFontSize.f24, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontSize: AppFontSize.f24,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: AppSpace.xxl),
           _ProfileField(controller: _name, label: 'Full name'),
@@ -471,7 +470,9 @@ class _ProfileField extends StatelessWidget {
       labelText: label,
       filled: true,
       fillColor: AppColors.surface,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
     ),
   );
 }
@@ -525,7 +526,10 @@ class _AppPreferencesScreenState extends ConsumerState<AppPreferencesScreen> {
         children: [
           const Text(
             'App preferences',
-            style: TextStyle(fontSize: AppFontSize.f24, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontSize: AppFontSize.f24,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: AppSpace.xxl),
           DropdownButtonFormField<String>(
@@ -644,11 +648,9 @@ class _NotificationPreferencesScreenState
                 value: entry.value,
                 activeThumbColor: AppColors.primary,
                 onChanged: (value) {
-                  final next = {
-                    ...preferences,
-                    entry.key: value,
-                  };
-                  ref.read(notificationPreferencesProvider.notifier).state = next;
+                  final next = {...preferences, entry.key: value};
+                  ref.read(notificationPreferencesProvider.notifier).state =
+                      next;
                   _saveNotifPrefs(next);
                 },
               ),
@@ -714,21 +716,17 @@ class _HelpSupportScreenState extends ConsumerState<HelpSupportScreen> {
     setState(() => _sending = true);
     try {
       if (ref.read(useBackendApiProvider)) {
-        await ref.read(apiClientProvider).post(
-          '/support',
-          data: {
-            'subject': subject,
-            'message': text,
-          },
-        );
+        await ref
+            .read(apiClientProvider)
+            .post('/support', data: {'subject': subject, 'message': text});
         await _loadCases();
       }
       if (!mounted) return;
       _subject.clear();
       _message.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Support request sent.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Support request sent.')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -748,7 +746,10 @@ class _HelpSupportScreenState extends ConsumerState<HelpSupportScreen> {
       children: [
         const Text(
           'Frequently asked questions',
-          style: TextStyle(fontSize: AppFontSize.f21, fontWeight: FontWeight.w800),
+          style: TextStyle(
+            fontSize: AppFontSize.f21,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         const SizedBox(height: AppSpace.md),
         const _FaqTile(
@@ -769,7 +770,10 @@ class _HelpSupportScreenState extends ConsumerState<HelpSupportScreen> {
         const SizedBox(height: AppSpace.xxl),
         const Text(
           'Contact support',
-          style: TextStyle(fontSize: AppFontSize.f21, fontWeight: FontWeight.w800),
+          style: TextStyle(
+            fontSize: AppFontSize.f21,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         const SizedBox(height: AppSpace.sm),
         const Text(
@@ -810,7 +814,10 @@ class _HelpSupportScreenState extends ConsumerState<HelpSupportScreen> {
           const SizedBox(height: AppSpace.xxl),
           const Text(
             'Your support requests',
-            style: TextStyle(fontSize: AppFontSize.f18, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontSize: AppFontSize.f18,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: AppSpace.md),
           if (_loadingCases)
@@ -877,7 +884,12 @@ class _FaqTile extends StatelessWidget {
         question,
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
-      childrenPadding: const EdgeInsets.fromLTRB(AppSpace.lg, 0, AppSpace.lg, AppSpace.lg),
+      childrenPadding: const EdgeInsets.fromLTRB(
+        AppSpace.lg,
+        0,
+        AppSpace.lg,
+        AppSpace.lg,
+      ),
       children: [
         Text(
           answer,
@@ -915,7 +927,10 @@ class PolicyScreen extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: AppFontSize.f25, fontWeight: FontWeight.w900),
+            style: const TextStyle(
+              fontSize: AppFontSize.f25,
+              fontWeight: FontWeight.w900,
+            ),
           ),
           const SizedBox(height: AppSpace.sm),
           const Text(
@@ -924,7 +939,10 @@ class PolicyScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.xxl),
           for (final paragraph in paragraphs) ...[
-            Text(paragraph, style: const TextStyle(fontSize: AppFontSize.f15, height: 1.55)),
+            Text(
+              paragraph,
+              style: const TextStyle(fontSize: AppFontSize.f15, height: 1.55),
+            ),
             const SizedBox(height: AppSpace.eighteen),
           ],
         ],

@@ -62,7 +62,9 @@ class RecurringTransfer {
     return RecurringTransfer(
       id: json['id'] as String,
       recipient: Recipient(
-        id: (json['beneficiaryId'] as String?) ?? (benJson['id'] as String? ?? ''),
+        id:
+            (json['beneficiaryId'] as String?) ??
+            (benJson['id'] as String? ?? ''),
         name: benJson['fullName'] as String? ?? 'Recipient',
         bankName: benJson['bankName'] as String? ?? 'Bank',
         accountNumber: benJson['maskedAccount'] as String? ?? '••••',
@@ -70,8 +72,8 @@ class RecurringTransfer {
         receiveCountry: benJson['countryCode'] as String? ?? 'NG',
       ),
       sendAmount: Money(sendMinor, sourceCurrency),
-      destinationCurrency:
-          (json['destinationCurrency'] as String? ?? 'NGN').toUpperCase(),
+      destinationCurrency: (json['destinationCurrency'] as String? ?? 'NGN')
+          .toUpperCase(),
       frequency: frequency,
       startDate:
           DateTime.tryParse(json['nextRunAt'] as String? ?? '') ??

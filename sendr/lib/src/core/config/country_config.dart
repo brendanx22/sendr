@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'demo_flags.dart';
@@ -74,16 +74,17 @@ class AddressField {
 }
 
 /// All configured countries, live first then coming-soon.
-final allCountriesProvider = Provider<List<CountryConfig>>(
-  (ref) => kCountries,
-);
+final allCountriesProvider = Provider<List<CountryConfig>>((ref) => kCountries);
 
 /// The user's selected country. Defaults to the first live country so the
 /// app always has a valid config before the picker runs.
 class CountrySelection extends Notifier<CountryConfig> {
   @override
   CountryConfig build() {
-    return kCountries.firstWhere((c) => c.isLive, orElse: () => kCountries.first);
+    return kCountries.firstWhere(
+      (c) => c.isLive,
+      orElse: () => kCountries.first,
+    );
   }
 
   void select(CountryConfig country) {
@@ -92,5 +93,6 @@ class CountrySelection extends Notifier<CountryConfig> {
   }
 }
 
-final countryConfigProvider =
-    NotifierProvider<CountrySelection, CountryConfig>(CountrySelection.new);
+final countryConfigProvider = NotifierProvider<CountrySelection, CountryConfig>(
+  CountrySelection.new,
+);

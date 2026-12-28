@@ -9,7 +9,14 @@ import '../../../core/config/demo_flags.dart';
 import '../../../core/network/api_client.dart';
 
 /// KYC domain types.
-enum KycStatus { notStarted, inProgress, pending, approved, rejected, needsMoreInfo }
+enum KycStatus {
+  notStarted,
+  inProgress,
+  pending,
+  approved,
+  rejected,
+  needsMoreInfo,
+}
 
 enum DocSide { front, back }
 
@@ -44,6 +51,7 @@ abstract class KycService {
   Future<void> submitForReview({required String lastName});
   Stream<KycStatus> watchStatus();
   Future<KycStatus> currentStatus();
+
   /// Deletes any temporary capture files. Call on cancel/finish.
   Future<void> cleanup(List<KycCapture> captures);
 }
@@ -67,11 +75,14 @@ class MockKycService implements KycService {
   /// override it directly.
   bool? simulateUploadFailures;
 
-  Duration _latency() =>
-      Duration(milliseconds: 600 + _random.nextInt(400));
+  Duration _latency() => Duration(milliseconds: 600 + _random.nextInt(400));
 
   @override
-  Future<String> uploadDocument(File file, DocSide side, String idTypeId) async {
+  Future<String> uploadDocument(
+    File file,
+    DocSide side,
+    String idTypeId,
+  ) async {
     await _upload(file);
     return 'doc_${side.name}_$idTypeId';
   }
@@ -159,7 +170,11 @@ class ApiKycService implements KycService {
   }
 
   @override
-  Future<String> uploadDocument(File file, DocSide side, String idTypeId) async {
+  Future<String> uploadDocument(
+    File file,
+    DocSide side,
+    String idTypeId,
+  ) async {
     if (!await file.exists()) {
       throw const KycException('Capture file is missing');
     }
@@ -186,15 +201,18 @@ class ApiKycService implements KycService {
     };
 
     try {
-      final data = await _api.post(
-        '/kyc/checks',
-        data: {
-          'documentType': _lastDocumentType,
-          if (_lastDocumentNumber != null && _lastDocumentNumber!.length >= 4)
-            'documentNumber': _lastDocumentNumber,
-          'scenario': scenario,
-        },
-      ) as Map<String, dynamic>;
+      final data =
+          await _api.post(
+                '/kyc/checks',
+                data: {
+                  'documentType': _lastDocumentType,
+                  if (_lastDocumentNumber != null &&
+                      _lastDocumentNumber!.length >= 4)
+                    'documentNumber': _lastDocumentNumber,
+                  'scenario': scenario,
+                },
+              )
+              as Map<String, dynamic>;
       final status = _mapStatus(data['kycStatus'] as String?);
       _statusController.add(status);
     } on ApiException catch (e) {

@@ -12,7 +12,8 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../core/theme/tokens.dart';
 
 class SendrSplashScreen extends StatefulWidget {
@@ -55,9 +56,11 @@ class _SendrSplashScreenState extends State<SendrSplashScreen>
   final List<Timer> _timers = [];
 
   void _later(Duration delay, VoidCallback callback) {
-    _timers.add(Timer(delay, () {
-      if (mounted) callback();
-    }));
+    _timers.add(
+      Timer(delay, () {
+        if (mounted) callback();
+      }),
+    );
   }
 
   @override
@@ -171,11 +174,17 @@ class _SendrSplashScreenState extends State<SendrSplashScreen>
                   center: const Alignment(0.85, -0.85), // Top-right corner
                   radius: 1.35,
                   colors: [
-                    AppColors.warmHighlight.withValues(alpha: 0.42), // Warm highlight core
+                    AppColors.warmHighlight.withValues(
+                      alpha: 0.42,
+                    ), // Warm highlight core
                     AppColors.warmAura.withValues(alpha: 0.25), // Soft aura
-                    AppColors.warmGlow.withValues(alpha: 0.10), // Outer subtle glow
-                    AppColors.warmOuter.withValues(alpha: 0.03), // Fading transition
-                    AppColors.transparent,                             // Seamless blend
+                    AppColors.warmGlow.withValues(
+                      alpha: 0.10,
+                    ), // Outer subtle glow
+                    AppColors.warmOuter.withValues(
+                      alpha: 0.03,
+                    ), // Fading transition
+                    AppColors.transparent, // Seamless blend
                   ],
                   stops: const [0.0, 0.30, 0.60, 0.85, 1.0],
                 ),
@@ -251,7 +260,9 @@ class _SendrSplashScreenState extends State<SendrSplashScreen>
                   height: AppSpace.twentysix,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.4,
-                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.textOnDark),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      AppColors.textOnDark,
+                    ),
                     backgroundColor: AppColors.darkTrack,
                   ),
                 ),

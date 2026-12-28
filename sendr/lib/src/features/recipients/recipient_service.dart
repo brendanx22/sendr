@@ -97,8 +97,7 @@ class MockRecipientService implements RecipientService {
   final _recipients = <Recipient>[];
   static const _uuid = Uuid();
 
-  Duration _latency() =>
-      Duration(milliseconds: 400 + _random.nextInt(500));
+  Duration _latency() => Duration(milliseconds: 400 + _random.nextInt(500));
 
   String _plausibleName(String accountNumber) {
     const first = ['Chidi', 'Amara', 'Ngozi', 'Emeka', 'Funke', 'Ibrahim'];
@@ -110,7 +109,8 @@ class MockRecipientService implements RecipientService {
   @override
   Future<List<Recipient>> list() async {
     await Future.delayed(_latency());
-    final sorted = [..._recipients]..sort((a, b) {
+    final sorted = [..._recipients]
+      ..sort((a, b) {
         if (a.isFavourite != b.isFavourite) return a.isFavourite ? -1 : 1;
         final au = a.lastUsedAt, bu = b.lastUsedAt;
         if (au == null && bu == null) return a.name.compareTo(b.name);
@@ -193,39 +193,39 @@ class ApiRecipientService implements RecipientService {
   final ApiClient _api;
 
   Recipient _fromJson(Map<String, dynamic> j) => Recipient(
-        id: j['id'] as String,
-        name: j['fullName'] as String,
-        bankName: j['bankName'] as String,
-        bankId: j['bankCode'] as String?,
-        accountNumber: j['accountNumber'] as String,
-        country: j['countryCode'] as String?,
-        receiveCountry: j['countryCode'] as String? ?? 'NG',
-        relationship: j['relationship'] as String?,
-        isFavourite: j['isFavourite'] == true,
-        payoutMethod: PayoutMethodType.bank,
-      );
+    id: j['id'] as String,
+    name: j['fullName'] as String,
+    bankName: j['bankName'] as String,
+    bankId: j['bankCode'] as String?,
+    accountNumber: j['accountNumber'] as String,
+    country: j['countryCode'] as String?,
+    receiveCountry: j['countryCode'] as String? ?? 'NG',
+    relationship: j['relationship'] as String?,
+    isFavourite: j['isFavourite'] == true,
+    payoutMethod: PayoutMethodType.bank,
+  );
 
   @override
   Future<List<Recipient>> list() async {
     final list = await _api.get('/beneficiaries') as List<dynamic>;
-    return [
-      for (final item in list) _fromJson(item as Map<String, dynamic>),
-    ];
+    return [for (final item in list) _fromJson(item as Map<String, dynamic>)];
   }
 
   @override
   Future<Recipient> add(NewRecipient r) async {
-    final data = await _api.post(
-      '/beneficiaries',
-      data: {
-        'countryCode': r.receiveCountry,
-        'payoutMethod': 'BANK',
-        'bankCode': r.bankId,
-        'accountNumber': r.accountNumber,
-        if (r.name.trim().isNotEmpty) 'fullName': r.name.trim(),
-        if (r.relationship != null) 'relationship': r.relationship,
-      },
-    ) as Map<String, dynamic>;
+    final data =
+        await _api.post(
+              '/beneficiaries',
+              data: {
+                'countryCode': r.receiveCountry,
+                'payoutMethod': 'BANK',
+                'bankCode': r.bankId,
+                'accountNumber': r.accountNumber,
+                if (r.name.trim().isNotEmpty) 'fullName': r.name.trim(),
+                if (r.relationship != null) 'relationship': r.relationship,
+              },
+            )
+            as Map<String, dynamic>;
     return _fromJson(data);
   }
 
@@ -236,7 +236,8 @@ class ApiRecipientService implements RecipientService {
 
   @override
   Future<void> toggleFavourite(String id) async {
-    final current = await _api.get('/beneficiaries/$id') as Map<String, dynamic>;
+    final current =
+        await _api.get('/beneficiaries/$id') as Map<String, dynamic>;
     final nextFav = !(current['isFavourite'] == true);
     await _api.patch('/beneficiaries/$id', data: {'isFavourite': nextFav});
   }
@@ -247,14 +248,16 @@ class ApiRecipientService implements RecipientService {
     required String accountNumber,
   }) async {
     try {
-      final data = await _api.post(
-        '/beneficiaries/resolve-account',
-        data: {
-          'countryCode': 'NG',
-          'bankCode': bankId,
-          'accountNumber': accountNumber,
-        },
-      ) as Map<String, dynamic>;
+      final data =
+          await _api.post(
+                '/beneficiaries/resolve-account',
+                data: {
+                  'countryCode': 'NG',
+                  'bankCode': bankId,
+                  'accountNumber': accountNumber,
+                },
+              )
+              as Map<String, dynamic>;
       return AccountNameResult(
         accountName: data['accountName'] as String,
         verified: data['verified'] == true,
@@ -269,10 +272,12 @@ class ApiRecipientService implements RecipientService {
 
   @override
   Future<List<Bank>> banksFor(String countryIso) async {
-    final data = await _api.get(
-      '/beneficiaries/banks',
-      queryParameters: {'country': countryIso},
-    ) as Map<String, dynamic>;
+    final data =
+        await _api.get(
+              '/beneficiaries/banks',
+              queryParameters: {'country': countryIso},
+            )
+            as Map<String, dynamic>;
     final banks = data['banks'] as List<dynamic>? ?? const [];
     return [
       for (final b in banks)

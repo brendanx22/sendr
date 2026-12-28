@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../core/theme/tokens.dart';
 import '../../features/onboarding/data/onboarding_services.dart' show Gender;
 
@@ -11,10 +12,7 @@ export '../../features/onboarding/data/onboarding_services.dart' show Gender;
 class SendrTestModeBadge extends StatelessWidget {
   final String label;
 
-  const SendrTestModeBadge({
-    super.key,
-    this.label = 'TEST MODE',
-  });
+  const SendrTestModeBadge({super.key, this.label = 'TEST MODE'});
 
   @override
   Widget build(BuildContext context) {
@@ -26,9 +24,7 @@ class SendrTestModeBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.badgeAmber.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(
-          color: AppColors.badgeAmber.withValues(alpha: 0.45),
-        ),
+        border: Border.all(color: AppColors.badgeAmber.withValues(alpha: 0.45)),
       ),
       child: Text(
         label,
@@ -67,9 +63,7 @@ class SendrLogoBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(size * 0.32),
         boxShadow: AppShadows.card,
       ),
-      child: CustomPaint(
-        painter: _SendrLogoPainter(strokeColor: strokeColor),
-      ),
+      child: CustomPaint(painter: _SendrLogoPainter(strokeColor: strokeColor)),
     );
 
     if (!showWordmark) {
@@ -156,16 +150,10 @@ class SendrSectionTitle extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
+          child: Text(title, style: Theme.of(context).textTheme.headlineSmall),
         ),
         if (actionLabel != null && onActionTap != null)
-          TextButton(
-            onPressed: onActionTap,
-            child: Text(actionLabel!),
-          ),
+          TextButton(onPressed: onActionTap, child: Text(actionLabel!)),
       ],
     );
   }
@@ -197,18 +185,14 @@ class SendrInfoRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
           ),
         ),
         const SizedBox(width: AppSpace.md),
         Flexible(
-          child: Text(
-            value,
-            style: valueStyle,
-            textAlign: TextAlign.right,
-          ),
+          child: Text(value, style: valueStyle, textAlign: TextAlign.right),
         ),
       ],
     );
@@ -292,7 +276,10 @@ class SendrPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.md,
+        vertical: AppSpace.sm,
+      ),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -405,9 +392,7 @@ class SendrWarmHeroContainer extends StatelessWidget {
           children: [
             Positioned.fill(
               child: IgnorePointer(
-                child: CustomPaint(
-                  painter: SendrHeroContoursPainter(),
-                ),
+                child: CustomPaint(painter: SendrHeroContoursPainter()),
               ),
             ),
             Positioned.fill(
@@ -603,10 +588,7 @@ class _SendrGeometricAvatarPainter extends CustomPainter {
 
     final bgPaint = Paint()..color = bgColor;
 
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, w, h),
-      bgPaint,
-    );
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), bgPaint);
 
     // Draw gender-specific icon
     final iconPaint = Paint()

@@ -27,10 +27,10 @@ class AddressSuggestion {
   });
 
   String get displaySubtitle => [
-        city,
-        if (regionOrState.isNotEmpty) regionOrState,
-        if (postalCode.isNotEmpty) postalCode,
-      ].join(', ');
+    city,
+    if (regionOrState.isNotEmpty) regionOrState,
+    if (postalCode.isNotEmpty) postalCode,
+  ].join(', ');
 }
 
 enum DeviceLocationStatus {
@@ -53,7 +53,8 @@ class DeviceAddressResult {
   });
 }
 
-typedef PositionFetcher = Future<({double latitude, double longitude})> Function();
+typedef PositionFetcher =
+    Future<({double latitude, double longitude})> Function();
 
 /// Country-filtered live address autocomplete + device GPS reverse geocoding.
 ///
@@ -64,26 +65,26 @@ class AddressLookupService {
   AddressLookupService({
     Dio? dio,
     this.enableNetworkLookup = true,
-    PositionFetcher? positionFetcher,
-  })  : _positionFetcher = positionFetcher,
-        _dio = dio ??
-            Dio(
-              BaseOptions(
-                connectTimeout: const Duration(seconds: 5),
-                receiveTimeout: const Duration(seconds: 5),
-                headers: {
-                  if (!kIsWeb) 'User-Agent': 'SendR-Remittance-App/1.0',
-                  'Accept': 'application/json',
-                },
-              ),
-            );
+    this.positionFetcher,
+  }) : _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 5),
+               receiveTimeout: const Duration(seconds: 5),
+               headers: {
+                 if (!kIsWeb) 'User-Agent': 'SendR-Remittance-App/1.0',
+                 'Accept': 'application/json',
+               },
+             ),
+           );
 
   final Dio _dio;
   final bool enableNetworkLookup;
-  final PositionFetcher? _positionFetcher;
+  final PositionFetcher? positionFetcher;
 
   static const Map<String, ({String name, String iso3, double lat, double lon})>
-      _countryMeta = {
+  _countryMeta = {
     'GB': (name: 'United Kingdom', iso3: 'GBR', lat: 51.5074, lon: -0.1278),
     'NG': (name: 'Nigeria', iso3: 'NGA', lat: 6.5244, lon: 3.3792),
     'US': (name: 'United States', iso3: 'USA', lat: 40.7128, lon: -74.0060),
@@ -221,8 +222,8 @@ class AddressLookupService {
     }
 
     if (enableNetworkLookup && rawQuery.length >= 2) {
-      final ukPostcodeFuture = (iso == 'GB' &&
-              RegExp(r'^[a-z]{1,2}\d').hasMatch(compactQuery))
+      final ukPostcodeFuture =
+          (iso == 'GB' && RegExp(r'^[a-z]{1,2}\d').hasMatch(compactQuery))
           ? _searchUkPostcodePrefixOrFull(compactQuery)
           : Future<List<AddressSuggestion>>.value(const []);
 
@@ -236,17 +237,19 @@ class AddressLookupService {
       ]);
 
       addAllUnique(results[3]); // UK exact/prefix postcodes
-      addAllUnique(results[0]); // ArcGIS (exact house numbers + streets + postcodes)
+      addAllUnique(
+        results[0],
+      ); // ArcGIS (exact house numbers + streets + postcodes)
       addAllUnique(results[1]); // Photon (OSM prefix autocomplete)
       addAllUnique(results[2]); // Nominatim
     }
 
     // Include matching local catalog items as offline fallback / supplement.
-    final countryItems =
-        _catalog.where((item) => item.countryIso == iso).toList();
+    final countryItems = _catalog
+        .where((item) => item.countryIso == iso)
+        .toList();
     final catalogMatches = countryItems.where((item) {
-      final postcodeCompact =
-          item.postalCode.toLowerCase().replaceAll(' ', '');
+      final postcodeCompact = item.postalCode.toLowerCase().replaceAll(' ', '');
       return item.line1.toLowerCase().contains(normalizedQuery) ||
           item.city.toLowerCase().contains(normalizedQuery) ||
           item.regionOrState.toLowerCase().contains(normalizedQuery) ||
@@ -259,7 +262,9 @@ class AddressLookupService {
 
   /// Resolves full structured address fields when an ArcGIS suggestion with a
   /// [magicKey] is tapped. Falls back to [suggestion] if offline/unavailable.
-  Future<AddressSuggestion> resolveSuggestion(AddressSuggestion suggestion) async {
+  Future<AddressSuggestion> resolveSuggestion(
+    AddressSuggestion suggestion,
+  ) async {
     final magicKey = suggestion.magicKey;
     if (!enableNetworkLookup || magicKey == null || magicKey.isEmpty) {
       return suggestion;
@@ -272,28 +277,33 @@ class AddressLookupService {
           'SingleLine': suggestion.rawText ?? suggestion.line1,
           'magicKey': magicKey,
           if (meta != null) 'countryCode': meta.iso3,
-          'outFields': 'Match_addr,StAddr,PlaceName,City,Subregion,Region,Postal,Country',
+          'outFields':
+              'Match_addr,StAddr,PlaceName,City,Subregion,Region,Postal,Country',
           'maxLocations': 1,
           'f': 'json',
         },
       );
-      final candidates = response.data?['candidates'] as List<dynamic>? ?? const [];
+      final candidates =
+          response.data?['candidates'] as List<dynamic>? ?? const [];
       if (candidates.isEmpty) return suggestion;
       final first = candidates.first as Map<String, dynamic>;
       final attrs = first['attributes'] as Map<String, dynamic>? ?? const {};
       final stAddr = (attrs['StAddr'] as String? ?? '').trim();
       final placeName = (attrs['PlaceName'] as String? ?? '').trim();
-      final city = (attrs['City'] as String? ??
-              attrs['Subregion'] as String? ??
-              suggestion.city)
+      final city =
+          (attrs['City'] as String? ??
+                  attrs['Subregion'] as String? ??
+                  suggestion.city)
+              .trim();
+      final region = (attrs['Region'] as String? ?? suggestion.regionOrState)
           .trim();
-      final region = (attrs['Region'] as String? ?? suggestion.regionOrState).trim();
-      final postal = (attrs['Postal'] as String? ?? suggestion.postalCode).trim();
+      final postal = (attrs['Postal'] as String? ?? suggestion.postalCode)
+          .trim();
       final line1 = stAddr.isNotEmpty
           ? (placeName.isNotEmpty &&
-                  !stAddr.toLowerCase().contains(placeName.toLowerCase())
-              ? '$placeName, $stAddr'
-              : stAddr)
+                    !stAddr.toLowerCase().contains(placeName.toLowerCase())
+                ? '$placeName, $stAddr'
+                : stAddr)
           : suggestion.line1;
       return AddressSuggestion(
         countryIso: suggestion.countryIso,
@@ -312,10 +322,11 @@ class AddressLookupService {
   Future<DeviceAddressResult> lookupCurrentLocation() async {
     double? lat;
     double? lon;
+    final fetcher = positionFetcher;
 
-    if (_positionFetcher != null) {
+    if (fetcher != null) {
       try {
-        final pos = await _positionFetcher();
+        final pos = await fetcher();
         lat = pos.latitude;
         lon = pos.longitude;
       } catch (e) {
@@ -326,8 +337,9 @@ class AddressLookupService {
       }
     } else {
       try {
-        final enabled = await Geolocator.isLocationServiceEnabled()
-            .timeout(const Duration(seconds: 4));
+        final enabled = await Geolocator.isLocationServiceEnabled().timeout(
+          const Duration(seconds: 4),
+        );
         if (!enabled) {
           return const DeviceAddressResult(
             status: DeviceLocationStatus.serviceDisabled,
@@ -336,11 +348,13 @@ class AddressLookupService {
           );
         }
 
-        var permission = await Geolocator.checkPermission()
-            .timeout(const Duration(seconds: 4));
+        var permission = await Geolocator.checkPermission().timeout(
+          const Duration(seconds: 4),
+        );
         if (permission == LocationPermission.denied) {
-          permission = await Geolocator.requestPermission()
-              .timeout(const Duration(seconds: 20));
+          permission = await Geolocator.requestPermission().timeout(
+            const Duration(seconds: 20),
+          );
         }
         if (permission == LocationPermission.denied) {
           return const DeviceAddressResult(
@@ -369,8 +383,10 @@ class AddressLookupService {
         } catch (_) {
           // Fall back to last cached position if live GPS fix timed out
           // (common on Android emulators until a location point is set).
-          final last = await Geolocator.getLastKnownPosition()
-              .timeout(const Duration(seconds: 3), onTimeout: () => null);
+          final last = await Geolocator.getLastKnownPosition().timeout(
+            const Duration(seconds: 3),
+            onTimeout: () => null,
+          );
           if (last != null) {
             lat = last.latitude;
             lon = last.longitude;
@@ -427,22 +443,23 @@ class AddressLookupService {
       );
       final addr = response.data?['address'] as Map<String, dynamic>?;
       if (addr == null) return null;
-      final line1 = (addr['Address'] as String? ??
-              addr['ShortLabel'] as String? ??
-              addr['Match_addr'] as String? ??
-              '')
-          .trim();
+      final line1 =
+          (addr['Address'] as String? ??
+                  addr['ShortLabel'] as String? ??
+                  addr['Match_addr'] as String? ??
+                  '')
+              .trim();
       if (line1.isEmpty) return null;
       final iso = _iso3ToIso2(addr['CountryCode'] as String? ?? 'GB');
-      final city = (addr['City'] as String? ??
-              addr['Subregion'] as String? ??
-              addr['District'] as String? ??
-              '')
-          .trim();
-      final region = (addr['Region'] as String? ??
-              addr['Subregion'] as String? ??
-              '')
-          .trim();
+      final city =
+          (addr['City'] as String? ??
+                  addr['Subregion'] as String? ??
+                  addr['District'] as String? ??
+                  '')
+              .trim();
+      final region =
+          (addr['Region'] as String? ?? addr['Subregion'] as String? ?? '')
+              .trim();
       final postal = (addr['Postal'] as String? ?? '').trim();
       return AddressSuggestion(
         countryIso: iso,
@@ -484,7 +501,8 @@ class AddressLookupService {
       final features = response.data?['features'] as List<dynamic>? ?? const [];
       if (features.isEmpty) return null;
       final props =
-          (features.first as Map<String, dynamic>)['properties'] as Map<String, dynamic>?;
+          (features.first as Map<String, dynamic>)['properties']
+              as Map<String, dynamic>?;
       if (props == null) return null;
       final house = (props['housenumber'] as String? ?? '').trim();
       final street =
@@ -492,7 +510,8 @@ class AddressLookupService {
       final line1 = [house, street].where((s) => s.isNotEmpty).join(' ');
       if (line1.isEmpty) return null;
       final iso = (props['countrycode'] as String? ?? 'GB').toUpperCase();
-      final city = (props['city'] as String? ?? props['county'] as String? ?? '').trim();
+      final city =
+          (props['city'] as String? ?? props['county'] as String? ?? '').trim();
       final region = (props['state'] as String? ?? '').trim();
       final postal = (props['postcode'] as String? ?? '').trim();
       return AddressSuggestion(
@@ -523,8 +542,7 @@ class AddressLookupService {
           'f': 'json',
         },
       );
-      final items =
-          response.data?['suggestions'] as List<dynamic>? ?? const [];
+      final items = response.data?['suggestions'] as List<dynamic>? ?? const [];
       final parsed = <AddressSuggestion>[];
       for (final raw in items.whereType<Map<String, dynamic>>()) {
         final text = (raw['text'] as String? ?? '').trim();
@@ -567,10 +585,14 @@ class AddressLookupService {
     var postalCode = '';
     if (parts.length >= 2) {
       final tail = parts.last;
-      final isUkPc = RegExp(r'^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$', caseSensitive: false)
-          .hasMatch(tail);
+      final isUkPc = RegExp(
+        r'^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$',
+        caseSensitive: false,
+      ).hasMatch(tail);
       final isNumericPc = RegExp(r'^\d{5,6}(-\d{4})?$').hasMatch(tail);
-      final isCaPc = RegExp(r'^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$').hasMatch(tail);
+      final isCaPc = RegExp(
+        r'^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$',
+      ).hasMatch(tail);
       if (isUkPc || isNumericPc || isCaPc) {
         postalCode = tail;
         parts.removeLast();
@@ -652,25 +674,23 @@ class AddressLookupService {
         final name = (props['name'] as String? ?? '').trim();
         final streetPart = [house, street].where((s) => s.isNotEmpty).join(' ');
         final line1 = switch ((streetPart.isNotEmpty, name.isNotEmpty)) {
-          (true, true) when !streetPart.toLowerCase().contains(name.toLowerCase()) =>
+          (true, true)
+              when !streetPart.toLowerCase().contains(name.toLowerCase()) =>
             '$name, $streetPart',
           (true, _) => streetPart,
           (false, true) => name,
           _ => '',
         };
 
-        final locality = (props['locality'] as String? ??
-                props['district'] as String? ??
-                '')
-            .trim();
-        final city = (props['city'] as String? ??
-                props['county'] as String? ??
-                locality)
-            .trim();
-        final region = (props['state'] as String? ??
-                props['county'] as String? ??
-                '')
-            .trim();
+        final locality =
+            (props['locality'] as String? ?? props['district'] as String? ?? '')
+                .trim();
+        final city =
+            (props['city'] as String? ?? props['county'] as String? ?? locality)
+                .trim();
+        final region =
+            (props['state'] as String? ?? props['county'] as String? ?? '')
+                .trim();
         final postal = (props['postcode'] as String? ?? '').trim();
         if (line1.isEmpty) continue;
 
@@ -696,42 +716,45 @@ class AddressLookupService {
     String fallbackCountryIso = 'GB',
   }) {
     final addr = raw['address'] as Map<String, dynamic>? ?? const {};
-    final iso =
-        (addr['country_code'] as String? ?? fallbackCountryIso).toUpperCase();
+    final iso = (addr['country_code'] as String? ?? fallbackCountryIso)
+        .toUpperCase();
     final houseNumber = (addr['house_number'] as String? ?? '').trim();
-    final road = (addr['road'] as String? ??
-            addr['pedestrian'] as String? ??
-            addr['neighbourhood'] as String? ??
-            addr['suburb'] as String? ??
-            '')
-        .trim();
-    final displayFirst =
-        '${raw['display_name'] ?? ''}'.split(',').first.trim();
+    final road =
+        (addr['road'] as String? ??
+                addr['pedestrian'] as String? ??
+                addr['neighbourhood'] as String? ??
+                addr['suburb'] as String? ??
+                '')
+            .trim();
+    final displayFirst = '${raw['display_name'] ?? ''}'.split(',').first.trim();
     final line1 = road.isNotEmpty
         ? [houseNumber, road].where((s) => s.isNotEmpty).join(' ')
         : displayFirst;
-    final suburb = (addr['suburb'] as String? ??
-            addr['neighbourhood'] as String? ??
-            '')
-        .trim();
-    final city = (addr['city'] as String? ??
-            addr['town'] as String? ??
-            addr['village'] as String? ??
-            addr['municipality'] as String? ??
-            addr['county'] as String? ??
-            suburb)
-        .trim();
-    final region = (addr['state'] as String? ??
-            addr['county'] as String? ??
-            addr['region'] as String? ??
-            '')
-        .trim();
+    final suburb =
+        (addr['suburb'] as String? ?? addr['neighbourhood'] as String? ?? '')
+            .trim();
+    final city =
+        (addr['city'] as String? ??
+                addr['town'] as String? ??
+                addr['village'] as String? ??
+                addr['municipality'] as String? ??
+                addr['county'] as String? ??
+                suburb)
+            .trim();
+    final region =
+        (addr['state'] as String? ??
+                addr['county'] as String? ??
+                addr['region'] as String? ??
+                '')
+            .trim();
     final postal = (addr['postcode'] as String? ?? '').trim();
     if (line1.isEmpty) return null;
     return AddressSuggestion(
       countryIso: iso,
       line1: line1,
-      line2: road.isNotEmpty && suburb.isNotEmpty && suburb != city ? suburb : '',
+      line2: road.isNotEmpty && suburb.isNotEmpty && suburb != city
+          ? suburb
+          : '',
       city: city.isNotEmpty ? city : region,
       regionOrState: region,
       postalCode: postal,

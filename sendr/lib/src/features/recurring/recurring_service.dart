@@ -44,18 +44,20 @@ class RecurringService extends _$RecurringService {
       return;
     }
     final api = ref.read(apiClientProvider);
-    final created = await api.post(
-      '/recurring',
-      data: {
-        'beneficiaryId': transfer.recipient.id,
-        'sourceCurrency': transfer.sendAmount.currencyCode,
-        'destinationCurrency': transfer.destinationCurrency,
-        'sendAmountMinor': transfer.sendAmount.minorUnits,
-        'frequency': transfer.frequency.name.toUpperCase(),
-        'nextRunAt': transfer.startDate.toUtc().toIso8601String(),
-        'purpose': transfer.purpose,
-      },
-    ) as Map<String, dynamic>;
+    final created =
+        await api.post(
+              '/recurring',
+              data: {
+                'beneficiaryId': transfer.recipient.id,
+                'sourceCurrency': transfer.sendAmount.currencyCode,
+                'destinationCurrency': transfer.destinationCurrency,
+                'sendAmountMinor': transfer.sendAmount.minorUnits,
+                'frequency': transfer.frequency.name.toUpperCase(),
+                'nextRunAt': transfer.startDate.toUtc().toIso8601String(),
+                'purpose': transfer.purpose,
+              },
+            )
+            as Map<String, dynamic>;
     final dto = RecurringTransfer.fromJson(created);
     state = [dto, ...state];
   }
@@ -69,17 +71,19 @@ class RecurringService extends _$RecurringService {
       return;
     }
     final api = ref.read(apiClientProvider);
-    final saved = await api.patch(
-      '/recurring/${updated.id}',
-      data: {
-        'beneficiaryId': updated.recipient.id,
-        'sendAmountMinor': updated.sendAmount.minorUnits,
-        'frequency': updated.frequency.name.toUpperCase(),
-        'nextRunAt': updated.startDate.toUtc().toIso8601String(),
-        'isActive': updated.isActive,
-        'purpose': updated.purpose,
-      },
-    ) as Map<String, dynamic>;
+    final saved =
+        await api.patch(
+              '/recurring/${updated.id}',
+              data: {
+                'beneficiaryId': updated.recipient.id,
+                'sendAmountMinor': updated.sendAmount.minorUnits,
+                'frequency': updated.frequency.name.toUpperCase(),
+                'nextRunAt': updated.startDate.toUtc().toIso8601String(),
+                'isActive': updated.isActive,
+                'purpose': updated.purpose,
+              },
+            )
+            as Map<String, dynamic>;
     final dto = RecurringTransfer.fromJson(saved);
     state = [
       for (final t in state)

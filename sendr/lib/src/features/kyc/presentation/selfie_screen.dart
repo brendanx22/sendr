@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -50,7 +50,9 @@ class _SelfieScreenState extends ConsumerState<SelfieScreen> {
     await file.writeAsBytes(List<int>.generate(2048, (i) => i % 256));
 
     final docType = ref.read(kycDraftProvider.notifier).selectedDoc;
-    ref.read(kycDraftProvider.notifier).addCapture(
+    ref
+        .read(kycDraftProvider.notifier)
+        .addCapture(
           KycCapture(
             idTypeId: docType?.id ?? 'passport',
             side: DocSide.front,
@@ -106,7 +108,9 @@ class _SelfieScreenState extends ConsumerState<SelfieScreen> {
                       ),
                       child: _capturing
                           ? const Center(
-                              child: CircularProgressIndicator(color: Colors.white),
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                              ),
                             )
                           : const Icon(
                               Icons.face_retouching_natural,
@@ -116,12 +120,12 @@ class _SelfieScreenState extends ConsumerState<SelfieScreen> {
                     ),
                     const SizedBox(height: AppSpace.xxl),
                     Text(
-                      _countingDown
-                          ? '$_count'
-                          : AppStrings.kycSelfieLiveness,
+                      _countingDown ? '$_count' : AppStrings.kycSelfieLiveness,
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: _countingDown ? AppFontSize.f48 : AppFontSize.f18,
+                        fontSize: _countingDown
+                            ? AppFontSize.f48
+                            : AppFontSize.f18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),

@@ -46,7 +46,8 @@ class PersonalDetails {
       lastName: lastName ?? this.lastName,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
       nationalityIso: nationalityIso ?? this.nationalityIso,
-      countryOfResidenceIso: countryOfResidenceIso ?? this.countryOfResidenceIso,
+      countryOfResidenceIso:
+          countryOfResidenceIso ?? this.countryOfResidenceIso,
       address: address ?? this.address,
       gender: gender ?? this.gender,
     );
@@ -68,7 +69,8 @@ class OtpExpired extends OtpException {
 
 class OtpLocked extends OtpException {
   final Duration retryAfter;
-  const OtpLocked(this.retryAfter) : super('Too many attempts. Try again later.');
+  const OtpLocked(this.retryAfter)
+    : super('Too many attempts. Try again later.');
 }
 
 class OtpInvalid extends OtpException {
@@ -99,8 +101,7 @@ class MockAuthService implements AuthService {
   final _random = Random();
   final Map<String, _OtpSession> _sessions = {};
 
-  Duration _latency() =>
-      Duration(milliseconds: 600 + _random.nextInt(400));
+  Duration _latency() => Duration(milliseconds: 600 + _random.nextInt(400));
 
   _OtpSession _sessionFor(String phone) =>
       _sessions.putIfAbsent(phone, _OtpSession.new);
@@ -255,8 +256,18 @@ class MockPinService implements PinService {
 
   static bool _isCommon(String pin) {
     const common = {
-      '123456', '654321', '111111', '000000', '121212', '112233',
-      '102030', '123123', '696969', '222222', '999999', '131313',
+      '123456',
+      '654321',
+      '111111',
+      '000000',
+      '121212',
+      '112233',
+      '102030',
+      '123123',
+      '696969',
+      '222222',
+      '999999',
+      '131313',
     };
     if (common.contains(pin)) return true;
     return pin.substring(0, 2) == pin.substring(2, 4) &&
@@ -389,16 +400,16 @@ abstract class BiometricService {
 /// Mock biometric service — always reports unavailable in tests unless
 /// overridden. Swap for `local_auth` in production.
 class MockBiometricService implements BiometricService {
-  final bool _available;
-  MockBiometricService({bool available = false}) : _available = available;
+  final bool available;
+  MockBiometricService({this.available = false});
 
   @override
-  Future<bool> isAvailable() async => _available;
+  Future<bool> isAvailable() async => available;
 
   @override
   Future<bool> authenticate(String reason) async {
     await Future.delayed(const Duration(milliseconds: 600));
-    return _available;
+    return available;
   }
 }
 
@@ -496,7 +507,6 @@ final profileServiceProvider = Provider<ProfileService>((ref) {
   }
   return MockProfileService();
 });
-
 
 class _PinHashJob {
   final String pin;

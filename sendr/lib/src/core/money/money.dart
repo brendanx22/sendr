@@ -103,7 +103,9 @@ class Money implements Comparable<Money> {
     required int rateDen,
     required String targetCurrency,
   }) {
-    if (currencyCode == targetCurrency) return Money(minorUnits, targetCurrency);
+    if (currencyCode == targetCurrency) {
+      return Money(minorUnits, targetCurrency);
+    }
     final targetScale = _pow10(decimalPlaces(targetCurrency));
     final sourceScale = _pow10(decimalPlaces(currencyCode));
     // minor_src / sourceScale * (rateNum/rateDen) * targetScale

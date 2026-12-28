@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+
 import '../../core/theme/tokens.dart';
 
 class AuthPageFrame extends StatelessWidget {
@@ -73,8 +74,7 @@ class AuthPageFrame extends StatelessWidget {
                               ),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.stretch,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   AuthSectionHeading(
                                     title: title,
@@ -437,13 +437,15 @@ class AuthTextField extends StatelessWidget {
         ),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: AppColors.authHint, fontSize: AppFontSize.f12),
-          prefixIcon: prefixWidget ?? Icon(icon, color: AppColors.authIcon, size: 15),
-          prefixIconConstraints: prefixConstraints ??
-              const BoxConstraints(
-                minWidth: 22,
-                minHeight: 34,
-              ),
+          hintStyle: const TextStyle(
+            color: AppColors.authHint,
+            fontSize: AppFontSize.f12,
+          ),
+          prefixIcon:
+              prefixWidget ?? Icon(icon, color: AppColors.authIcon, size: 15),
+          prefixIconConstraints:
+              prefixConstraints ??
+              const BoxConstraints(minWidth: 22, minHeight: 34),
           suffixIcon: onToggleVisibility == null
               ? null
               : IconButton(
@@ -481,7 +483,10 @@ class AuthTextField extends StatelessWidget {
           focusedErrorBorder: const UnderlineInputBorder(
             borderSide: BorderSide(color: AppColors.authError, width: 1.5),
           ),
-          errorStyle: const TextStyle(color: AppColors.authError, fontSize: AppFontSize.f11),
+          errorStyle: const TextStyle(
+            color: AppColors.authError,
+            fontSize: AppFontSize.f11,
+          ),
         ),
       ),
     ],

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,8 +16,7 @@ class AddRecipientScreen extends ConsumerStatefulWidget {
   const AddRecipientScreen({super.key});
 
   @override
-  ConsumerState<AddRecipientScreen> createState() =>
-      _AddRecipientScreenState();
+  ConsumerState<AddRecipientScreen> createState() => _AddRecipientScreenState();
 }
 
 class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
@@ -34,12 +33,7 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
   bool _saveForNextTime = true;
   bool _submitting = false;
 
-  static const _relationships = [
-    'Family',
-    'Friend',
-    'Business',
-    'Other',
-  ];
+  static const _relationships = ['Family', 'Friend', 'Business', 'Other'];
 
   CorridorConfig? get _corridor => ref.read(corridorProvider);
 
@@ -164,7 +158,9 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
         .where((b) => b.id == bankId)
         .map((b) => b.name)
         .firstOrNull;
-    final recipient = await ref.read(recipientServiceProvider).add(
+    final recipient = await ref
+        .read(recipientServiceProvider)
+        .add(
           NewRecipient(
             name: _values['accountName']?.isNotEmpty == true
                 ? _values['accountName']!
@@ -256,10 +252,10 @@ class _AddRecipientScreenState extends ConsumerState<AddRecipientScreen> {
   }
 
   String _payoutLabel(PayoutMethodType m) => switch (m) {
-        PayoutMethodType.bank => 'Bank account',
-        PayoutMethodType.mobileWallet => 'Mobile wallet',
-        PayoutMethodType.cashPickup => 'Cash pickup',
-      };
+    PayoutMethodType.bank => 'Bank account',
+    PayoutMethodType.mobileWallet => 'Mobile wallet',
+    PayoutMethodType.cashPickup => 'Cash pickup',
+  };
 
   Widget _buildField(RecipientField f) {
     switch (f.inputKind) {
@@ -410,8 +406,11 @@ class _VerifiedNameField extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.verified_rounded,
-                  color: AppColors.success, size: 20),
+              const Icon(
+                Icons.verified_rounded,
+                color: AppColors.success,
+                size: 20,
+              ),
               const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(

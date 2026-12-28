@@ -55,24 +55,23 @@ class Recipient {
     String? relationship,
     bool? isFavourite,
     DateTime? lastUsedAt,
-  }) =>
-      Recipient(
-        id: id,
-        name: name ?? this.name,
-        bankName: bankName ?? this.bankName,
-        accountNumber: accountNumber ?? this.accountNumber,
-        bvn: bvn,
-        country: country,
-        relationship: relationship ?? this.relationship,
-        payoutMethod: payoutMethod,
-        receiveCountry: receiveCountry,
-        isFavourite: isFavourite ?? this.isFavourite,
-        bankId: bankId,
-        provider: provider,
-        phoneNumber: phoneNumber,
-        nickname: nickname,
-        lastUsedAt: lastUsedAt ?? this.lastUsedAt,
-      );
+  }) => Recipient(
+    id: id,
+    name: name ?? this.name,
+    bankName: bankName ?? this.bankName,
+    accountNumber: accountNumber ?? this.accountNumber,
+    bvn: bvn,
+    country: country,
+    relationship: relationship ?? this.relationship,
+    payoutMethod: payoutMethod,
+    receiveCountry: receiveCountry,
+    isFavourite: isFavourite ?? this.isFavourite,
+    bankId: bankId,
+    provider: provider,
+    phoneNumber: phoneNumber,
+    nickname: nickname,
+    lastUsedAt: lastUsedAt ?? this.lastUsedAt,
+  );
 }
 
 /// Fields collected when adding a recipient, before service validation.

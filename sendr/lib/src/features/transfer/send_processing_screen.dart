@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -23,8 +23,7 @@ class SendProcessingScreen extends ConsumerStatefulWidget {
       _SendProcessingScreenState();
 }
 
-class _SendProcessingScreenState
-    extends ConsumerState<SendProcessingScreen> {
+class _SendProcessingScreenState extends ConsumerState<SendProcessingScreen> {
   StreamSubscription<TransferStatus>? _sub;
   Transfer? _transfer;
   bool _finished = false;
@@ -149,8 +148,8 @@ class _SendProcessingScreenState
                       state: i < activeStep
                           ? _RowState.done
                           : i == activeStep
-                              ? _RowState.active
-                              : _RowState.pending,
+                          ? _RowState.active
+                          : _RowState.pending,
                     ),
                 ],
               ),
@@ -193,10 +192,7 @@ class _TimelineRow extends StatelessWidget {
           Container(
             width: 18,
             height: 18,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: color,
-            ),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
             child: state == _RowState.done
                 ? const Icon(Icons.check, size: 12, color: Colors.white)
                 : null,

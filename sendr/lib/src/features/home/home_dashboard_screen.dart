@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -77,10 +77,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
   void _setHeroCollapsed(bool collapsed) {
     if (_heroCollapsed == collapsed) return;
     _heroCollapsed = collapsed;
-    _heroController.animateTo(
-      collapsed ? 0 : 1,
-      curve: Curves.easeInOutCubic,
-    );
+    _heroController.animateTo(collapsed ? 0 : 1, curve: Curves.easeInOutCubic);
   }
 
   bool _onScroll(ScrollNotification notification) {
@@ -147,14 +144,15 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
   }
 
   void _openReceiveSheet(String userName, CountryConfig country) {
-    final cleanHandle = userName
-        .trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final cleanHandle = userName.trim().toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]'),
+      '',
+    );
     final tag = '@${cleanHandle.isEmpty ? 'sendruser' : cleanHandle}';
     final accountHint = _accountHintFor(country);
-    final badgeColor =
-        country.currencyCode == 'NGN' ? AppColors.badgeTeal : AppColors.badgeIndigo;
+    final badgeColor = country.currencyCode == 'NGN'
+        ? AppColors.badgeTeal
+        : AppColors.badgeIndigo;
 
     _showSheet(
       buildChildren: (sheetContext) => [
@@ -209,11 +207,8 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
         _CopyDetailRow(
           label: '${country.currencyCode} Details',
           value: accountHint,
-          onCopy: () => _copyAndNotify(
-            sheetContext,
-            accountHint,
-            'Account details',
-          ),
+          onCopy: () =>
+              _copyAndNotify(sheetContext, accountHint, 'Account details'),
         ),
         const SizedBox(height: AppSpace.xl),
         SizedBox(
@@ -480,8 +475,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
             icon: _iconForStatus(t.status),
             badgeColor: _colorForStatus(t.status),
             title: t.recipientName,
-            subtitle:
-                '${t.payoutMethodLabel} • ${dateFmt.format(t.createdAt)}',
+            subtitle: '${t.payoutMethodLabel} • ${dateFmt.format(t.createdAt)}',
             amount: t.sendAmount.formatSymbol(),
             secondaryAmount: t.receiveAmount.formatSymbol(),
           ),
@@ -659,13 +653,16 @@ class _HeroBalancePanel extends StatelessWidget {
                                 vertical: AppSpace.seven,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.textOnDark
-                                    .withValues(alpha: 0.08),
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.pill),
+                                color: AppColors.textOnDark.withValues(
+                                  alpha: 0.08,
+                                ),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.pill,
+                                ),
                                 border: Border.all(
-                                  color: AppColors.authHeroLine
-                                      .withValues(alpha: 0.18),
+                                  color: AppColors.authHeroLine.withValues(
+                                    alpha: 0.18,
+                                  ),
                                 ),
                               ),
                               child: Text(
@@ -786,10 +783,7 @@ class _HeroNotificationButton extends StatelessWidget {
   final VoidCallback onTap;
   final bool hasUnread;
 
-  const _HeroNotificationButton({
-    required this.onTap,
-    required this.hasUnread,
-  });
+  const _HeroNotificationButton({required this.onTap, required this.hasUnread});
 
   @override
   Widget build(BuildContext context) {
@@ -827,10 +821,7 @@ class _HeroNotificationButton extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.badgeCoral,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.warmMid,
-                        width: 1.3,
-                      ),
+                      border: Border.all(color: AppColors.warmMid, width: 1.3),
                     ),
                   ),
                 ),
@@ -869,10 +860,7 @@ class _HeroActionPill extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                AppColors.heroPillTop,
-                AppColors.heroPillBottom,
-              ],
+              colors: [AppColors.heroPillTop, AppColors.heroPillBottom],
             ),
             border: Border.all(
               color: AppColors.authHeroLine.withValues(alpha: 0.20),
@@ -931,10 +919,7 @@ class _HeroCirclePlusButton extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                AppColors.heroPillTop,
-                AppColors.heroPillBottom,
-              ],
+              colors: [AppColors.heroPillTop, AppColors.heroPillBottom],
             ),
             border: Border.all(
               color: AppColors.authHeroLine.withValues(alpha: 0.24),
@@ -1100,17 +1085,12 @@ class _CorridorRateCard extends StatelessWidget {
                   gradient: const LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [
-                      AppColors.warmMid,
-                      AppColors.warmDeep,
-                    ],
+                    colors: [AppColors.warmMid, AppColors.warmDeep],
                   ),
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadius.lg),
-                  child: CustomPaint(
-                    painter: _MiniSparklinePainter(),
-                  ),
+                  child: CustomPaint(painter: _MiniSparklinePainter()),
                 ),
               ),
             ],
@@ -1153,10 +1133,7 @@ class _ActivityList extends StatelessWidget {
     return Column(
       children: [
         for (var i = 0; i < items.length; i++) ...[
-          _ActivityRowCard(
-            data: items[i],
-            onTap: () => onRowTap(items[i]),
-          ),
+          _ActivityRowCard(data: items[i], onTap: () => onRowTap(items[i])),
           if (i != items.length - 1) const SizedBox(height: AppSpace.md),
         ],
       ],
@@ -1168,10 +1145,7 @@ class _ActivityRowCard extends StatelessWidget {
   final _ActivityRowData data;
   final VoidCallback onTap;
 
-  const _ActivityRowCard({
-    required this.data,
-    required this.onTap,
-  });
+  const _ActivityRowCard({required this.data, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -1195,11 +1169,7 @@ class _ActivityRowCard extends StatelessWidget {
                   color: data.badgeColor,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  data.icon,
-                  color: AppColors.textOnDark,
-                  size: 19,
-                ),
+                child: Icon(data.icon, color: AppColors.textOnDark, size: 19),
               ),
               const SizedBox(width: AppSpace.fourteen),
               Expanded(

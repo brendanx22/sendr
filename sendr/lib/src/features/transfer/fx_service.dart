@@ -17,11 +17,7 @@ class FxRate {
 
   final DateTime timestamp;
 
-  FxRate({
-    required this.rate,
-    required this.timestamp,
-    this.rates = const {},
-  });
+  FxRate({required this.rate, required this.timestamp, this.rates = const {}});
 }
 
 /// Live FX rates. Pulls real market data from open.er-api.com (free,

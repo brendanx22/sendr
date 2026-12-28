@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -28,8 +28,7 @@ class _BiometricScreenState extends ConsumerState<BiometricScreen> {
   }
 
   Future<void> _checkAvailability() async {
-    final available =
-        await ref.read(biometricServiceProvider).isAvailable();
+    final available = await ref.read(biometricServiceProvider).isAvailable();
     if (!mounted) return;
     setState(() => _available = available);
     // No biometrics → skip the screen entirely.
@@ -41,9 +40,7 @@ class _BiometricScreenState extends ConsumerState<BiometricScreen> {
 
   Future<void> _enable() async {
     setState(() => _isAuthenticating = true);
-    await ref
-        .read(biometricServiceProvider)
-        .authenticate('Confirm it\'s you');
+    await ref.read(biometricServiceProvider).authenticate('Confirm it\'s you');
     if (!mounted) return;
     setState(() => _isAuthenticating = false);
     // Failure or cancel → continue without biometrics.
@@ -100,10 +97,7 @@ class _BiometricScreenState extends ConsumerState<BiometricScreen> {
             onPressed: _enable,
           ),
           const SizedBox(height: AppSpace.lg),
-          TextButton(
-            onPressed: _skip,
-            child: Text(AppStrings.biometricSkip),
-          ),
+          TextButton(onPressed: _skip, child: Text(AppStrings.biometricSkip)),
           const SizedBox(height: AppSpace.xl),
         ],
       ),

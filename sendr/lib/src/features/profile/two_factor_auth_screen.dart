@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/config/app_config.dart';
 import '../../core/theme/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_client.dart';
@@ -19,7 +20,54 @@ class TwoFactorAuthScreen extends ConsumerStatefulWidget {
 class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
   bool _isEnabled = false;
   bool _biometricsEnabled = false;
+  bool _loadingSecurity = false;
+  bool _emailVerified = false;
+  List<Map<String, dynamic>> _activeSessions = const [];
   TwoFactorMethod? _selectedMethod;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_loadSecurityOverview);
+  }
+
+  Future<void> _loadSecurityOverview() async {
+    if (!ref.read(useBackendApiProvider)) return;
+    final api = ref.read(apiClientProvider);
+    final token = await api.tokenStorage.readAccessToken();
+    if (token == null || token.isEmpty) return;
+    if (mounted) setState(() => _loadingSecurity = true);
+    try {
+      final data = await api.get('/me/security') as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() {
+        _emailVerified = data['emailVerified'] == true;
+        _activeSessions = (data['activeSessions'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
+      });
+    } catch (_) {
+      // Keep cached security view if offline.
+    } finally {
+      if (mounted) setState(() => _loadingSecurity = false);
+    }
+  }
+
+  Future<void> _revokeSession(String sessionId) async {
+    try {
+      await ref.read(apiClientProvider).delete('/me/sessions/$sessionId');
+      await _loadSecurityOverview();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Session revoked.')),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    }
+  }
 
   Future<void> _setPin() async {
     final controller = TextEditingController();
@@ -262,6 +310,81 @@ class _TwoFactorAuthScreenState extends ConsumerState<TwoFactorAuthScreen> {
                 'Recommended',
                 'We strongly recommend enabling 2FA to protect your account and funds from unauthorized access.',
               ),
+              if (ref.watch(useBackendApiProvider)) ...[
+                const SizedBox(height: AppSpace.xxxl),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Active Sessions',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: AppFontSize.f18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.sm),
+                    Text(
+                      _emailVerified ? 'Email verified' : 'Email unverified',
+                      style: TextStyle(
+                        color: _emailVerified
+                            ? AppColors.success
+                            : AppColors.warning,
+                        fontSize: AppFontSize.f12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.md),
+                if (_loadingSecurity)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(AppSpace.lg),
+                      child: CircularProgressIndicator(),
+                    ),
+                  )
+                else if (_activeSessions.isEmpty)
+                  const Text(
+                    'No active sessions found.',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  )
+                else
+                  for (final session in _activeSessions)
+                    Card(
+                      color: AppColors.surfaceSoft,
+                      margin: const EdgeInsets.only(bottom: AppSpace.sm),
+                      child: ListTile(
+                        leading: const Icon(
+                          Icons.devices_rounded,
+                          color: AppColors.primary,
+                        ),
+                        title: Text(
+                          session['isCurrent'] == true
+                              ? 'Current device'
+                              : '${session['userAgent'] ?? 'Signed-in device'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          'IP: ${session['ipAddress'] ?? 'unknown'}',
+                        ),
+                        trailing: session['isCurrent'] == true
+                            ? const Chip(label: Text('Active'))
+                            : TextButton(
+                                onPressed: () => _revokeSession(
+                                  session['id'] as String,
+                                ),
+                                child: const Text('Revoke'),
+                              ),
+                      ),
+                    ),
+              ],
             ],
           ),
     );

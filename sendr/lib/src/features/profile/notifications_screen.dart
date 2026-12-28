@@ -18,10 +18,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   void initState() {
     super.initState();
-    // Opening the screen counts as "seen" — clear the unread state (Option A).
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        ref.read(notificationsServiceProvider.notifier).markAllRead();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final notifier = ref.read(notificationsServiceProvider.notifier);
+      await notifier.refresh();
+      if (mounted && ref.read(notificationsServiceProvider).isNotEmpty) {
+        notifier.markAllRead();
       }
     });
   }

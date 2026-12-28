@@ -555,29 +555,64 @@ class HelpSupportScreen extends ConsumerStatefulWidget {
 }
 
 class _HelpSupportScreenState extends ConsumerState<HelpSupportScreen> {
+  final _subject = TextEditingController();
   final _message = TextEditingController();
   bool _sending = false;
+  bool _loadingCases = false;
+  List<Map<String, dynamic>> _cases = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_loadCases);
+  }
+
   @override
   void dispose() {
+    _subject.dispose();
     _message.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadCases() async {
+    if (!ref.read(useBackendApiProvider)) return;
+    final api = ref.read(apiClientProvider);
+    final token = await api.tokenStorage.readAccessToken();
+    if (token == null || token.isEmpty) return;
+    if (mounted) setState(() => _loadingCases = true);
+    try {
+      final list = await api.get('/support') as List<dynamic>;
+      if (!mounted) return;
+      setState(() {
+        _cases = list.whereType<Map<String, dynamic>>().toList();
+      });
+    } catch (_) {
+      // Keep previous list on transient network error.
+    } finally {
+      if (mounted) setState(() => _loadingCases = false);
+    }
   }
 
   Future<void> _submitSupport() async {
     final text = _message.text.trim();
     if (text.isEmpty || _sending) return;
+    final subject = _subject.text.trim().isNotEmpty
+        ? _subject.text.trim()
+        : 'In-app Support Request';
     setState(() => _sending = true);
     try {
       if (ref.read(useBackendApiProvider)) {
         await ref.read(apiClientProvider).post(
           '/support',
           data: {
-            'subject': 'In-app Support Request',
+            'subject': subject,
             'message': text,
           },
         );
+        await _loadCases();
       }
       if (!mounted) return;
+      _subject.clear();
       _message.clear();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Support request sent.')),
@@ -626,11 +661,23 @@ class _HelpSupportScreenState extends ConsumerState<HelpSupportScreen> {
         ),
         const SizedBox(height: AppSpace.sm),
         const Text(
-          'Send us a message and our demo support team will follow up.',
+          'Send us a message and our support team will follow up.',
           style: TextStyle(color: AppColors.textSecondary),
         ),
         const SizedBox(height: AppSpace.md),
         TextField(
+          key: const ValueKey('support-subject-field'),
+          controller: _subject,
+          decoration: const InputDecoration(
+            hintText: 'Subject (optional)',
+            filled: true,
+            fillColor: AppColors.surface,
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: AppSpace.md),
+        TextField(
+          key: const ValueKey('support-message-field'),
           controller: _message,
           minLines: 3,
           maxLines: 5,
@@ -647,6 +694,60 @@ class _HelpSupportScreenState extends ConsumerState<HelpSupportScreen> {
           icon: const Icon(Icons.send_rounded),
           label: Text(_sending ? 'Sending...' : 'Send message'),
         ),
+        if (ref.watch(useBackendApiProvider)) ...[
+          const SizedBox(height: AppSpace.xxl),
+          const Text(
+            'Your support requests',
+            style: TextStyle(fontSize: AppFontSize.f18, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: AppSpace.md),
+          if (_loadingCases)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(AppSpace.lg),
+                child: CircularProgressIndicator(),
+              ),
+            )
+          else if (_cases.isEmpty)
+            const Text(
+              'No support requests yet.',
+              style: TextStyle(color: AppColors.textSecondary),
+            )
+          else
+            for (final ticket in _cases)
+              Card(
+                color: AppColors.surfaceSoft,
+                margin: const EdgeInsets.only(bottom: AppSpace.sm),
+                child: ListTile(
+                  title: Text(
+                    '${ticket['subject'] ?? 'Support Request'}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    '${ticket['message'] ?? ''}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.sm,
+                      vertical: AppSpace.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: Text(
+                      '${ticket['status'] ?? 'OPEN'}',
+                      style: const TextStyle(
+                        fontSize: AppFontSize.f11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+        ],
       ],
     ),
   );

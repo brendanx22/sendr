@@ -44,7 +44,8 @@ class AuditLogScreen extends ConsumerStatefulWidget {
 
 class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
   ActivityType? _filterType;
-  List<ActivityLog> _activityLogs = [
+  bool _isLoading = false;
+  late List<ActivityLog> _activityLogs = [
     ActivityLog(
       id: '1',
       type: ActivityType.transferInitiated,
@@ -84,11 +85,38 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
   @override
   void initState() {
     super.initState();
+    if (ref.read(useBackendApiProvider)) {
+      _activityLogs = const [];
+      _isLoading = true;
+    }
     Future.microtask(_loadSecurityAuditLogs);
+  }
+
+  String _describeAction(String action) {
+    final upper = action.toUpperCase();
+    return switch (upper) {
+      'USER_REGISTERED' => 'Account created',
+      'USER_LOGIN' => 'Signed in with password',
+      'USER_LOGIN_PIN' => 'Signed in with 6-digit PIN',
+      'USER_LOGIN_FAILED' || 'USER_LOGIN_PIN_FAILED' => 'Failed sign-in attempt',
+      'USER_LOGIN_LOCKED' || 'USER_LOGIN_PIN_LOCKED' => 'Sign-in temporarily locked',
+      'PIN_CONFIGURED' => '6-digit transfer PIN saved',
+      'PIN_LOCKED' || 'PIN_VERIFY_FAILED' => 'PIN verification alert',
+      'PROFILE_UPDATED' => 'Profile details updated',
+      'SESSION_REVOKED' => 'Active session revoked',
+      _ => upper
+          .split('_')
+          .where((s) => s.isNotEmpty)
+          .map((s) => '${s[0]}${s.substring(1).toLowerCase()}')
+          .join(' '),
+    };
   }
 
   ActivityType _mapAction(String action) {
     final upper = action.toUpperCase();
+    if (upper.contains('LOGIN_FAILED') || upper.contains('LOCKED')) {
+      return ActivityType.securityAlert;
+    }
     if (upper.contains('LOGIN')) return ActivityType.login;
     if (upper.contains('LOGOUT') || upper.contains('SESSION')) {
       return ActivityType.logout;
@@ -108,21 +136,27 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
 
   Future<void> _loadSecurityAuditLogs() async {
     if (!ref.read(useBackendApiProvider)) return;
+    if (mounted && !_isLoading) setState(() => _isLoading = true);
     final api = ref.read(apiClientProvider);
     final token = await api.tokenStorage.readAccessToken();
-    if (token == null || token.isEmpty) return;
+    if (token == null || token.isEmpty) {
+      if (mounted) setState(() => _isLoading = false);
+      return;
+    }
     try {
       final data = await api.get('/me/security') as Map<String, dynamic>;
-      final events = data['recentAuditEvents'] as List<dynamic>? ?? const [];
-      if (events.isNotEmpty && mounted) {
+      final events =
+          (data['recentSecurityEvents'] ?? data['recentAuditEvents'])
+              as List<dynamic>? ??
+          const [];
+      if (mounted) {
         setState(() {
           _activityLogs = [
             for (final raw in events.whereType<Map<String, dynamic>>())
               ActivityLog(
                 id: raw['id'] as String? ?? '',
                 type: _mapAction(raw['action'] as String? ?? ''),
-                description:
-                    '${raw['action'] ?? 'EVENT'} (${raw['targetType'] ?? 'Account'})',
+                description: _describeAction(raw['action'] as String? ?? 'EVENT'),
                 timestamp:
                     DateTime.tryParse(raw['createdAt'] as String? ?? '') ??
                     DateTime.now(),
@@ -132,7 +166,9 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
         });
       }
     } catch (_) {
-      // Keep local fallback when offline.
+      // Keep current list on transient network error.
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -154,15 +190,37 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
           },
         ),
       ],
-      body: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(AppSpace.xxl, AppSpace.sm, AppSpace.xxl, AppSpace.xxxl),
-          itemCount: visibleLogs.length,
-          separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),
-          itemBuilder: (context, index) {
-            final log = visibleLogs[index];
-            return _ActivityLogTile(log: log);
-          },
-        ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : visibleLogs.isEmpty
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(AppSpace.xxl),
+                child: Text(
+                  'No account activity recorded yet.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: AppFontSize.f14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.xxl,
+                AppSpace.sm,
+                AppSpace.xxl,
+                AppSpace.xxxl,
+              ),
+              itemCount: visibleLogs.length,
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),
+              itemBuilder: (context, index) {
+                final log = visibleLogs[index];
+                return _ActivityLogTile(log: log);
+              },
+            ),
     );
   }
 

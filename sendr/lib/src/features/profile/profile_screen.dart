@@ -97,18 +97,39 @@ class ProfileScreen extends ConsumerWidget {
                     color: AppColors.authHeroLine.withValues(alpha: 0.18),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.verified_rounded,
-                      color: AppColors.statusLive,
+                      switch (auth.kycStatus) {
+                        KycStatus.approved => Icons.verified_rounded,
+                        KycStatus.pending || KycStatus.inProgress =>
+                          Icons.schedule_rounded,
+                        KycStatus.rejected || KycStatus.needsMoreInfo =>
+                          Icons.error_outline_rounded,
+                        KycStatus.notStarted => Icons.shield_outlined,
+                      },
+                      color: switch (auth.kycStatus) {
+                        KycStatus.approved => AppColors.statusLive,
+                        KycStatus.pending || KycStatus.inProgress =>
+                          AppColors.badgeAmber,
+                        KycStatus.rejected || KycStatus.needsMoreInfo =>
+                          AppColors.authError,
+                        KycStatus.notStarted => AppColors.textOnDarkMuted,
+                      },
                       size: 14,
                     ),
-                    SizedBox(width: AppSpace.xs),
+                    const SizedBox(width: AppSpace.xs),
                     Text(
-                      'Verified',
-                      style: TextStyle(
+                      switch (auth.kycStatus) {
+                        KycStatus.approved => 'Verified',
+                        KycStatus.pending => 'Pending',
+                        KycStatus.inProgress => 'In progress',
+                        KycStatus.rejected || KycStatus.needsMoreInfo =>
+                          'Action needed',
+                        KycStatus.notStarted => 'Unverified',
+                      },
+                      style: const TextStyle(
                         color: AppColors.textOnDark,
                         fontSize: AppFontSize.f12,
                         fontWeight: FontWeight.w700,

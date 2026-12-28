@@ -17,6 +17,10 @@ import 'package:sendr/src/features/auth/auth_service.dart';
 import 'package:sendr/src/features/auth/login_screen.dart';
 import 'package:sendr/src/features/auth/pin_unlock_screen.dart';
 import 'package:sendr/src/features/auth/signup_screen.dart';
+import 'package:sendr/src/features/profile/audit_log_screen.dart';
+import 'package:sendr/src/features/profile/billing_screen.dart';
+import 'package:sendr/src/features/profile/demo_feature_screens.dart';
+import 'package:sendr/src/features/profile/two_factor_auth_screen.dart';
 import 'package:sendr/src/features/funding/funding_service.dart';
 import 'package:sendr/src/features/onboarding/data/address_lookup_service.dart';
 import 'package:sendr/src/features/onboarding/data/onboarding_services.dart';
@@ -1162,6 +1166,289 @@ void main() {
         expect(find.byKey(const ValueKey('unlock-profile-name')), findsOneWidget);
         expect(find.text('Ada Lovelace'), findsOneWidget);
         expect(find.byKey(const ValueKey('unlock-use-password-button')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'AuditLogScreen loads recentSecurityEvents from /me/security without falling back to fake logs',
+      (tester) async {
+        final storage = _InMemoryTokenStorage();
+        await storage.saveTokens(accessToken: 'acc', refreshToken: 'ref');
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+        dio.httpClientAdapter = _StubAdapter((options) {
+          if (options.path == '/me/security') {
+            return (
+              statusCode: 200,
+              body: {
+                'success': true,
+                'data': {
+                  'emailVerified': true,
+                  'pinConfigured': true,
+                  'activeSessions': [],
+                  'recentSecurityEvents': [
+                    {
+                      'id': 'ev1',
+                      'action': 'USER_LOGIN_PIN',
+                      'ipAddress': '10.0.2.2',
+                      'createdAt': '2026-12-28T10:00:00.000Z',
+                    },
+                  ],
+                },
+              },
+            );
+          }
+          return (statusCode: 404, body: {'success': false});
+        });
+
+        final client = ApiClient(
+          baseUrl: 'http://localhost:4000/api/v1',
+          tokenStorage: storage,
+          dio: dio,
+        );
+        final container = ProviderContainer(
+          overrides: [
+            useBackendApiProvider.overrideWithValue(true),
+            apiClientProvider.overrideWithValue(client),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme.copyWith(
+                splashFactory: InkRipple.splashFactory,
+              ),
+              home: const AuditLogScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Signed in with 6-digit PIN'), findsOneWidget);
+        expect(find.text('IP: 10.0.2.2'), findsOneWidget);
+        expect(
+          find.text('Simulated transfer of £240.00 initiated to Aisha Bello'),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'BillingScreen renders real transfer fee history from /transfers',
+      (tester) async {
+        final storage = _InMemoryTokenStorage();
+        await storage.saveTokens(accessToken: 'acc', refreshToken: 'ref');
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+        dio.httpClientAdapter = _StubAdapter((options) {
+          if (options.path == '/transfers') {
+            return (
+              statusCode: 200,
+              body: {
+                'success': true,
+                'data': [
+                  {
+                    'id': 'tr_1',
+                    'reference': 'SR-REAL-1',
+                    'idempotencyKey': 'idem-1',
+                    'sourceCurrency': 'GBP',
+                    'destinationCurrency': 'NGN',
+                    'sendAmountMinor': 10000,
+                    'feeMinor': 299,
+                    'totalToPayMinor': 10299,
+                    'expectedPayoutMinor': 20000000,
+                    'exchangeRate': '2000.0000',
+                    'status': 'PAID',
+                    'createdAt': '2026-12-28T09:00:00.000Z',
+                    'beneficiary': {
+                      'fullName': 'Chinedu Okafor',
+                      'bankName': 'GTBank',
+                      'accountNumberMasked': '••••1234',
+                    },
+                  },
+                ],
+              },
+            );
+          }
+          return (statusCode: 404, body: {'success': false});
+        });
+
+        final client = ApiClient(
+          baseUrl: 'http://localhost:4000/api/v1',
+          tokenStorage: storage,
+          dio: dio,
+        );
+        final container = ProviderContainer(
+          overrides: [
+            useBackendApiProvider.overrideWithValue(true),
+            apiClientProvider.overrideWithValue(client),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme.copyWith(
+                splashFactory: InkRipple.splashFactory,
+              ),
+              home: const BillingScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Transfer fee - Chinedu Okafor'), findsOneWidget);
+        expect(find.text('ID: SR-REAL-1'), findsOneWidget);
+        expect(find.text('£2.99'), findsNWidgets(2));
+        expect(find.text('1 transactions'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'HelpSupportScreen loads and displays support cases from /support',
+      (tester) async {
+        final storage = _InMemoryTokenStorage();
+        await storage.saveTokens(accessToken: 'acc', refreshToken: 'ref');
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+        dio.httpClientAdapter = _StubAdapter((options) {
+          if (options.path == '/support' && options.method == 'GET') {
+            return (
+              statusCode: 200,
+              body: {
+                'success': true,
+                'data': [
+                  {
+                    'id': 'sup_1',
+                    'subject': 'Receipt question',
+                    'message': 'Where can I download my test receipt?',
+                    'status': 'OPEN',
+                    'createdAt': '2026-12-28T08:00:00.000Z',
+                  },
+                ],
+              },
+            );
+          }
+          return (statusCode: 404, body: {'success': false});
+        });
+
+        final client = ApiClient(
+          baseUrl: 'http://localhost:4000/api/v1',
+          tokenStorage: storage,
+          dio: dio,
+        );
+        final container = ProviderContainer(
+          overrides: [
+            useBackendApiProvider.overrideWithValue(true),
+            apiClientProvider.overrideWithValue(client),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme.copyWith(
+                splashFactory: InkRipple.splashFactory,
+              ),
+              home: const HelpSupportScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.drag(find.byType(ListView), const Offset(0, -500));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Your support requests'), findsOneWidget);
+        expect(find.text('Receipt question'), findsOneWidget);
+        expect(find.text('OPEN'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'TwoFactorAuthScreen shows active sessions and revokes non-current session',
+      (tester) async {
+        final storage = _InMemoryTokenStorage();
+        await storage.saveTokens(accessToken: 'acc', refreshToken: 'ref');
+        final sessions = [
+          {
+            'id': 's_curr',
+            'userAgent': 'Android Emulator',
+            'ipAddress': '10.0.2.2',
+            'isCurrent': true,
+          },
+          {
+            'id': 's_other',
+            'userAgent': 'Chrome on Windows',
+            'ipAddress': '192.168.1.50',
+            'isCurrent': false,
+          },
+        ];
+        var revoked = false;
+        final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+        dio.httpClientAdapter = _StubAdapter((options) {
+          if (options.path == '/me/security') {
+            return (
+              statusCode: 200,
+              body: {
+                'success': true,
+                'data': {
+                  'emailVerified': true,
+                  'pinConfigured': true,
+                  'activeSessions': revoked ? [sessions.first] : sessions,
+                  'recentSecurityEvents': [],
+                },
+              },
+            );
+          }
+          if (options.path == '/me/sessions/s_other' &&
+              options.method == 'DELETE') {
+            revoked = true;
+            return (
+              statusCode: 200,
+              body: {'success': true, 'data': {'revoked': true}},
+            );
+          }
+          return (statusCode: 404, body: {'success': false});
+        });
+
+        final client = ApiClient(
+          baseUrl: 'http://localhost:4000/api/v1',
+          tokenStorage: storage,
+          dio: dio,
+        );
+        final container = ProviderContainer(
+          overrides: [
+            useBackendApiProvider.overrideWithValue(true),
+            apiClientProvider.overrideWithValue(client),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme.copyWith(
+                splashFactory: InkRipple.splashFactory,
+              ),
+              home: const TwoFactorAuthScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Current device'), findsOneWidget);
+        expect(find.text('Chrome on Windows'), findsOneWidget);
+        await tester.ensureVisible(find.text('Revoke'));
+        await tester.tap(find.text('Revoke'));
+        await tester.pumpAndSettle();
+
+        expect(revoked, isTrue);
+        expect(find.text('Chrome on Windows'), findsNothing);
       },
     );
   });

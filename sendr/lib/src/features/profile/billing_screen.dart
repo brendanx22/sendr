@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/tokens.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../core/config/app_config.dart';
+import '../../core/theme/tokens.dart';
 import '../../shared/ui/sendr_ui.dart';
 import '../../shared/widgets/app_widgets.dart';
+import '../transfer/data/transfer_models.dart';
+import '../transfer/data/transfer_service.dart';
 
 class FeeRecord {
   final String id;
@@ -20,15 +24,16 @@ class FeeRecord {
   });
 }
 
-class BillingScreen extends StatefulWidget {
+class BillingScreen extends ConsumerStatefulWidget {
   const BillingScreen({super.key});
 
   @override
-  State<BillingScreen> createState() => _BillingScreenState();
+  ConsumerState<BillingScreen> createState() => _BillingScreenState();
 }
 
-class _BillingScreenState extends State<BillingScreen> {
-  final List<FeeRecord> _feeRecords = [
+class _BillingScreenState extends ConsumerState<BillingScreen> {
+  bool _isLoading = false;
+  late List<FeeRecord> _feeRecords = [
     FeeRecord(
       id: '1',
       description: 'Transfer fee - Aisha Bello',
@@ -65,6 +70,41 @@ class _BillingScreenState extends State<BillingScreen> {
       transferId: 'TXN-2024-005',
     ),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(useBackendApiProvider)) {
+      _feeRecords = const [];
+      _isLoading = true;
+    }
+    Future.microtask(_loadFeeHistory);
+  }
+
+  Future<void> _loadFeeHistory() async {
+    if (!ref.read(useBackendApiProvider)) return;
+    try {
+      final transfers = await ref.read(transferServiceProvider).list();
+      if (!mounted) return;
+      setState(() {
+        _feeRecords = [
+          for (final t in transfers)
+            if (t.status != TransferStatus.cancelled)
+              FeeRecord(
+                id: t.id,
+                description: 'Transfer fee - ${t.recipientName}',
+                feeAmount: t.fee.majorUnits,
+                date: t.createdAt,
+                transferId: t.reference,
+              ),
+        ];
+      });
+    } catch (_) {
+      // Keep empty/previous fee history on transient offline failure.
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -140,15 +180,38 @@ class _BillingScreenState extends State<BillingScreen> {
 
             // Fee History List
             Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(AppSpace.xxl, 0, AppSpace.xxl, AppSpace.xxxl),
-                itemCount: _feeRecords.length,
-                separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),
-                itemBuilder: (context, index) {
-                  final record = _feeRecords[index];
-                  return _FeeTile(record: record);
-                },
-              ),
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _feeRecords.isEmpty
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(AppSpace.xxl),
+                        child: Text(
+                          'No transfer fees recorded yet.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: AppFontSize.f14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpace.xxl,
+                        0,
+                        AppSpace.xxl,
+                        AppSpace.xxxl,
+                      ),
+                      itemCount: _feeRecords.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: AppSpace.md),
+                      itemBuilder: (context, index) {
+                        final record = _feeRecords[index];
+                        return _FeeTile(record: record);
+                      },
+                    ),
             ),
           ],
         ),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
+import '../auth/auth_service.dart';
 
 enum NotificationType {
   transferSent,
@@ -46,7 +47,12 @@ class NotificationsService extends Notifier<List<NotificationItem>> {
   @override
   List<NotificationItem> build() {
     if (ref.watch(useBackendApiProvider)) {
-      Future.microtask(refresh);
+      final isAuthenticated = ref.watch(
+        authServiceProvider.select((a) => a.isAuthenticated),
+      );
+      if (isAuthenticated) {
+        Future.microtask(refresh);
+      }
       return const [];
     }
 

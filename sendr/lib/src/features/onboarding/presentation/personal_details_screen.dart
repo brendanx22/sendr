@@ -11,7 +11,19 @@ import '../../../shared/widgets/app_widgets.dart';
 import '../../../shared/widgets/onboarding_widgets.dart';
 import '../../auth/auth_service.dart';
 import '../../kyc/data/kyc_service.dart';
+import '../data/address_lookup_service.dart';
 import '../data/onboarding_services.dart' show Gender, PersonalDetails, profileServiceProvider;
+
+CountryConfig _resolveResidenceConfig(WidgetRef ref, PersonalDetails draft) {
+  final countries = ref.read(allCountriesProvider);
+  final iso = draft.countryOfResidenceIso?.toUpperCase();
+  if (iso != null && iso.isNotEmpty) {
+    for (final c in countries) {
+      if (c.isoCode.toUpperCase() == iso) return c;
+    }
+  }
+  return ref.read(countryConfigProvider);
+}
 
 /// Draft state shared across the three personal-details steps. Persists a
 /// copy through [ProfileService] whenever a step becomes valid.
@@ -196,7 +208,16 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
     super.dispose();
   }
 
-  CountryConfig get _country => ref.read(countryConfigProvider);
+  CountryConfig get _country {
+    final countries = ref.read(allCountriesProvider);
+    final iso = _residenceIso?.toUpperCase();
+    if (iso != null) {
+      for (final c in countries) {
+        if (c.isoCode.toUpperCase() == iso) return c;
+      }
+    }
+    return ref.read(countryConfigProvider);
+  }
 
   void _revalidate() {
     final draft = ref.read(personalDetailsProvider);
@@ -209,18 +230,20 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
         _residenceIso != null;
     if (mounted) setState(() => _identityValid = valid);
     ref.read(personalDetailsProvider.notifier).setIdentityValid(valid);
-    if (valid) {
-      ref.read(personalDetailsProvider.notifier).update(
-            draft.copyWith(
-              firstName: _firstName.text.trim(),
-              lastName: _lastName.text.trim(),
-              dateOfBirth: _dob,
-              nationalityIso: _nationalityIso,
-              countryOfResidenceIso: _residenceIso,
-              gender: _gender,
-            ),
-          );
-    }
+    ref.read(personalDetailsProvider.notifier).update(
+          draft.copyWith(
+            firstName: _firstName.text.trim().isNotEmpty
+                ? _firstName.text.trim()
+                : draft.firstName,
+            lastName: _lastName.text.trim().isNotEmpty
+                ? _lastName.text.trim()
+                : draft.lastName,
+            dateOfBirth: _dob,
+            nationalityIso: _nationalityIso,
+            countryOfResidenceIso: _residenceIso,
+            gender: _gender,
+          ),
+        );
   }
 
   void _validateAll() {
@@ -313,6 +336,7 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
           ),
           const SizedBox(height: AppSpace.lg),
           DropdownButtonFormField<String>(
+            key: ValueKey('nat_$_nationalityIso'),
             initialValue: _nationalityIso,
             decoration: const InputDecoration(
               labelText: AppStrings.detailsNationality,
@@ -331,6 +355,7 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
           ),
           const SizedBox(height: AppSpace.lg),
           DropdownButtonFormField<String>(
+            key: ValueKey('res_$_residenceIso'),
             initialValue: _residenceIso,
             decoration: const InputDecoration(
               labelText: AppStrings.detailsResidence,
@@ -343,12 +368,23 @@ class _IdentityStepState extends ConsumerState<_IdentityStep> {
                 ),
             ],
             onChanged: (v) {
+              if (v != null && v != _residenceIso) {
+                final draft = ref.read(personalDetailsProvider);
+                ref.read(personalDetailsProvider.notifier).update(
+                      draft.copyWith(
+                        countryOfResidenceIso: v,
+                        address: const {},
+                      ),
+                    );
+                ref.read(personalDetailsProvider.notifier).setAddressValid(false);
+              }
               setState(() => _residenceIso = v);
               _revalidate();
             },
           ),
           const SizedBox(height: AppSpace.lg),
           DropdownButtonFormField<Gender>(
+            key: ValueKey('gen_$_gender'),
             initialValue: _gender,
             decoration: const InputDecoration(
               labelText: 'Gender',
@@ -397,22 +433,43 @@ class _AddressStep extends ConsumerStatefulWidget {
 class _AddressStepState extends ConsumerState<_AddressStep> {
   final Map<String, TextEditingController> _controllers = {};
   final Map<String, String?> _errors = {};
+  String _activeIso = '';
   bool _submitted = false;
   bool _addressValid = false;
   bool _lookingUp = false;
 
-  CountryConfig get _config => ref.read(countryConfigProvider);
+  CountryConfig get _config =>
+      _resolveResidenceConfig(ref, ref.read(personalDetailsProvider));
+
+  void _ensureControllersFor(CountryConfig config) {
+    if (_activeIso == config.isoCode && _controllers.isNotEmpty) return;
+    final draft = ref.read(personalDetailsProvider);
+    final old = Map<String, TextEditingController>.from(_controllers);
+    _controllers.clear();
+    _errors.clear();
+    for (final field in config.addressFields) {
+      _controllers[field.key] = TextEditingController(
+        text: draft.address[field.key] ?? old[field.key]?.text ?? '',
+      );
+    }
+    for (final c in old.values) {
+      c.dispose();
+    }
+    _activeIso = config.isoCode;
+  }
 
   @override
   void initState() {
     super.initState();
-    for (final field in _config.addressFields) {
-      _controllers[field.key] = TextEditingController();
-    }
+    _ensureControllersFor(_config);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      final config = _config;
+      _ensureControllersFor(config);
       final draft = ref.read(personalDetailsProvider);
-      for (final field in _config.addressFields) {
-        _controllers[field.key]!.text = draft.address[field.key] ?? '';
+      for (final field in config.addressFields) {
+        if ((_controllers[field.key]?.text ?? '').isEmpty) {
+          _controllers[field.key]!.text = draft.address[field.key] ?? '';
+        }
       }
       _revalidate();
     });
@@ -427,10 +484,12 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
   }
 
   void _revalidate() {
+    final config = _config;
+    _ensureControllersFor(config);
     final draft = ref.read(personalDetailsProvider);
     final address = <String, String>{};
     var valid = true;
-    for (final field in _config.addressFields) {
+    for (final field in config.addressFields) {
       final value = _controllers[field.key]!.text;
       final error = Validators.validateField(
         value: value,
@@ -451,22 +510,17 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
     }
   }
 
-  Future<void> _lookupAddress() async {
-    // Mock postcode/address lookup — fills fields from config keys.
-    setState(() => _lookingUp = true);
-    await Future.delayed(const Duration(milliseconds: 900));
-    if (!mounted) return;
+  void _applySuggestion(AddressSuggestion suggestion, CountryConfig config) {
+    final lookup = {
+      'line1': suggestion.line1,
+      'line2': suggestion.line2,
+      'city': suggestion.city,
+      'region': suggestion.regionOrState,
+      'state': suggestion.regionOrState,
+      'postal_code': suggestion.postalCode,
+    };
     setState(() {
-      _lookingUp = false;
-      final lookup = {
-        'line1': '221B Baker Street',
-        'line2': '',
-        'city': 'London',
-        'region': 'Greater London',
-        'state': 'Greater London',
-        'postal_code': 'NW1 6XE',
-      };
-      for (final field in _config.addressFields) {
+      for (final field in config.addressFields) {
         final value = lookup[field.key];
         if (value != null && value.isNotEmpty) {
           _controllers[field.key]!.text = value;
@@ -476,8 +530,155 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
     _revalidate();
   }
 
+  Future<void> _lookupAddress() async {
+    final config = _config;
+    final initialQuery = [
+      _controllers['postal_code']?.text.trim() ?? '',
+      _controllers['city']?.text.trim() ?? '',
+    ].firstWhere((s) => s.isNotEmpty, orElse: () => '');
+
+    setState(() => _lookingUp = true);
+    final lookupService = ref.read(addressLookupServiceProvider);
+    var results = await lookupService.search(
+      countryIso: config.isoCode,
+      query: initialQuery,
+    );
+    if (!mounted) return;
+    setState(() => _lookingUp = false);
+
+    final searchController = TextEditingController(text: initialQuery);
+    var searching = false;
+    final selected = await showModalBottomSheet<AddressSuggestion>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.card),
+        ),
+      ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          Future<void> runSearch(String q) async {
+            setSheetState(() => searching = true);
+            final next = await lookupService.search(
+              countryIso: config.isoCode,
+              query: q,
+            );
+            if (!sheetContext.mounted) return;
+            setSheetState(() {
+              results = next;
+              searching = false;
+            });
+          }
+
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpace.xl,
+                AppSpace.lg,
+                AppSpace.xl,
+                MediaQuery.viewInsetsOf(context).bottom + AppSpace.lg,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Find ${config.name} address',
+                      style: AppText.heading,
+                    ),
+                    const SizedBox(height: AppSpace.sm),
+                    AppTextField(
+                      controller: searchController,
+                      labelText: config.isoCode == 'GB'
+                          ? 'Postcode or street (e.g. SW1A 1AA, Manchester)'
+                          : config.isoCode == 'NG'
+                          ? 'City, state, or postal code (e.g. Lagos, Abuja, 100271)'
+                          : 'Postcode, city, or street',
+                      prefixIcon: Icons.search_rounded,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: runSearch,
+                      suffix: IconButton(
+                        tooltip: 'Search',
+                        icon: const Icon(Icons.arrow_forward_rounded),
+                        onPressed: () => runSearch(searchController.text),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.md),
+                    if (searching)
+                      const Padding(
+                        padding: EdgeInsets.all(AppSpace.xl),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (results.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(AppSpace.lg),
+                        child: Text(
+                          'No matches found for "${searchController.text.trim()}" in ${config.name}. Try another postcode or enter your address manually.',
+                          style: AppText.body,
+                        ),
+                      )
+                    else
+                      Flexible(
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: results.length,
+                          separatorBuilder: (_, _) =>
+                              const Divider(height: 1),
+                          itemBuilder: (_, index) {
+                            final item = results[index];
+                            return ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: AppSpace.xs,
+                                vertical: AppSpace.xxs,
+                              ),
+                              leading: const Icon(
+                                Icons.location_on_outlined,
+                                color: AppColors.primary,
+                              ),
+                              title: Text(
+                                item.line1,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              subtitle: Text(
+                                item.displaySubtitle,
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: AppFontSize.f12,
+                                ),
+                              ),
+                              onTap: () => Navigator.of(sheetContext).pop(item),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    searchController.dispose();
+    if (selected != null && mounted) {
+      _applySuggestion(selected, config);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final draft = ref.watch(personalDetailsProvider);
+    final config = _resolveResidenceConfig(ref, draft);
+    _ensureControllersFor(config);
 
     return AppScaffold(
       title: AppStrings.detailsAddressTitle,
@@ -490,10 +691,19 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
             totalSteps: 3,
             onBack: () => context.go('/onboarding/details/identity'),
           ),
-          const SizedBox(height: AppSpace.xl),
-          if (_config.addressLookupEnabled) ...[
+          const SizedBox(height: AppSpace.md),
+          Text(
+            '${config.flagEmoji} ${config.name}',
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: AppFontSize.f13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+          if (config.addressLookupEnabled) ...[
             AppButton(
-              label: AppStrings.detailsAddressLookup,
+              label: '${AppStrings.detailsAddressLookup} (${config.name})',
               variant: AppButtonVariant.outline,
               isLoading: _lookingUp,
               icon: Icons.search_rounded,
@@ -503,7 +713,7 @@ class _AddressStepState extends ConsumerState<_AddressStep> {
             const Divider(),
             const SizedBox(height: AppSpace.lg),
           ],
-          for (final field in _config.addressFields) ...[
+          for (final field in config.addressFields) ...[
             AppTextField(
               controller: _controllers[field.key],
               labelText: field.label,
@@ -556,7 +766,7 @@ class _ConfirmStepState extends ConsumerState<_ConfirmStep> {
   Widget build(BuildContext context) {
     final details = ref.watch(personalDetailsProvider);
     final countries = ref.watch(allCountriesProvider);
-    final config = ref.watch(countryConfigProvider);
+    final config = _resolveResidenceConfig(ref, details);
 
     String countryName(String? iso) {
       for (final c in countries) {

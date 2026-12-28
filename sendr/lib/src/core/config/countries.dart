@@ -95,6 +95,7 @@ final kCountries = <CountryConfig>[
         required: false,
       ),
     ],
+    addressLookupEnabled: true,
   ),
   CountryConfig(
     isoCode: 'US',
@@ -220,5 +221,6 @@ final kCountries = <CountryConfig>[
       AddressField(key: 'city', label: 'City'),
       AddressField(key: 'region', label: 'Region'),
     ],
+    addressLookupEnabled: true,
   ),
 ];

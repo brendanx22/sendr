@@ -5,7 +5,7 @@ const addressSchema = z.object({
   line2: z.string().trim().max(120).optional(),
   city: z.string().trim().min(1).max(80),
   region: z.string().trim().max(80).optional(),
-  postalCode: z.string().trim().min(2).max(20),
+  postalCode: z.string().trim().max(20).optional(),
 });
 
 export const updateProfileSchema = z

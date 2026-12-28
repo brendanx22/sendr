@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sendr/src/shared/theme/app_theme.dart';
 import 'package:sendr/src/core/config/app_config.dart';
 import 'package:sendr/src/core/config/corridors.dart';
 import 'package:sendr/src/core/config/countries.dart';
@@ -11,6 +13,9 @@ import 'package:sendr/src/core/money/money.dart';
 import 'package:sendr/src/core/network/api_client.dart';
 import 'package:sendr/src/features/auth/signup_screen.dart';
 import 'package:sendr/src/features/funding/funding_service.dart';
+import 'package:sendr/src/features/onboarding/data/address_lookup_service.dart';
+import 'package:sendr/src/features/onboarding/data/onboarding_services.dart';
+import 'package:sendr/src/features/onboarding/presentation/personal_details_screen.dart';
 import 'package:sendr/src/features/funding/funding_source.dart';
 import 'package:sendr/src/features/recipients/recipient.dart';
 import 'package:sendr/src/features/recipients/recipient_service.dart';
@@ -644,5 +649,90 @@ void main() {
       expect(formatPhoneWithDialCode('0801 234 5678', ng), '+2348012345678');
       expect(formatPhoneWithDialCode('+234 801 234 5678', uk), '+2348012345678');
     });
+
+    test('AddressLookupService resolves postcodes.io for UK and Nigeria locations offline',
+        () async {
+      final dio = Dio();
+      dio.httpClientAdapter = _StubAdapter((options) {
+        if (options.path.contains('postcodes/SW1A1AA')) {
+          return (
+            statusCode: 200,
+            body: {
+              'status': 200,
+              'result': {
+                'postcode': 'SW1A 1AA',
+                'admin_district': 'Westminster',
+                'admin_ward': 'St James\'s',
+                'region': 'London',
+              },
+            },
+          );
+        }
+        return (statusCode: 404, body: {'status': 404});
+      });
+
+      final service = AddressLookupService(dio: dio);
+
+      final ukResults = await service.search(
+        countryIso: 'GB',
+        query: 'sw1a 1aa',
+      );
+      expect(ukResults, isNotEmpty);
+      expect(ukResults.first.city, 'London');
+      expect(ukResults.first.postalCode, 'SW1A 1AA');
+
+      final ngResults = await service.search(
+        countryIso: 'NG',
+        query: 'Abuja',
+      );
+      expect(ngResults, isNotEmpty);
+      expect(ngResults.first.regionOrState, 'FCT Abuja');
+      expect(ngResults.first.postalCode, '900001');
+    });
+
+    testWidgets(
+      'PersonalDetails address step uses selected residence country and Find my address fills fields',
+      (tester) async {
+        final lookup = AddressLookupService(enableNetworkLookup: false);
+        final container = ProviderContainer(
+          overrides: [
+            addressLookupServiceProvider.overrideWithValue(lookup),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        container.read(personalDetailsProvider.notifier).update(
+              const PersonalDetails(countryOfResidenceIso: 'NG'),
+            );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme.copyWith(
+                splashFactory: InkRipple.splashFactory,
+              ),
+              home: const PersonalDetailsScreen(step: 2),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('Nigeria'), findsWidgets);
+        expect(find.text('State'), findsOneWidget);
+
+        await tester.tap(find.text('Find address (Nigeria)'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Find Nigeria address'), findsOneWidget);
+        await tester.tap(find.text('14 Adeola Odeku Street'));
+        await tester.pumpAndSettle();
+
+        final updated = container.read(personalDetailsProvider);
+        expect(updated.address['line1'], '14 Adeola Odeku Street');
+        expect(updated.address['state'], 'Lagos');
+        expect(updated.address['postal_code'], '106104');
+      },
+    );
   });
 }

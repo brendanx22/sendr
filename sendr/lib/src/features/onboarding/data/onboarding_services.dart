@@ -480,7 +480,8 @@ class ApiProfileService implements ProfileService {
                 .isNotEmpty)
               'region':
                   details.address['region'] ?? details.address['state'] ?? '',
-            'postalCode': details.address['postal_code'] ?? '',
+            if ((details.address['postal_code'] ?? '').trim().isNotEmpty)
+              'postalCode': details.address['postal_code']!.trim(),
           },
         'markDetailsCompleted': true,
       },

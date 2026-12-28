@@ -1,0 +1,527 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+  COMPLIANCE
+}
+
+enum AccountStatus {
+  ACTIVE
+  RESTRICTED
+  SUSPENDED
+}
+
+enum KycStatus {
+  NOT_STARTED
+  PENDING
+  APPROVED
+  REJECTED
+  REQUIRES_REVIEW
+  EXPIRED
+}
+
+enum VerificationTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
+enum ConsentType {
+  TERMS
+  PRIVACY
+  SIMULATION_ACKNOWLEDGEMENT
+}
+
+enum TransferStatus {
+  DRAFT
+  QUOTED
+  AWAITING_FUNDING
+  FUNDING_PENDING
+  FUNDED
+  COMPLIANCE_REVIEW
+  SETTLEMENT_PENDING
+  PAYOUT_PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+  REJECTED
+  PAYOUT_FAILED
+  REFUND_PENDING
+  REFUNDED
+  MANUAL_REVIEW
+}
+
+enum AttemptStatus {
+  INITIATED
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+enum LedgerAccountType {
+  ASSET
+  LIABILITY
+  REVENUE
+  EXPENSE
+}
+
+enum LedgerDirection {
+  DEBIT
+  CREDIT
+}
+
+enum CaseStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  REJECTED
+  CLOSED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+}
+
+enum FundingSourceType {
+  CARD
+  BANK_ACCOUNT
+}
+
+enum RecurringFrequency {
+  WEEKLY
+  MONTHLY
+}
+
+model User {
+  id                 String        @id @default(uuid())
+  email              String        @unique
+  phone              String?       @unique
+  passwordHash       String
+  pinHash            String?
+  pinFailedAttempts  Int           @default(0)
+  pinLockedUntil     DateTime?
+  firstName          String
+  lastName           String
+  dateOfBirth        DateTime?     @db.Date
+  nationalityIso     String?       @db.VarChar(2)
+  countryIso         String        @default("GB") @db.VarChar(2)
+  addressJson        Json?
+  gender             String?       @db.VarChar(16)
+  detailsCompletedAt DateTime?
+  failedLoginAttempts Int          @default(0)
+  loginLockedUntil   DateTime?
+  role               UserRole      @default(CUSTOMER)
+  accountStatus      AccountStatus @default(ACTIVE)
+  kycStatus          KycStatus     @default(NOT_STARTED)
+  simulatedBalanceMinor BigInt     @default(1250558)
+  emailVerifiedAt    DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  sessions           Session[]
+  verificationTokens VerificationToken[]
+  consents           Consent[]
+  identityChecks     IdentityCheck[]
+  beneficiaries      Beneficiary[]
+  quotes             Quote[]
+  transfers          Transfer[]
+  riskCases          RiskCase[]    @relation("RiskCaseCustomer")
+  assignedRiskCases  RiskCase[]    @relation("RiskCaseAssignee")
+  supportCases       SupportCase[] @relation("SupportCaseCustomer")
+  assignedSupport    SupportCase[] @relation("SupportCaseAssignee")
+  notifications      Notification[]
+  auditEvents        AuditEvent[]
+  fundingSources     FundingSource[]
+  recurringTransfers RecurringTransfer[]
+
+  @@index([kycStatus])
+  @@index([accountStatus])
+}
+
+model Session {
+  id               String    @id @default(uuid())
+  userId           String
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model VerificationToken {
+  id        String                @id @default(uuid())
+  userId    String
+  type      VerificationTokenType
+  tokenHash String                @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime              @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+}
+
+model Consent {
+  id         String      @id @default(uuid())
+  userId     String
+  type       ConsentType
+  version    String
+  ipAddress  String?
+  acceptedAt DateTime    @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+}
+
+model IdentityCheck {
+  id              String    @id @default(uuid())
+  userId          String
+  provider        String
+  providerRef     String?   @unique
+  status          KycStatus @default(PENDING)
+  documentType    String
+  rejectionReason String?
+  metadata        Json?
+  submittedAt     DateTime  @default(now())
+  resolvedAt      DateTime?
+  expiresAt       DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
+
+model Beneficiary {
+  id            String    @id @default(uuid())
+  userId        String
+  fullName      String
+  countryCode   String    @db.VarChar(2)
+  payoutMethod  String    @default("BANK")
+  bankCode      String
+  bankName      String
+  accountNumber String
+  verifiedName  String?
+  relationship  String?
+  isFavourite   Boolean   @default(false)
+  deletedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transfers          Transfer[]
+  recurringTransfers RecurringTransfer[]
+
+  @@index([userId, deletedAt])
+}
+
+model Quote {
+  id                  String    @id @default(uuid())
+  reference           String    @unique
+  userId              String
+  sourceCurrency      String    @db.VarChar(3)
+  destinationCurrency String    @db.VarChar(3)
+  sendAmountMinor     BigInt
+  feeMinor            BigInt
+  totalToPayMinor     BigInt
+  receiveAmountMinor  BigInt
+  exchangeRate        Decimal   @db.Decimal(18, 8)
+  rateNum             BigInt
+  rateDen             BigInt
+  rateSource          String
+  isSimulated         Boolean   @default(true)
+  expiresAt           DateTime
+  consumedAt          DateTime?
+  createdAt           DateTime  @default(now())
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transfers Transfer[]
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+model Transfer {
+  id                  String         @id @default(uuid())
+  reference           String         @unique
+  customerReference   String?
+  idempotencyKey      String
+  userId              String
+  quoteId             String
+  beneficiaryId       String
+  sourceCurrency      String         @db.VarChar(3)
+  destinationCurrency String         @db.VarChar(3)
+  sendAmountMinor     BigInt
+  feeMinor            BigInt
+  totalToPayMinor     BigInt
+  exchangeRate        Decimal        @db.Decimal(18, 8)
+  expectedPayoutMinor BigInt
+  status              TransferStatus @default(DRAFT)
+  purpose             String
+  sourceOfFunds       String?
+  failureReason       String?
+  isSimulated         Boolean        @default(true)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  completedAt         DateTime?
+
+  user               User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  quote              Quote                     @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  beneficiary        Beneficiary               @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
+  transitions        TransferStateTransition[]
+  fundingAttempts    FundingAttempt[]
+  payoutInstructions PayoutInstruction[]
+  ledgerEntries      LedgerEntry[]
+  refunds            Refund[]
+  riskCases          RiskCase[]
+  supportCases       SupportCase[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model TransferStateTransition {
+  id         String          @id @default(uuid())
+  transferId String
+  fromStatus TransferStatus?
+  toStatus   TransferStatus
+  reason     String?
+  actorType  String
+  actorId    String?
+  createdAt  DateTime        @default(now())
+
+  transfer Transfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@index([transferId, createdAt])
+}
+
+model FundingAttempt {
+  id            String        @id @default(uuid())
+  transferId    String
+  provider      String
+  providerRef   String?       @unique
+  method        String
+  amountMinor   BigInt
+  currency      String        @db.VarChar(3)
+  status        AttemptStatus @default(INITIATED)
+  failureReason String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  transfer Transfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@index([transferId])
+}
+
+model PayoutInstruction {
+  id            String        @id @default(uuid())
+  transferId    String
+  provider      String
+  providerRef   String?       @unique
+  amountMinor   BigInt
+  currency      String        @db.VarChar(3)
+  status        AttemptStatus @default(INITIATED)
+  failureReason String?
+  confirmedAt   DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  transfer Transfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@index([transferId])
+}
+
+model LedgerAccount {
+  id        String            @id @default(uuid())
+  code      String            @unique
+  name      String
+  type      LedgerAccountType
+  currency  String            @db.VarChar(3)
+  createdAt DateTime          @default(now())
+
+  entries LedgerEntry[]
+}
+
+model LedgerEntry {
+  id             String          @id @default(uuid())
+  transferId     String
+  accountId      String
+  direction      LedgerDirection
+  amountMinor    BigInt
+  currency       String          @db.VarChar(3)
+  description    String
+  idempotencyKey String          @unique
+  createdAt      DateTime        @default(now())
+
+  transfer Transfer      @relation(fields: [transferId], references: [id], onDelete: Restrict)
+  account  LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([transferId])
+  @@index([accountId, createdAt])
+}
+
+model PartnerEvent {
+  id              String    @id @default(uuid())
+  provider        String
+  externalEventId String
+  eventType       String
+  payload         Json
+  signatureValid  Boolean
+  processedAt     DateTime?
+  errorMessage    String?
+  receivedAt      DateTime  @default(now())
+
+  @@unique([provider, externalEventId])
+  @@index([provider, receivedAt])
+}
+
+model Refund {
+  id            String        @id @default(uuid())
+  transferId    String
+  amountMinor   BigInt
+  currency      String        @db.VarChar(3)
+  status        AttemptStatus @default(INITIATED)
+  reason        String
+  providerRef   String?       @unique
+  completedAt   DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  transfer Transfer @relation(fields: [transferId], references: [id], onDelete: Restrict)
+
+  @@index([transferId])
+}
+
+model RiskCase {
+  id              String     @id @default(uuid())
+  userId          String
+  transferId      String?
+  reason          String
+  status          CaseStatus @default(OPEN)
+  assignedToId    String?
+  resolutionNotes String?
+  resolvedAt      DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  user       User      @relation("RiskCaseCustomer", fields: [userId], references: [id], onDelete: Cascade)
+  transfer   Transfer? @relation(fields: [transferId], references: [id], onDelete: SetNull)
+  assignedTo User?     @relation("RiskCaseAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
+model SupportCase {
+  id           String     @id @default(uuid())
+  userId       String
+  transferId   String?
+  subject      String
+  message      String
+  status       CaseStatus @default(OPEN)
+  assignedToId String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  user       User      @relation("SupportCaseCustomer", fields: [userId], references: [id], onDelete: Cascade)
+  transfer   Transfer? @relation(fields: [transferId], references: [id], onDelete: SetNull)
+  assignedTo User?     @relation("SupportCaseAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model Notification {
+  id        String              @id @default(uuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  channel   NotificationChannel @default(IN_APP)
+  metadata  Json?
+  readAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+model AuditEvent {
+  id          String   @id @default(uuid())
+  actorUserId String?
+  actorRole   String?
+  action      String
+  targetType  String
+  targetId    String?
+  ipAddress   String?
+  requestId   String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  actorUser User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([action, createdAt])
+}
+
+model FundingSource {
+  id            String            @id @default(uuid())
+  userId        String
+  type          FundingSourceType
+  label         String
+  institution   String?
+  currency      String            @default("GBP") @db.VarChar(3)
+  lastFour      String            @db.VarChar(4)
+  sortCodeMasked String?          @db.VarChar(16)
+  expiryMonth   Int?
+  expiryYear    Int?
+  isDefault     Boolean           @default(false)
+  isSimulated   Boolean           @default(true)
+  deletedAt     DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, deletedAt])
+  @@index([userId, isDefault])
+}
+
+model RecurringTransfer {
+  id                  String             @id @default(uuid())
+  userId              String
+  beneficiaryId       String
+  sourceCurrency      String             @default("GBP") @db.VarChar(3)
+  destinationCurrency String             @default("NGN") @db.VarChar(3)
+  sendAmountMinor     BigInt
+  frequency           RecurringFrequency
+  nextRunAt           DateTime
+  isActive            Boolean            @default(true)
+  isSimulated         Boolean            @default(true)
+  purpose             String             @default("Family support")
+  deletedAt           DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  beneficiary Beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
+
+  @@index([userId, deletedAt, createdAt])
+  @@index([userId, isActive])
+}

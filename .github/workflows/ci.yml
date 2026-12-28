@@ -1,0 +1,69 @@
+name: SendR CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  backend:
+    name: Backend (Lint, Build & PostgreSQL Integration Tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: sendr
+          POSTGRES_PASSWORD: sendr_local_dev
+          POSTGRES_DB: sendr_dev
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd="pg_isready -U sendr -d sendr_dev"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      NODE_ENV: test
+      PORT: 4000
+      SIMULATION_MODE: 'true'
+      DATABASE_URL: postgresql://sendr:sendr_local_dev@localhost:5433/sendr_dev?schema=public
+      JWT_ACCESS_SECRET: ci_test_access_secret_at_least_32_characters_long
+      JWT_REFRESH_SECRET: ci_test_refresh_secret_at_least_32_characters_long
+      JWT_ACCESS_TTL: 15m
+      JWT_REFRESH_TTL: 7d
+      WEBHOOK_SIGNING_SECRET: ci_test_webhook_secret_1234
+      LOG_LEVEL: silent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+
+  flutter:
+    name: Flutter (Analyze & Tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sendr
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
